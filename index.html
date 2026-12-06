@@ -325,7 +325,7 @@
     <summary data-i18n="howTitle">Cómo funciona</summary>
     <ul>
       <li data-i18n="how1">Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
-      <li data-i18n="how2">Localiza la foto dentro del marco gracias al tramado de 4 × 4 que usa la Game Boy Camera.</li>
+      <li data-i18n="how2">Reconoce el marco del álbum para colocar la foto y saber hacia dónde está girada. Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.</li>
       <li data-i18n="how3">Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
       <li data-i18n="how4">Todo se procesa en tu móvil: la foto no sale del dispositivo.</li>
       <li data-i18n="how5">Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.</li>
@@ -406,7 +406,7 @@
       cancel: "Cancelar",
       howTitle: "Cómo funciona",
       how1: "Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.",
-      how2: "Localiza la foto dentro del marco gracias al tramado de 4 × 4 que usa la Game Boy Camera.",
+      how2: "Reconoce el marco del álbum para colocar la foto y saber hacia dónde está girada. Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.",
       how3: "Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.",
       how4: "Todo se procesa en tu móvil: la foto no sale del dispositivo.",
       how5: "Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.",
@@ -494,7 +494,7 @@
       cancel: "Cancel",
       howTitle: "How it works",
       how1: "It finds the screen's pixel grid from its repeating pattern, so there are no corners to mark. It corrects perspective and lens curvature.",
-      how2: "It locates the picture inside the frame using the 4 × 4 dither pattern of the Game Boy Camera.",
+      how2: "It recognizes the album frame to place the picture and tell which way up it is. Without a frame, it uses the 4 × 4 dither pattern of the Game Boy Camera.",
       how3: "It reads each pixel at its center and sorts it into one of the 4 tones, compensating for uneven lighting. It works with any palette.",
       how4: "Everything runs on your phone: the photo never leaves the device.",
       how5: "If the screen shows strong color subpixels (unmodded GBC, some IPS screens), move closer or defocus slightly: the result improves.",
@@ -1967,6 +1967,126 @@
     return { rgb, spread, nw, nh };
   }
 
+  // ---------------------------------------------------------------- album frame
+  // Album pictures are shown inside a fixed film-strip frame: number at the top left, strip and "A" icon at the bottom.
+  // The frame is not symmetric, so matching it fixes the screen window and its orientation exactly, even when the picture
+  // has little dither (bright, flat areas) and the dither evidence alone is ambiguous. A negative match means the palette
+  // is inverted. Data: 2 bits per frame cell (the 160x144 screen minus the 128x112 picture), row by row:
+  // 0 = not used (changes between pictures or with the lighting), 1 = white, 2 = light gray, 3 = dark.
+  const ALBUM_FRAME = 'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV8VVVXwAAAAAAAAAAAAAAP///////////////////////////9VVVf/FVVV8AAAAAAAAAAAAAAD////////////////////////////VVVX/xVVVfAAAAAAAAAAAAAAA////////////////////////////1VVV//qVVXwAAAAAAAAAAAAAAP///////////////////////////+pVVf/6lVV8AAAAAAAAAAAAAAD////////////////////////////qVVX/+pVVfAAAAAAAAAAAAAAA////////////////////////////6lVV//qVVXwAAAAAAAAAAAAAAP///////////////////////////+pVVf/6lVV8AAAAAAAAAAAAAAD////////////////////////////qVVX//pVV/AAAAAAAAAAAAAAA////////////////////////////+lVX//////wAAAAAAAAAAAAAAP/////////////////////////////////////8AAAAAAAAAAAAAAD//////////////////////////////////////AAAAAAAAAAAAAAA//////////////////////////////////////wAAAAAAAAAAAAAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qAA//6qqq/6gAA//qqqr/qAAD/+qqqv+AAAP/6/9V/4AAA//tWtX/AAAD//f/hf8AAAP/zlrt/wAAA//4/r3///////////////////////////////////////wA//8AAAP/w9O9///////////////////////////////////////8AP//AAAD/8PDvf///////////////////////////////////////8A//wAAAADD/71aqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAAAAAAAAw8O////////////////////////////////////////8AA/////8AMPDP3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3dzMzMzMzMADAAD/////////////////////////////////////////8P/////wAw/8/Orq6urq6urq6urq6urq6urA6urq6urq6urA6urq4MDAwMDAwAMwA/zq6urq6urq6urq6urq6urqwOrq6urq6urqwOrq6sDAAMDAwMADz/z8wurq6urq6urq6urq6urq6sDq6urq6urq6sDq6urAwADAwMDAAz8/PMDq6urq6urq6urq6urq6urA6urq6urq6urA6urowAAAAMDAwAM//z/////////////////////////////////////////wAA////AAz/z8zMzd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3czMzAAMzMzAADwP///////////////////////////////////////////AD///8AAD8AAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAAAAAAAAAAAAAAAAAAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAAAAAAAAAAAAAA==';
+  const ALBUM_MIN = 0.45, ALBUM_MARGIN = 0.12; // match strength, and lead over any other orientation or offset
+  let albumCache = null;
+  function albumTemplate() {
+    if (albumCache) return albumCache;
+    const bin = typeof atob === 'function' ? atob(ALBUM_FRAME) : Buffer.from(ALBUM_FRAME, 'base64').toString('binary');
+    const val = new Float64Array(160 * 144), use = new Uint8Array(160 * 144);
+    let k = 0;
+    for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) {
+      if (x >= 16 && x < 144 && y >= 16 && y < 128) continue;
+      const code = (bin.charCodeAt(k >> 2) >> (6 - 2 * (k & 3))) & 3;
+      k++;
+      if (!code) continue;
+      use[y * 160 + x] = 1;
+      val[y * 160 + x] = code === 1 ? 1 : code === 2 ? 0.67 : 0.05;
+    }
+    albumCache = { val, use, spectra: new Map() };
+    return albumCache;
+  }
+  // the template as it lies in the unrotated cell grid when the screen is seen with view rotation r (see rotView)
+  function rotTemplate(T, r) {
+    const tw = r & 1 ? 144 : 160, th = r & 1 ? 160 : 144;
+    const val = new Float64Array(tw * th), use = new Uint8Array(tw * th);
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+      let s, t;
+      if (r === 0) { s = x; t = y; } else if (r === 1) { t = x; s = 159 - y; } else if (r === 2) { s = 159 - x; t = 143 - y; } else { t = 143 - x; s = y; }
+      val[y * tw + x] = T.val[t * 160 + s]; use[y * tw + x] = T.use[t * 160 + s];
+    }
+    return { tw, th, val, use };
+  }
+  // spectra of the zero-mean masked template and of its mask, cached per FFT size and rotation
+  function albumSpectra(N, r) {
+    const T = albumTemplate(), key = N + ':' + r;
+    if (T.spectra.has(key)) return T.spectra.get(key);
+    const R = rotTemplate(T, r);
+    let n = 0, mean = 0;
+    for (let k = 0; k < R.use.length; k++) if (R.use[k]) { n++; mean += R.val[k]; }
+    mean /= n;
+    const tre = new Float64Array(N * N), tim = new Float64Array(N * N), mre = new Float64Array(N * N), mim = new Float64Array(N * N);
+    let ss = 0;
+    for (let y = 0; y < R.th; y++) for (let x = 0; x < R.tw; x++) {
+      const k = y * R.tw + x;
+      if (!R.use[k]) continue;
+      const z = R.val[k] - mean;
+      tre[y * N + x] = z; mre[y * N + x] = 1; ss += z * z;
+    }
+    fft2(tre, tim, N); fft2(mre, mim, N);
+    const out = { tw: R.tw, th: R.th, tre, tim, mre, mim, n, ss };
+    T.spectra.set(key, out);
+    return out;
+  }
+  function ifft2(re, im, n) {
+    for (let k = 0; k < re.length; k++) im[k] = -im[k];
+    fft2(re, im, n);
+    const s = 1 / (n * n);
+    for (let k = 0; k < re.length; k++) { re[k] *= s; im[k] = -im[k] * s; }
+  }
+  // normalized cross-correlation of the frame template with the cell lumas Lm (nu x nv) at every offset and rotation.
+  // Returns the window origin (X, Y) in the rotated view, or null when the album frame is not clearly there.
+  function matchAlbumFrame(Lm, nu, nv, rots, debug) {
+    let N = 16;
+    while (N < Math.max(nu, nv)) N <<= 1;
+    const NN = N * N;
+    const lre = new Float64Array(NN), lim = new Float64Array(NN), sre = new Float64Array(NN), sim = new Float64Array(NN);
+    for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const v = Lm[y * nu + x]; lre[y * N + x] = v; sre[y * N + x] = v * v; }
+    fft2(lre, lim, N); fft2(sre, sim, N);
+    const are = new Float64Array(NN), aim = new Float64Array(NN), bre = new Float64Array(NN), bim = new Float64Array(NN);
+    const res = [];
+    for (const r of rots) {
+      const sp = albumSpectra(N, r);
+      if (nu < sp.tw || nv < sp.th) continue;
+      for (let k = 0; k < NN; k++) {
+        // conj(template) x image and conj(mask) x image, packed as one complex signal; conj(mask) x image^2 apart
+        const pr = sp.tre[k] * lre[k] + sp.tim[k] * lim[k], pi = sp.tre[k] * lim[k] - sp.tim[k] * lre[k];
+        const qr = sp.mre[k] * lre[k] + sp.mim[k] * lim[k], qi = sp.mre[k] * lim[k] - sp.mim[k] * lre[k];
+        are[k] = pr - qi; aim[k] = pi + qr;
+        bre[k] = sp.mre[k] * sre[k] + sp.mim[k] * sim[k]; bim[k] = sp.mre[k] * sim[k] - sp.mim[k] * sre[k];
+      }
+      ifft2(are, aim, N); ifft2(bre, bim, N);
+      const W = nu - sp.tw + 1, Hh = nv - sp.th + 1, ncc = new Float32Array(W * Hh);
+      let hi = { c: -2, u: 0, v: 0 }, lo = { c: 2, u: 0, v: 0 };
+      for (let v = 0; v < Hh; v++) for (let u = 0; u < W; u++) {
+        const k = v * N + u, s1 = aim[k], varL = bre[k] - s1 * s1 / sp.n;
+        const c = varL > 1e-6 ? are[k] / Math.sqrt(sp.ss * varL) : 0;
+        ncc[v * W + u] = c;
+        if (c > hi.c) hi = { c, u, v };
+        if (c < lo.c) lo = { c, u, v };
+      }
+      res.push({ r, hi, lo, ncc, W, Hh });
+    }
+    if (!res.length) return null;
+    // best match in one polarity; the runner-up is the best other orientation or offset more than 2 cells away
+    const pick = (sign) => {
+      let top = null;
+      for (const R of res) { const b = sign > 0 ? R.hi : R.lo; if (!top || sign * b.c > top.c) top = { c: sign * b.c, r: R.r, u: b.u, v: b.v, R }; }
+      let second = -1;
+      for (const R of res) for (let v = 0; v < R.Hh; v++) for (let u = 0; u < R.W; u++) {
+        if (R === top.R && Math.abs(u - top.u) <= 2 && Math.abs(v - top.v) <= 2) continue;
+        const c = sign * R.ncc[v * R.W + u];
+        if (c > second) second = c;
+      }
+      top.second = second;
+      return top;
+    };
+    const pos = pick(1), neg = pick(-1);
+    const m = pos.c >= neg.c ? pos : neg;
+    if (debug) console.log('album frame', JSON.stringify({ N, pos: [pos.r, pos.c.toFixed(3), pos.second.toFixed(3)], neg: [neg.r, neg.c.toFixed(3), neg.second.toFixed(3)], perRot: res.map((R) => [R.r, R.hi.c.toFixed(3), R.lo.c.toFixed(3)]) }));
+    if (m.c < ALBUM_MIN || m.c - m.second < ALBUM_MARGIN) return null;
+    const { r, u, v } = m;
+    let X, Y;
+    if (r === 0) { X = u; Y = v; } else if (r === 1) { X = nv - 160 - v; Y = u; } else if (r === 2) { X = nu - 160 - u; Y = nv - 144 - v; } else { X = v; Y = nu - 144 - u; }
+    return { r, X, Y, inverted: m === neg, ncc: m.c, margin: m.c - m.second };
+  }
+
   // find the 160x144 screen window (and the 128x112 photo inside it when the album view is shown)
   function placeWindow(pyr, M, pitch, region, opt) {
     opt = opt || {};
@@ -1974,6 +2094,9 @@
     const cells = sampleCells(pyr, M, u0, v0, nu, nv, { pitch, minPitch: 3, K: 3, lo: 0.3, hi: 0.7 });
     const n = nu * nv, Lm = new Float32Array(n);
     for (let i = 0; i < n; i++) Lm[i] = 0.299 * cells.rgb[3 * i] + 0.587 * cells.rgb[3 * i + 1] + 0.114 * cells.rgb[3 * i + 2];
+    // album view: the fixed film-strip frame gives position, orientation and palette polarity at once
+    const fr = opt.album === false ? null : matchAlbumFrame(Lm, nu, nv, opt.rotations === false ? [0] : [0, 1, 2, 3], opt.debug);
+    if (fr) return { S: screenAffine(region, fr.r, fr.X, fr.Y), mode: 'photo', hasPhoto: true, rotation: fr.r, inverted: fr.inverted, phase: null, density: null, rotMargin: fr.margin, album: fr };
     const al = alignedEdges(pyr, M, u0, v0, nu, nv, pitch);
     const pos = []; for (let i = 0; i < n; i++) if (al[i] > 0) pos.push(al[i]);
     pos.sort((a, b) => a - b);
@@ -2276,7 +2399,7 @@
   const api = {
     buildPyramid, sGray, sRGB, boxBlur, hApply, hInv, hMul, hFit, hFromQuad, fitAffine,
     findSeeds, spectralPeaks, latticeCandidates, hFromBasis, lockLattice, measureTile, sampleCells, fitFromConstraints, mapUV, warpUV, classify4, classifyGMM, detectLattice, cellUniformity, placeWindow, alignedEdges, sampleScreen, mapScreen, screenAffine, rotView, process, nudge, setOptions, rotateScreen, processWithCorners, classifyScreen, screenCorners,
-    grayLevelFor, rgbLevelFor,
+    grayLevelFor, rgbLevelFor, matchAlbumFrame, albumTemplate,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GBX = api;
