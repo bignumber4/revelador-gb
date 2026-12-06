@@ -1,34 +1,84 @@
 # Revelador GB
 
-Recover Game Boy Camera pictures, pixel by pixel, from a phone photo of the Game Boy screen.
+**Get your Game Boy Camera pictures out with nothing but the Game Boy and your phone.**
+No cables, no cartridge reader, no Game Boy Printer emulator, no microcontroller. Take a photo of the screen and get back the original 4-tone picture, pixel by pixel.
 
-Recupera las fotos de la Game Boy Camera, píxel a píxel, a partir de una foto del móvil a la pantalla de la Game Boy.
+**Saca las fotos de tu Game Boy Camera solo con la Game Boy y el móvil.**
+Sin cables, sin lector de cartuchos, sin emulador de Game Boy Printer, sin microcontroladores. Haces una foto a la pantalla y recuperas la imagen original de 4 tonos, píxel a píxel.
 
-**Open / Abrir: https://bignumber4.github.io/revelador-gb/**
+### ▶ Try it / Pruébalo: **https://bignumber4.github.io/revelador-gb/**
+
+![A phone photo of a Game Boy Advance SP screen showing a Game Boy Camera picture, and the 160 × 144 picture recovered from it](docs/before-after.png)
 
 [English](#english) · [Español](#español)
 
 ## English
+
+### Why
+
+Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge reader to dump the save, or a microcontroller pretending to be a Game Boy Printer, plus a cable for the link port. Revelador GB only needs what you already have in your pocket.
+
+| | What you need |
+|---|---|
+| Cartridge dump | Cartridge reader/flasher + computer |
+| Printer emulation | Microcontroller + link cable + computer |
+| **Revelador GB** | **The Game Boy you already have + a phone** |
+
+### What it does
 
 - Finds the screen's pixel grid on its own, with no corners to mark, and corrects perspective and lens curvature.
 - Sorts each pixel into one of the 4 tones and gives you the 128 × 112 picture or the full 160 × 144 screen, in the palette you choose.
 - Everything runs in the browser: the photo never leaves your phone.
 - A single file, `index.html`, with no dependencies. The interface is in English and Spanish: it follows your phone's language and has an ES/EN switch.
 
-**For a good result:** show the picture in the camera's album, with its frame; shoot the screen head-on and avoid reflections (backlit screens work best); and use the original photo, not a screenshot or a forwarded copy.
+### How to use it
+
+1. Open the picture in the camera's album, with its frame showing.
+2. Photograph the screen head-on, filling the frame, and avoid reflections. Backlit screens (GBA SP AGS-101, Game Boy Color/Pocket with an IPS mod, etc.) work best.
+3. Open https://bignumber4.github.io/revelador-gb/ and load the photo. Use the original photo, not a screenshot or a copy forwarded through a chat app.
 
 **On iPhone,** open it from the link: iOS doesn't run the JavaScript of HTML files saved on the phone. On Android, opening the file in Chrome also works.
 
+### Feedback welcome
+
+It's an early version. If a photo doesn't come out right, please [open an issue](https://github.com/bignumber4/revelador-gb/issues) and attach the original phone photo and say which console and screen you used: those cases are what help most to improve it.
+
 ## Español
+
+### Por qué
+
+Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de cartuchos para volcar la partida, o un microcontrolador que se hace pasar por la Game Boy Printer, más un cable para el puerto link. Revelador GB solo necesita lo que ya llevas en el bolsillo.
+
+| | Qué necesitas |
+|---|---|
+| Volcado del cartucho | Lector/grabador de cartuchos + ordenador |
+| Emulación de impresora | Microcontrolador + cable link + ordenador |
+| **Revelador GB** | **La Game Boy que ya tienes + un móvil** |
+
+### Qué hace
 
 - Encuentra sola la rejilla de píxeles de la pantalla, sin marcar esquinas, y corrige la perspectiva y la curvatura de la lente.
 - Clasifica cada píxel en uno de los 4 tonos y devuelve la foto de 128 × 112 o la pantalla completa de 160 × 144, con la paleta que elijas.
 - Todo se procesa en el navegador: la foto no sale del teléfono.
 - Es un único archivo, `index.html`, sin dependencias. La interfaz está en español e inglés: sigue el idioma del teléfono y tiene un selector ES/EN.
 
-**Para un buen resultado:** abre la foto en el álbum de la cámara, con su marco; fotografía la pantalla de frente y sin reflejos (con pantalla retroiluminada sale mejor), y usa la foto original, no una captura ni una reenviada.
+### Cómo se usa
+
+1. Abre la foto en el álbum de la cámara, con su marco.
+2. Fotografía la pantalla de frente, que ocupe el encuadre, y sin reflejos. Con pantalla retroiluminada (GBA SP AGS-101, Game Boy Color/Pocket con mod IPS, etc.) sale mejor.
+3. Abre https://bignumber4.github.io/revelador-gb/ y carga la foto. Usa la foto original, no una captura ni una reenviada por una app de mensajería.
 
 **En el iPhone** hay que abrirla desde el enlace: iOS no ejecuta el JavaScript de los archivos HTML guardados en el teléfono. En Android también funciona abriendo el archivo con Chrome.
+
+### Se agradecen las pruebas
+
+Es una versión temprana. Si una foto no sale bien, [abre una issue](https://github.com/bignumber4/revelador-gb/issues) adjuntando la foto original del móvil e indicando qué consola y pantalla usaste: esos casos son los que más ayudan a mejorarlo.
+
+## Community / Comunidad
+
+- [Game Boy Camera Club (Discord)](https://gameboycamera.club/)
+- [Game Boy Camera Gallery](https://github.com/HerrZatacke/gb-printer-web), to organise and edit your pictures once they're out / para organizar y editar tus fotos una vez extraídas.
+- [Awesome Game Boy Camera and Game Boy Printer projects](https://github.com/Raphael-Boichot/Awesome-Game-Boy-Camera-and-Game-Boy-Printer-projects)
 
 ## License / Licencia
 
@@ -37,3 +87,5 @@ Copyright (C) 2026 bignumber4
 This program is free software, released under the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
 
 Es software libre, publicado bajo la Licencia Pública General de GNU, versión 3 o (a tu elección) cualquier versión posterior. Consulta [LICENSE](LICENSE).
+
+The example photo in `docs/` shows the author, who agreed to its use. / La foto de ejemplo de `docs/` es del autor, que autoriza su uso.
