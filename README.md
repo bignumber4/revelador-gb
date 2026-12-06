@@ -1,6 +1,7 @@
 # Revelador GB
 
 Recover Game Boy Camera pictures, pixel by pixel, from a phone photo of the Game Boy screen.
+
 Recupera las fotos de la Game Boy Camera, píxel a píxel, a partir de una foto del móvil a la pantalla de la Game Boy.
 
 **Open / Abrir: https://bignumber4.github.io/revelador-gb/**
