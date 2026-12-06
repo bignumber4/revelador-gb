@@ -1,4 +1,24 @@
 <!DOCTYPE html>
+<!--
+  Revelador GB: recupera las fotos de la Game Boy Camera a partir de una foto de su pantalla.
+  Revelador GB: recovers Game Boy Camera pictures from a photo of the screen.
+  Copyright (C) 2026  bignumber4
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+  Source code: https://github.com/bignumber4/revelador-gb
+-->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -159,33 +179,49 @@
   .nojs h1 { font-size: 1.4rem; line-height: 1.15; margin: 0 0 .6rem; }
   .nojs a { color: var(--magenta); font-weight: 600; overflow-wrap: anywhere; }
   html:not(.js) .nojs { display: block; }
-  html:not(.js) #title, html:not(.js) .bezel { display: none; }
+  html:not(.js) #title, html:not(.js) #lang, html:not(.js) .bezel, html:not(.js) .lede, html:not(.js) main > details, html:not(.js) .foot { display: none; }
+  .nojs .alt { color: var(--ink-soft); }
+
+  /* header row: pixel title + language switch; footer with the license */
+  .brand-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand-top #title { flex: 0 1 auto; min-width: 0; }
+  .lang { flex: none; }
+  .lang button { min-width: 44px; padding: 8px 10px; }
+  .foot { margin-top: 20px; font-size: .85rem; color: var(--ink-soft); }
+  .foot a { color: var(--magenta); font-weight: 600; text-underline-offset: 3px; }
 </style>
 </head>
 <body>
 <main>
   <section class="nojs" role="note" aria-labelledby="nojs-title">
     <h1 id="nojs-title">Revelador GB</h1>
-    <p>Esta vista previa no ejecuta la aplicación, así que aquí no funciona.</p>
-    <p>Ábrela desde su enlace:<br><a href="https://bignumber4.github.io/revelador-gb/">https://bignumber4.github.io/revelador-gb/</a></p>
+    <p>Esta vista previa no ejecuta la aplicación. Ábrela desde su enlace:<br><span class="alt" lang="en">This preview can't run the app. Open it from its link:</span></p>
+    <p><a href="https://bignumber4.github.io/revelador-gb/">https://bignumber4.github.io/revelador-gb/</a></p>
     <p class="note">En el iPhone, Safari no abre archivos HTML guardados en el teléfono, pero el enlace sí funciona. En Android también puedes abrir este archivo con Chrome.</p>
+    <p class="note" lang="en">On iPhone, Safari can't open HTML files saved on the phone, but the link works. On Android you can also open this file in Chrome.</p>
   </section>
 
   <header class="brand">
-    <canvas id="title" width="10" height="10" role="img" aria-label="Revelador GB"></canvas>
-    <p class="lede">Haz una foto a la pantalla de tu Game Boy mientras muestra una imagen de la Game Boy Camera. Te devuelvo la imagen original, píxel a píxel, lista para compartir.</p>
+    <div class="brand-top">
+      <canvas id="title" width="10" height="10" role="img" aria-label="Revelador GB"></canvas>
+      <div class="seg lang" id="lang" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="es" lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <p class="lede" data-i18n="lede">Haz una foto a la pantalla de tu Game Boy mientras muestra una imagen de la Game Boy Camera. Te devuelvo la imagen original, píxel a píxel, lista para compartir.</p>
   </header>
 
   <section class="bezel" aria-labelledby="in-title">
-    <h2 id="in-title" class="sr">Foto de la pantalla</h2>
+    <h2 id="in-title" class="sr" data-i18n="inTitle">Foto de la pantalla</h2>
     <div class="screen" id="screen">
       <div class="empty" id="empty">
-        <strong>Para una buena lectura</strong>
+        <strong data-i18n="tipsTitle">Para una buena lectura</strong>
         <ul>
-          <li>Abre la foto en el álbum de la cámara, con su marco.</li>
-          <li>Fotografía la pantalla de frente y que ocupe buena parte del encuadre.</li>
-          <li>Evita reflejos. Con pantalla retroiluminada sale mejor.</li>
-          <li>Usa la foto original del móvil, no una captura ni una reenviada por mensajería.</li>
+          <li data-i18n="tip1">Abre la foto en el álbum de la cámara, con su marco.</li>
+          <li data-i18n="tip2">Fotografía la pantalla de frente y que ocupe buena parte del encuadre.</li>
+          <li data-i18n="tip3">Evita reflejos. Con pantalla retroiluminada sale mejor.</li>
+          <li data-i18n="tip4">Usa la foto original del móvil, no una captura ni una reenviada por mensajería.</li>
         </ul>
       </div>
       <canvas id="preview" hidden></canvas>
@@ -194,10 +230,10 @@
         <div class="bar"><i id="busy-bar"></i></div>
       </div>
     </div>
-    <div class="bezel-label"><span id="src-info">Sin foto</span><span id="det-info"></span></div>
+    <div class="bezel-label"><span id="src-info" data-i18n="noPhoto">Sin foto</span><span id="det-info"></span></div>
     <div class="actions">
-      <label class="btn primary" for="cam" id="cam-label">Hacer foto</label>
-      <label class="btn" for="gal" id="gal-label">Abrir galería</label>
+      <label class="btn primary" for="cam" id="cam-label" data-i18n="takePhoto">Hacer foto</label>
+      <label class="btn" for="gal" id="gal-label" data-i18n="openGallery">Abrir galería</label>
       <input type="file" id="cam" accept="image/*" capture="environment">
       <input type="file" id="gal" accept="image/*">
     </div>
@@ -205,101 +241,333 @@
   </section>
 
   <section class="out" id="out" hidden aria-labelledby="out-title">
-    <h2 id="out-title" class="sr">Imagen recuperada</h2>
+    <h2 id="out-title" class="sr" data-i18n="outTitle">Imagen recuperada</h2>
     <div class="printer" aria-hidden="true"></div>
     <div class="paper-wrap">
       <div class="paper" id="paper">
-        <canvas id="result" width="128" height="112" aria-label="Imagen recuperada"></canvas>
+        <canvas id="result" width="128" height="112" aria-label="Imagen recuperada" data-i18n-label="outTitle"></canvas>
         <div class="caption"><span id="cap-size">128 × 112 píxeles</span><span id="cap-quality"></span></div>
       </div>
     </div>
 
     <div class="panel">
       <div class="row" id="view-row">
-        <span class="field-label" id="view-label">Qué guardar</span>
+        <span class="field-label" id="view-label" data-i18n="whatToSave">Qué guardar</span>
         <div class="seg" role="group" aria-labelledby="view-label">
-          <button type="button" id="v-photo" aria-pressed="true">Foto</button>
-          <button type="button" id="v-full" aria-pressed="false">Pantalla completa</button>
+          <button type="button" id="v-photo" aria-pressed="true" data-i18n="viewPhoto">Foto</button>
+          <button type="button" id="v-full" aria-pressed="false" data-i18n="viewFull">Pantalla completa</button>
         </div>
       </div>
 
       <div class="row">
-        <span class="field-label" id="pal-label">Colores</span>
+        <span class="field-label" id="pal-label" data-i18n="colors">Colores</span>
         <div class="swatches" role="group" aria-labelledby="pal-label" id="swatches"></div>
       </div>
 
       <div class="adjust">
-        <div class="dpad" role="group" aria-label="Mover el encuadre un píxel">
-          <button type="button" class="u" data-d="0,-1" aria-label="Mover arriba">▲</button>
-          <button type="button" class="l" data-d="-1,0" aria-label="Mover a la izquierda">◀</button>
+        <div class="dpad" role="group" aria-label="Mover el encuadre un píxel" data-i18n-label="dpadFrame">
+          <button type="button" class="u" data-d="0,-1" aria-label="Mover arriba" data-i18n-label="moveUp">▲</button>
+          <button type="button" class="l" data-d="-1,0" aria-label="Mover a la izquierda" data-i18n-label="moveLeft">◀</button>
           <span class="c" aria-hidden="true"></span>
-          <button type="button" class="r" data-d="1,0" aria-label="Mover a la derecha">▶</button>
-          <button type="button" class="d" data-d="0,1" aria-label="Mover abajo">▼</button>
+          <button type="button" class="r" data-d="1,0" aria-label="Mover a la derecha" data-i18n-label="moveRight">▶</button>
+          <button type="button" class="d" data-d="0,1" aria-label="Mover abajo" data-i18n-label="moveDown">▼</button>
         </div>
         <div>
-          <p>Si ves el marco cortado por un lado, mueve el encuadre un píxel con la cruceta.</p>
+          <p data-i18n="nudgeHint">Si ves el marco cortado por un lado, mueve el encuadre un píxel con la cruceta.</p>
           <div class="row">
-            <button type="button" class="btn" id="rotate">Girar 90°</button>
-            <label class="check"><input type="checkbox" id="doubt"> Marcar píxeles dudosos</label>
-            <label class="check"><input type="checkbox" id="invert"> Invertir tonos</label>
+            <button type="button" class="btn" id="rotate" data-i18n="rotate">Girar 90°</button>
+            <label class="check"><input type="checkbox" id="doubt"> <span data-i18n="doubt">Marcar píxeles dudosos</span></label>
+            <label class="check"><input type="checkbox" id="invert"> <span data-i18n="invert">Invertir tonos</span></label>
           </div>
         </div>
       </div>
 
       <div class="export" id="export">
-        <button type="button" class="btn primary" id="share">Compartir</button>
-        <button type="button" class="btn" id="download">Descargar PNG</button>
-        <select id="scale" class="btn" aria-label="Tamaño del PNG">
-          <option value="1">Tamaño original</option>
-          <option value="4" selected>Ampliada ×4</option>
-          <option value="8">Ampliada ×8</option>
+        <button type="button" class="btn primary" id="share" data-i18n="share">Compartir</button>
+        <button type="button" class="btn" id="download" data-i18n="downloadPng">Descargar PNG</button>
+        <select id="scale" class="btn" aria-label="Tamaño del PNG" data-i18n-label="pngSize">
+          <option value="1" data-i18n="scale1">Tamaño original</option>
+          <option value="4" selected data-i18n="scale4">Ampliada ×4</option>
+          <option value="8" data-i18n="scale8">Ampliada ×8</option>
         </select>
       </div>
-      <p class="note" id="share-note">Para mensajería es mejor la versión ampliada: algunas apps estropean las imágenes muy pequeñas.</p>
-      <button type="button" class="btn quiet" id="open-editor">Ajustar las esquinas a mano</button>
+      <p class="note" id="share-note" data-i18n="shareNote">Para mensajería es mejor la versión ampliada: algunas apps estropean las imágenes muy pequeñas.</p>
+      <button type="button" class="btn quiet" id="open-editor" data-i18n="openEditor">Ajustar las esquinas a mano</button>
     </div>
   </section>
 
   <section class="editor" id="editor" hidden aria-labelledby="ed-title">
-    <h2 id="ed-title">Ajuste manual de esquinas</h2>
-    <p class="hint">Toca cerca de una esquina y arrastra: se mueve con tu dedo sin quedar tapada. La lupa muestra la esquina activa. Coloca cada esquina en el borde exterior de la imagen de 160 × 144.</p>
+    <h2 id="ed-title" data-i18n="edTitle">Ajuste manual de esquinas</h2>
+    <p class="hint" data-i18n="edHint">Toca cerca de una esquina y arrastra: se mueve con tu dedo sin quedar tapada. La lupa muestra la esquina activa. Coloca cada esquina en el borde exterior de la imagen de 160 × 144.</p>
     <div class="editor-stage" id="stage">
       <canvas id="edit"></canvas>
       <canvas id="loupe" width="132" height="132" hidden></canvas>
     </div>
     <div class="adjust" style="margin-top:12px">
-      <div class="dpad" role="group" aria-label="Mover la esquina activa">
-        <button type="button" class="u" data-e="0,-1" aria-label="Esquina arriba">▲</button>
-        <button type="button" class="l" data-e="-1,0" aria-label="Esquina a la izquierda">◀</button>
+      <div class="dpad" role="group" aria-label="Mover la esquina activa" data-i18n-label="dpadCorner">
+        <button type="button" class="u" data-e="0,-1" aria-label="Esquina arriba" data-i18n-label="cornerUp">▲</button>
+        <button type="button" class="l" data-e="-1,0" aria-label="Esquina a la izquierda" data-i18n-label="cornerLeft">◀</button>
         <span class="c" aria-hidden="true"></span>
-        <button type="button" class="r" data-e="1,0" aria-label="Esquina a la derecha">▶</button>
-        <button type="button" class="d" data-e="0,1" aria-label="Esquina abajo">▼</button>
+        <button type="button" class="r" data-e="1,0" aria-label="Esquina a la derecha" data-i18n-label="cornerRight">▶</button>
+        <button type="button" class="d" data-e="0,1" aria-label="Esquina abajo" data-i18n-label="cornerDown">▼</button>
       </div>
       <div>
         <p id="ed-active">Esquina activa: superior izquierda</p>
         <div class="row">
-          <button type="button" class="btn primary" id="ed-apply">Aplicar</button>
-          <button type="button" class="btn" id="ed-cancel">Cancelar</button>
+          <button type="button" class="btn primary" id="ed-apply" data-i18n="apply">Aplicar</button>
+          <button type="button" class="btn" id="ed-cancel" data-i18n="cancel">Cancelar</button>
         </div>
       </div>
     </div>
   </section>
 
   <details>
-    <summary>Cómo funciona</summary>
+    <summary data-i18n="howTitle">Cómo funciona</summary>
     <ul>
-      <li>Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
-      <li>Localiza la foto dentro del marco gracias al tramado de 4 × 4 que usa la Game Boy Camera.</li>
-      <li>Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
-      <li>Todo se procesa en tu móvil: la foto no sale del dispositivo.</li>
-      <li>Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.</li>
+      <li data-i18n="how1">Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
+      <li data-i18n="how2">Localiza la foto dentro del marco gracias al tramado de 4 × 4 que usa la Game Boy Camera.</li>
+      <li data-i18n="how3">Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
+      <li data-i18n="how4">Todo se procesa en tu móvil: la foto no sale del dispositivo.</li>
+      <li data-i18n="how5">Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.</li>
     </ul>
   </details>
+
+  <footer class="foot">
+    <span data-i18n="license">Software libre con licencia GPL-3.0.</span>
+    <a href="https://github.com/bignumber4/revelador-gb" data-i18n="source">Código fuente en GitHub</a>
+  </footer>
 </main>
+<script>
+// Interface text in Spanish and English. The language comes from ?lang= or #es / #en, then the
+// viewer's last choice, then the browser's languages (Spanish family -> es, anything else -> en).
+// It runs right after the markup so the page is translated before the large core script loads.
+(() => {
+  'use strict';
+  const I18N = {
+    es: {
+      docTitle: "Revelador de Game Boy Camera",
+      lede: "Haz una foto a la pantalla de tu Game Boy mientras muestra una imagen de la Game Boy Camera. Te devuelvo la imagen original, píxel a píxel, lista para compartir.",
+      inTitle: "Foto de la pantalla",
+      tipsTitle: "Para una buena lectura",
+      tip1: "Abre la foto en el álbum de la cámara, con su marco.",
+      tip2: "Fotografía la pantalla de frente y que ocupe buena parte del encuadre.",
+      tip3: "Evita reflejos. Con pantalla retroiluminada sale mejor.",
+      tip4: "Usa la foto original del móvil, no una captura ni una reenviada por mensajería.",
+      noPhoto: "Sin foto",
+      takePhoto: "Hacer foto",
+      openGallery: "Abrir galería",
+      outTitle: "Imagen recuperada",
+      sizePx: "{0} × {1} píxeles",
+      whatToSave: "Qué guardar",
+      viewPhoto: "Foto",
+      viewFull: "Pantalla completa",
+      colors: "Colores",
+      palGray: "Grises",
+      palDmg: "DMG",
+      palPocket: "Pocket",
+      palOrig: "Como en la foto",
+      dpadFrame: "Mover el encuadre un píxel",
+      moveUp: "Mover arriba",
+      moveLeft: "Mover a la izquierda",
+      moveRight: "Mover a la derecha",
+      moveDown: "Mover abajo",
+      nudgeHint: "Si ves el marco cortado por un lado, mueve el encuadre un píxel con la cruceta.",
+      rotate: "Girar 90°",
+      doubt: "Marcar píxeles dudosos",
+      invert: "Invertir tonos",
+      share: "Compartir",
+      downloadPng: "Descargar PNG",
+      savePng: "Guardar PNG",
+      pngSize: "Tamaño del PNG",
+      scale1: "Tamaño original",
+      scale4: "Ampliada ×4",
+      scale8: "Ampliada ×8",
+      shareNote: "Para mensajería es mejor la versión ampliada: algunas apps estropean las imágenes muy pequeñas.",
+      shareFallback: "Este navegador no deja compartir archivos directamente, así que lo he descargado. Compártelo desde tu galería o tus archivos.",
+      shareTitle: "Foto de Game Boy Camera",
+      saveUnavailable: "Aquí no se pueden guardar archivos. Abre esta página en el navegador o en un ordenador para guardar la foto.",
+      saveBusy: "Ya hay una confirmación abierta: respóndela y vuelve a intentarlo.",
+      saveTooLarge: "La imagen es demasiado grande para guardarla aquí: elige un tamaño menor.",
+      saveFailed: "No se ha podido guardar la foto.",
+      openEditor: "Ajustar las esquinas a mano",
+      edTitle: "Ajuste manual de esquinas",
+      edHint: "Toca cerca de una esquina y arrastra: se mueve con tu dedo sin quedar tapada. La lupa muestra la esquina activa. Coloca cada esquina en el borde exterior de la imagen de 160 × 144.",
+      dpadCorner: "Mover la esquina activa",
+      cornerUp: "Esquina arriba",
+      cornerLeft: "Esquina a la izquierda",
+      cornerRight: "Esquina a la derecha",
+      cornerDown: "Esquina abajo",
+      activeCorner: "Esquina activa: {0}",
+      cornerTL: "superior izquierda",
+      cornerTR: "superior derecha",
+      cornerBR: "inferior derecha",
+      cornerBL: "inferior izquierda",
+      apply: "Aplicar",
+      cancel: "Cancelar",
+      howTitle: "Cómo funciona",
+      how1: "Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.",
+      how2: "Localiza la foto dentro del marco gracias al tramado de 4 × 4 que usa la Game Boy Camera.",
+      how3: "Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.",
+      how4: "Todo se procesa en tu móvil: la foto no sale del dispositivo.",
+      how5: "Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.",
+      license: "Software libre con licencia GPL-3.0.",
+      source: "Código fuente en GitHub",
+      stepPyramid: "Preparando la imagen",
+      stepLattice: "Buscando la rejilla de píxeles",
+      stepPlacement: "Localizando la foto dentro del marco",
+      stepClassify: "Leyendo los 4 tonos",
+      opening: "Abriendo la foto",
+      openFailed: "No he podido abrir ese archivo. Prueba con una foto JPG, PNG o HEIC de la galería.",
+      processFailed: "Algo ha fallado al procesar la foto ({0}). Prueba con otra foto o ajusta las esquinas a mano.",
+      noGrid: "Sin rejilla",
+      noGridMsg: "No encuentro la rejilla de píxeles. Acércate más, haz la foto de frente y sin reflejos, o marca las esquinas a mano.",
+      printing: "Imprimiendo",
+      noAlbum: "No veo una foto del álbum, así que te doy la pantalla completa (160 × 144). Si es una foto con marco, revisa que se vea entera.",
+      doubtMsg: "Hay zonas con lectura dudosa (reflejos o poca nitidez). Activa «Marcar píxeles dudosos» para verlas.",
+      qClean: "Lectura limpia",
+      qGood: "Lectura buena",
+      qDoubt: "Lectura con dudas",
+      albumFound: "Foto del álbum encontrada",
+      moving: "Moviendo el encuadre",
+      rotating: "Girando",
+      readingCorners: "Leyendo con tus esquinas",
+    },
+    en: {
+      docTitle: "Revelador GB: Game Boy Camera photo recovery",
+      lede: "Take a photo of your Game Boy screen while it shows a Game Boy Camera picture. You get the original image back, pixel by pixel, ready to share.",
+      inTitle: "Photo of the screen",
+      tipsTitle: "For a clean read",
+      tip1: "Open the picture in the camera's album, with its frame.",
+      tip2: "Shoot the screen head-on and let it fill a good part of the frame.",
+      tip3: "Avoid reflections. Backlit screens work best.",
+      tip4: "Use the original photo from your phone, not a screenshot or one forwarded through a messaging app.",
+      noPhoto: "No photo",
+      takePhoto: "Take photo",
+      openGallery: "Open gallery",
+      outTitle: "Recovered image",
+      sizePx: "{0} × {1} pixels",
+      whatToSave: "What to save",
+      viewPhoto: "Picture",
+      viewFull: "Full screen",
+      colors: "Colors",
+      palGray: "Grays",
+      palDmg: "DMG",
+      palPocket: "Pocket",
+      palOrig: "As in the photo",
+      dpadFrame: "Move the frame by one pixel",
+      moveUp: "Move up",
+      moveLeft: "Move left",
+      moveRight: "Move right",
+      moveDown: "Move down",
+      nudgeHint: "If the frame looks cut off on one side, shift it by one pixel with the D-pad.",
+      rotate: "Rotate 90°",
+      doubt: "Mark uncertain pixels",
+      invert: "Invert tones",
+      share: "Share",
+      downloadPng: "Download PNG",
+      savePng: "Save PNG",
+      pngSize: "PNG size",
+      scale1: "Original size",
+      scale4: "Enlarged ×4",
+      scale8: "Enlarged ×8",
+      shareNote: "For messaging apps, pick an enlarged size: some apps ruin very small images.",
+      shareFallback: "This browser can't share files directly, so the image was downloaded. Share it from your gallery or files.",
+      shareTitle: "Game Boy Camera picture",
+      saveUnavailable: "Files can't be saved here. Open this page in a browser or on a computer to save the picture.",
+      saveBusy: "A confirmation is already open: answer it, then try again.",
+      saveTooLarge: "The image is too large to save here: choose a smaller size.",
+      saveFailed: "The picture couldn't be saved.",
+      openEditor: "Set the corners by hand",
+      edTitle: "Manual corner adjustment",
+      edHint: "Touch near a corner and drag: it moves with your finger without hiding under it. The magnifier shows the active corner. Place each corner on the outer edge of the 160 × 144 image.",
+      dpadCorner: "Move the active corner",
+      cornerUp: "Corner up",
+      cornerLeft: "Corner left",
+      cornerRight: "Corner right",
+      cornerDown: "Corner down",
+      activeCorner: "Active corner: {0}",
+      cornerTL: "top left",
+      cornerTR: "top right",
+      cornerBR: "bottom right",
+      cornerBL: "bottom left",
+      apply: "Apply",
+      cancel: "Cancel",
+      howTitle: "How it works",
+      how1: "It finds the screen's pixel grid from its repeating pattern, so there are no corners to mark. It corrects perspective and lens curvature.",
+      how2: "It locates the picture inside the frame using the 4 × 4 dither pattern of the Game Boy Camera.",
+      how3: "It reads each pixel at its center and sorts it into one of the 4 tones, compensating for uneven lighting. It works with any palette.",
+      how4: "Everything runs on your phone: the photo never leaves the device.",
+      how5: "If the screen shows strong color subpixels (unmodded GBC, some IPS screens), move closer or defocus slightly: the result improves.",
+      license: "Free software under the GPL-3.0 license.",
+      source: "Source code on GitHub",
+      stepPyramid: "Preparing the image",
+      stepLattice: "Looking for the pixel grid",
+      stepPlacement: "Locating the picture inside the frame",
+      stepClassify: "Reading the 4 tones",
+      opening: "Opening the photo",
+      openFailed: "That file couldn't be opened. Try a JPG, PNG or HEIC photo from your gallery.",
+      processFailed: "Something went wrong while processing the photo ({0}). Try another photo or set the corners by hand.",
+      noGrid: "No grid",
+      noGridMsg: "The pixel grid wasn't found. Move closer, shoot head-on without reflections, or mark the corners by hand.",
+      printing: "Printing",
+      noAlbum: "No album picture found, so you get the full screen (160 × 144). If it is a framed picture, check that all of it is visible.",
+      doubtMsg: "Some areas are uncertain (reflections or blur). Turn on “Mark uncertain pixels” to see them.",
+      qClean: "Clean read",
+      qGood: "Good read",
+      qDoubt: "Uncertain read",
+      albumFound: "Album picture found",
+      moving: "Moving the frame",
+      rotating: "Rotating",
+      readingCorners: "Reading with your corners",
+    },
+  };
+  const ES_FAMILY = ['es', 'ca', 'gl', 'eu', 'ast'];
+  const KEY = 'revelador-gb-lang';
+  function pick() {
+    const m = /[?&]lang=(es|en)\b/.exec(location.search) || /^#(es|en)$/.exec(location.hash);
+    if (m) return m[1];
+    try { const s = localStorage.getItem(KEY); if (s === 'es' || s === 'en') return s; } catch (e) { /* no storage here */ }
+    const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    for (const l of list) {
+      const p = String(l).toLowerCase().split('-')[0];
+      if (ES_FAMILY.includes(p)) return 'es';
+      if (p === 'en') return 'en';
+    }
+    return 'en';
+  }
+  let lang = pick();
+  const listeners = [];
+  function t(key, ...args) {
+    let s = I18N[lang][key];
+    if (s == null) s = I18N.es[key];
+    if (s == null) return key;
+    return s.replace(/\{(\d)\}/g, (_, i) => (args[+i] != null ? String(args[+i]) : ''));
+  }
+  function apply() {
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+    for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+    for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    for (const f of listeners) { try { f(lang); } catch (e) { /* keep translating the rest */ } }
+  }
+  function set(l) {
+    if ((l !== 'es' && l !== 'en') || l === lang) return;
+    lang = l;
+    try { localStorage.setItem(KEY, l); } catch (e) { /* no storage here */ }
+    apply();
+  }
+  for (const b of document.querySelectorAll('#lang button')) b.addEventListener('click', () => set(b.dataset.lang));
+  window.addEventListener('hashchange', () => { const m = /^#(es|en)$/.exec(location.hash); if (m) set(m[1]); });
+  window.RGBi18n = { t, set, get: () => lang, onChange: (f) => { listeners.push(f); } };
+  apply();
+})();
+</script>
 
 <script id="gbx-core">
 /* GBX core: automatic Game Boy screen detection + 4-tone pixel reconstruction.
  * Pure JS, no dependencies. Works in browsers and Node.
+ * Part of Revelador GB. Copyright (C) 2026 bignumber4. SPDX-License-Identifier: GPL-3.0-or-later
  * Coordinates: image (x,y) in full-resolution pixels (pixel centers at integers);
  * lattice (u,v) in Game Boy pixels (cell i spans [i, i+1)).
  */
@@ -2056,6 +2324,8 @@ self.onmessage = (e) => {
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  const I18 = window.RGBi18n || { t: (k) => k, onChange() {}, get: () => 'es' };
+  const t = I18.t;
 
   // ---------------------------------------------------------------- pixel title
   const GLYPHS = {
@@ -2102,10 +2372,10 @@ self.onmessage = (e) => {
 
   // ---------------------------------------------------------------- palettes
   const PALETTES = [
-    { id: 'gray', name: 'Grises', c: [[255, 255, 255], [170, 170, 170], [85, 85, 85], [0, 0, 0]] },
-    { id: 'dmg', name: 'DMG', c: [[155, 188, 15], [139, 172, 15], [48, 98, 48], [15, 56, 15]] },
-    { id: 'pocket', name: 'Pocket', c: [[197, 202, 164], [140, 146, 107], [74, 81, 56], [24, 24, 24]] },
-    { id: 'orig', name: 'Como en la foto', c: null },
+    { id: 'gray', name: 'palGray', c: [[255, 255, 255], [170, 170, 170], [85, 85, 85], [0, 0, 0]] },
+    { id: 'dmg', name: 'palDmg', c: [[155, 188, 15], [139, 172, 15], [48, 98, 48], [15, 56, 15]] },
+    { id: 'pocket', name: 'palPocket', c: [[197, 202, 164], [140, 146, 107], [74, 81, 56], [24, 24, 24]] },
+    { id: 'orig', name: 'palOrig', c: null },
   ];
 
   // ---------------------------------------------------------------- state
@@ -2114,6 +2384,8 @@ self.onmessage = (e) => {
     res: null, view: 'photo', pal: 'gray', doubt: false, invert: false, busy: false,
     worker: null, workerOk: false, mainState: null,
     quad: null, active: 0,
+    // texts that depend on state are kept as keys so a language switch can redraw them
+    srcText: '', detKey: '', msg: null, busyKey: '', noteKey: 'shareNote', noteWarn: false,
   };
 
   // ---------------------------------------------------------------- worker (falls back to main thread)
@@ -2162,26 +2434,28 @@ self.onmessage = (e) => {
   }
 
   // ---------------------------------------------------------------- UI helpers
-  const STEPS = { pyramid: ['Preparando la imagen', 15], lattice: ['Buscando la rejilla de píxeles', 30], placement: ['Localizando la foto dentro del marco', 70], classify: ['Leyendo los 4 tonos', 85] };
-  function setBusy(on, text, pct) {
+  const STEPS = { pyramid: ['stepPyramid', 15], lattice: ['stepLattice', 30], placement: ['stepPlacement', 70], classify: ['stepClassify', 85] };
+  function setBusy(on, key, pct) {
     S.busy = on;
     $('busy').hidden = !on;
-    if (text) $('busy-text').textContent = text;
+    if (key) { S.busyKey = key; $('busy-text').textContent = t(key); }
     if (pct != null) $('busy-bar').style.width = pct + '%';
     for (const id of ['cam', 'gal']) $(id).disabled = on;
     for (const b of document.querySelectorAll('.dpad button, #rotate, #share, #download, #open-editor, #ed-apply')) b.disabled = on;
   }
-  function message(text, warn) {
+  function message(key, warn, arg) {
+    S.msg = key ? { key, warn: !!warn, arg } : null;
     const m = $('msg');
-    m.hidden = !text; m.textContent = text || ''; m.classList.toggle('warn', !!warn);
+    m.hidden = !key; m.textContent = key ? t(key, arg) : ''; m.classList.toggle('warn', !!warn);
   }
+  function setDet(key) { S.detKey = key || ''; $('det-info').textContent = key ? t(key) : ''; }
 
   // ---------------------------------------------------------------- loading
   async function loadFile(file) {
     if (!file) return;
-    message('');
+    message(null);
     $('out').hidden = true; $('editor').hidden = true;
-    setBusy(true, 'Abriendo la foto', 5);
+    setBusy(true, 'opening', 5);
     let bmp = null;
     try {
       if (window.createImageBitmap) bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -2194,7 +2468,7 @@ self.onmessage = (e) => {
         img.src = URL.createObjectURL(file);
       }).catch(() => null);
     }
-    if (!bmp) { setBusy(false); message('No he podido abrir ese archivo. Prueba con una foto JPG, PNG o HEIC de la galería.', true); return; }
+    if (!bmp) { setBusy(false); message('openFailed', true); return; }
     const W0 = bmp.width || bmp.naturalWidth, H0 = bmp.height || bmp.naturalHeight;
     const maxPx = 12.6e6, sc = Math.min(1, Math.sqrt(maxPx / (W0 * H0)));
     const w = Math.max(1, Math.round(W0 * sc)), h = Math.max(1, Math.round(H0 * sc));
@@ -2204,8 +2478,9 @@ self.onmessage = (e) => {
     g.drawImage(bmp, 0, 0, w, h);
     if (bmp.close) bmp.close();
     S.srcCanvas = c; S.w = w; S.h = h; S.res = null; S.quad = null;
-    $('src-info').textContent = `${W0} × ${H0} px`;
-    $('det-info').textContent = '';
+    S.srcText = `${W0} × ${H0} px`;
+    $('src-info').textContent = S.srcText;
+    setDet('');
     $('empty').hidden = true;
     $('preview').hidden = false;
     drawPreview();
@@ -2219,16 +2494,16 @@ self.onmessage = (e) => {
   // ---------------------------------------------------------------- worker replies
   function onWorker(d) {
     if (d.type === 'progress') { const s = STEPS[d.step]; if (s) setBusy(true, s[0], s[1]); return; }
-    if (d.type === 'error') { setBusy(false); message('Algo ha fallado al procesar la foto (' + d.message + '). Prueba con otra foto o ajusta las esquinas a mano.', true); $('out').hidden = !S.res; return; }
+    if (d.type === 'error') { setBusy(false); message('processFailed', true, d.message); $('out').hidden = !S.res; return; }
     if (d.type === 'result' && !d.ok) {
       setBusy(false);
       S.res = null;
-      $('det-info').textContent = 'Sin rejilla';
-      message('No encuentro la rejilla de píxeles. Acércate más, haz la foto de frente y sin reflejos, o marca las esquinas a mano.', true);
+      setDet('noGrid');
+      message('noGridMsg', true);
       openEditor();
       return;
     }
-    setBusy(true, 'Imprimiendo', 100);
+    setBusy(true, 'printing', 100);
     const first = d.type === 'result';
     S.res = Object.assign(S.res || {}, d);
     if (first) S.view = d.hasPhoto ? 'photo' : 'full';
@@ -2237,9 +2512,9 @@ self.onmessage = (e) => {
     renderAll(first);
     if (first) {
       const q = d.quality || {};
-      if (!d.hasPhoto) message('No veo una foto del álbum, así que te doy la pantalla completa (160 × 144). Si es una foto con marco, revisa que se vea entera.', false);
-      else if (q.lowConfidence > 0.08) message('Hay zonas con lectura dudosa (reflejos o poca nitidez). Actívalo en "Marcar píxeles dudosos" para verlas.', true);
-      else message('');
+      if (!d.hasPhoto) message('noAlbum', false);
+      else if (q.lowConfidence > 0.08) message('doubtMsg', true);
+      else message(null);
     }
   }
 
@@ -2297,11 +2572,11 @@ self.onmessage = (e) => {
     const cv = $('result');
     cv.width = img.width; cv.height = img.height;
     cv.getContext('2d').putImageData(img, 0, 0);
-    $('cap-size').textContent = `${img.width} × ${img.height} píxeles`;
+    $('cap-size').textContent = t('sizePx', img.width, img.height);
     const q = S.res.quality;
     if (q) {
       const lc = q.lowConfidence || 0;
-      $('cap-quality').textContent = lc < 0.03 ? 'Lectura limpia' : lc < 0.08 ? 'Lectura buena' : 'Lectura con dudas';
+      $('cap-quality').textContent = t(lc < 0.03 ? 'qClean' : lc < 0.08 ? 'qGood' : 'qDoubt');
     }
     if (animate) {
       const p = $('paper');
@@ -2319,11 +2594,12 @@ self.onmessage = (e) => {
       const cols = p.c || ((r.palette) || PALETTES[0].c).map((c) => c.map((v) => Math.round(v)));
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'sw'; b.setAttribute('aria-pressed', String(S.pal === p.id));
-      b.innerHTML = '<span class="chips">' + cols.map((c) => `<i style="background:rgb(${c.join(',')})"></i>`).join('') + '</span>' + p.name;
+      b.innerHTML = '<span class="chips">' + cols.map((c) => `<i style="background:rgb(${c.join(',')})"></i>`).join('') + '</span>';
+      b.append(t(p.name));
       b.addEventListener('click', () => { S.pal = p.id; renderControls(); renderResult(false); });
       box.appendChild(b);
     }
-    $('det-info').textContent = r.hasPhoto ? 'Foto del álbum encontrada' : 'Pantalla completa';
+    setDet(r.hasPhoto ? 'albumFound' : 'viewFull');
   }
   function renderAll(animate) { renderControls(); renderResult(animate); drawPreview(); }
 
@@ -2335,11 +2611,11 @@ self.onmessage = (e) => {
     b.addEventListener('click', () => {
       if (!S.res || S.busy) return;
       const [dx, dy] = b.dataset.d.split(',').map(Number);
-      setBusy(true, 'Moviendo el encuadre', 60);
+      setBusy(true, 'moving', 60);
       send({ cmd: 'nudge', dx, dy });
     });
   }
-  $('rotate').addEventListener('click', () => { if (!S.res || S.busy) return; setBusy(true, 'Girando', 60); send({ cmd: 'rotate' }); });
+  $('rotate').addEventListener('click', () => { if (!S.res || S.busy) return; setBusy(true, 'rotating', 60); send({ cmd: 'rotate' }); });
   window.addEventListener('resize', () => { drawPreview(); if (!$('editor').hidden) drawEditor(); });
 
   // ---------------------------------------------------------------- export
@@ -2356,10 +2632,10 @@ self.onmessage = (e) => {
     const g = c.getContext('2d');
     if (k === 1) g.putImageData(img, 0, 0);
     else {
-      const t = document.createElement('canvas'); t.width = img.width; t.height = img.height;
-      t.getContext('2d').putImageData(img, 0, 0);
+      const tc = document.createElement('canvas'); tc.width = img.width; tc.height = img.height;
+      tc.getContext('2d').putImageData(img, 0, 0);
       g.imageSmoothingEnabled = false;
-      g.drawImage(t, 0, 0, c.width, c.height);
+      g.drawImage(tc, 0, 0, c.width, c.height);
     }
     return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
   }
@@ -2373,22 +2649,23 @@ self.onmessage = (e) => {
   // refused there, so the file goes through the viewer's `downloads` capability instead
   // (a confirmation, then the browser download or the phone's share sheet).
   // Opened as a plain HTML file there is no window.claude and nothing changes.
-  const NOTE_DEFAULT = $('share-note').textContent;
   let saverP = null, saver = null;
-  function exportNote(text, warn) {
+  function exportNote(key, warn) {
+    S.noteKey = key; S.noteWarn = !!warn;
     const n = $('share-note');
-    n.textContent = text; n.classList.toggle('warn', !!warn);
+    n.textContent = t(key); n.classList.toggle('warn', !!warn);
   }
+  function renderDownloadLabel() { $('download').textContent = t(saver ? 'savePng' : 'downloadPng'); }
   function saveUnavailable() {
     saver = null;
     $('export').hidden = true;
-    exportNote('Aquí no se pueden guardar archivos. Abre esta página en el navegador o en un ordenador para guardar la foto.', true);
+    exportNote('saveUnavailable', true);
   }
   function applySaveMode() {
     if (saver) {
       $('share').hidden = true;
       const b = $('download');
-      b.textContent = 'Guardar PNG'; b.classList.add('primary');
+      renderDownloadLabel(); b.classList.add('primary');
       $('export').classList.add('solo');
     } else if (window.self !== window.top) {
       saveUnavailable(); // inside Claude's viewer without the capability: a plain download would do nothing
@@ -2406,13 +2683,13 @@ self.onmessage = (e) => {
   async function saveInClaude(blob, name) {
     try {
       await saver.save({ filename: name, data: blob });
-      if ($('share-note').classList.contains('warn')) exportNote(NOTE_DEFAULT, false);
+      if (S.noteWarn) exportNote('shareNote', false);
     } catch (err) {
       const code = err && err.code;
       if (code === 'declined') return;
-      if (code === 'rate_limited') { exportNote('Ya hay una confirmación abierta: respóndela y vuelve a intentarlo.', true); return; }
-      if (code === 'too_large') { exportNote('La imagen es demasiado grande para guardarla aquí: elige un tamaño menor.', true); return; }
-      if (code === 'bad_request' || code === 'transform_error') { exportNote('No se ha podido guardar la foto.', true); return; }
+      if (code === 'rate_limited') { exportNote('saveBusy', true); return; }
+      if (code === 'too_large') { exportNote('saveTooLarge', true); return; }
+      if (code === 'bad_request' || code === 'transform_error') { exportNote('saveFailed', true); return; }
       saveUnavailable(); // host_unavailable, unavailable and any other code
     }
   }
@@ -2433,16 +2710,17 @@ self.onmessage = (e) => {
     if (saver) { saveInClaude(blob, name); return; }
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Foto de Game Boy Camera' }); }
+      try { await navigator.share({ files: [file], title: t('shareTitle') }); }
       catch (err) { if (err && err.name !== 'AbortError') download(blob, name); }
     } else {
       download(blob, name);
-      $('share-note').textContent = 'Este navegador no deja compartir archivos directamente, así que lo he descargado. Compártelo desde tu galería o tus archivos.';
+      exportNote('shareFallback', false);
     }
   });
 
   // ---------------------------------------------------------------- manual corners editor
-  const CORNER_NAMES = ['superior izquierda', 'superior derecha', 'inferior derecha', 'inferior izquierda'];
+  const CORNER_KEYS = ['cornerTL', 'cornerTR', 'cornerBR', 'cornerBL'];
+  function renderActiveCorner() { $('ed-active').textContent = t('activeCorner', t(CORNER_KEYS[S.active] || CORNER_KEYS[0])); }
   const ed = { k: 1, drag: null };
   function defaultQuad() {
     if (S.res && S.res.corners) return S.res.corners.screen.map((p) => p.slice());
@@ -2454,7 +2732,7 @@ self.onmessage = (e) => {
     S.quad = defaultQuad(); S.active = 0;
     $('editor').hidden = false;
     drawEditor();
-    $('ed-active').textContent = 'Esquina activa: ' + CORNER_NAMES[S.active];
+    renderActiveCorner();
     $('editor').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
   $('open-editor').addEventListener('click', openEditor);
@@ -2462,7 +2740,7 @@ self.onmessage = (e) => {
   $('ed-apply').addEventListener('click', () => {
     if (!S.quad || S.busy) return;
     $('editor').hidden = true; $('loupe').hidden = true;
-    setBusy(true, 'Leyendo con tus esquinas', 50);
+    setBusy(true, 'readingCorners', 50);
     send({ cmd: 'corners', quad: S.quad });
   });
   function drawEditor() {
@@ -2513,7 +2791,7 @@ self.onmessage = (e) => {
     let best = 0, bd = 1e18;
     S.quad.forEach((q, i) => { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d < bd) { bd = d; best = i; } });
     S.active = best;
-    $('ed-active').textContent = 'Esquina activa: ' + CORNER_NAMES[S.active];
+    renderActiveCorner();
     ed.drag = { id: e.pointerId, start: p, orig: S.quad[best].slice() };
     edit.setPointerCapture(e.pointerId);
     drawEditor(); drawLoupe();
@@ -2543,6 +2821,21 @@ self.onmessage = (e) => {
       drawEditor(); drawLoupe();
     });
   }
+
+  // ---------------------------------------------------------------- language
+  // redraw the texts that depend on state (the i18n script has already translated the static ones)
+  function refreshTexts() {
+    $('src-info').textContent = S.srcText || t('noPhoto');
+    $('det-info').textContent = S.detKey ? t(S.detKey) : '';
+    if (S.msg) message(S.msg.key, S.msg.warn, S.msg.arg);
+    if (S.busyKey) $('busy-text').textContent = t(S.busyKey);
+    exportNote(S.noteKey, S.noteWarn);
+    renderDownloadLabel();
+    renderActiveCorner();
+    if (S.res) { renderControls(); renderResult(false); }
+  }
+  I18.onChange(refreshTexts);
+  refreshTexts();
 })();
 </script>
 </body>
