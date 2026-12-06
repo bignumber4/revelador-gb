@@ -24,15 +24,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#D6D5CF">
-<meta name="description" content="Get your Game Boy Camera pictures out with only the Game Boy and your phone: photograph the screen and recover the original 4-tone pixels. No extra hardware.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Revelador GB: Game Boy Camera photos with only your phone">
-<meta property="og:description" content="Photograph the Game Boy screen and get back the original 4-tone picture, pixel by pixel. No cables, no cartridge reader, no printer emulator.">
-<meta property="og:url" content="https://bignumber4.github.io/revelador-gb/">
-<meta property="og:image" content="https://bignumber4.github.io/revelador-gb/docs/social-preview.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta name="twitter:card" content="summary_large_image">
 <title>Revelador de Game Boy Camera</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
@@ -334,7 +325,7 @@
     <summary data-i18n="howTitle">Cómo funciona</summary>
     <ul>
       <li data-i18n="how1">Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
-      <li data-i18n="how2">Reconoce el marco del álbum para colocar la foto y saber hacia dónde está girada. Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.</li>
+      <li data-i18n="how2">Reconoce el marco del álbum: con él coloca la foto, sabe hacia dónde está girada y dibuja el marco limpio (el número y la marca de posición se leen de la foto). Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.</li>
       <li data-i18n="how3">Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
       <li data-i18n="how4">Todo se procesa en tu móvil: la foto no sale del dispositivo.</li>
       <li data-i18n="how5">Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.</li>
@@ -415,7 +406,7 @@
       cancel: "Cancelar",
       howTitle: "Cómo funciona",
       how1: "Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.",
-      how2: "Reconoce el marco del álbum para colocar la foto y saber hacia dónde está girada. Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.",
+      how2: "Reconoce el marco del álbum: con él coloca la foto, sabe hacia dónde está girada y dibuja el marco limpio (el número y la marca de posición se leen de la foto). Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.",
       how3: "Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.",
       how4: "Todo se procesa en tu móvil: la foto no sale del dispositivo.",
       how5: "Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.",
@@ -503,7 +494,7 @@
       cancel: "Cancel",
       howTitle: "How it works",
       how1: "It finds the screen's pixel grid from its repeating pattern, so there are no corners to mark. It corrects perspective and lens curvature.",
-      how2: "It recognizes the album frame to place the picture and tell which way up it is. Without a frame, it uses the 4 × 4 dither pattern of the Game Boy Camera.",
+      how2: "It recognizes the album frame: it uses it to place the picture, tell which way up it is and draw the frame cleanly (the picture number and the position marker are read from the photo). Without a frame, it uses the 4 × 4 dither pattern of the Game Boy Camera.",
       how3: "It reads each pixel at its center and sorts it into one of the 4 tones, compensating for uneven lighting. It works with any palette.",
       how4: "Everything runs on your phone: the photo never leaves the device.",
       how5: "If the screen shows strong color subpixels (unmodded GBC, some IPS screens), move closer or defocus slightly: the result improves.",
@@ -967,8 +958,9 @@
     out[3] = nu * nu * nu; out[4] = nu * nu * nv; out[5] = nu * nv * nv; out[6] = nv * nv * nv;
     return out;
   }
-  const _pb = new Float64Array(7);
+  const _pb = new Float64Array(7), _fd = new Float64Array(2);
   function mapUV(M, u, v) {
+    const u0 = u, v0 = v;
     if (M.P) {
       const P = M.P, nu = (u - P.uc) / P.su, nv = (v - P.vc) / P.sv;
       polyBasis(nu, nv, _pb);
@@ -976,6 +968,7 @@
       for (let k = 0; k < 7; k++) { du += P.cu[k] * _pb[k]; dv += P.cv[k] * _pb[k]; }
       u += du; v += dv;
     }
+    if (M.D) { fieldAt(M.D, u0, v0, _fd); u += _fd[0]; v += _fd[1]; }
     const H = M.H, w = H[6] * u + H[7] * v + H[8];
     const x = (H[0] * u + H[1] * v + H[2]) / w, y = (H[3] * u + H[4] * v + H[5]) / w;
     return M.K ? distortPt(M.K, x, y) : [x, y];
@@ -992,12 +985,88 @@
     return [K.cx + dx / f, K.cy + dy / f];
   }
   function warpUV(M, u, v) {
-    if (!M.P) return [u, v];
-    const P = M.P, nu = (u - P.uc) / P.su, nv = (v - P.vc) / P.sv;
-    polyBasis(nu, nv, _pb);
     let du = 0, dv = 0;
-    for (let k = 0; k < 7; k++) { du += P.cu[k] * _pb[k]; dv += P.cv[k] * _pb[k]; }
+    if (M.P) {
+      const P = M.P, nu = (u - P.uc) / P.su, nv = (v - P.vc) / P.sv;
+      polyBasis(nu, nv, _pb);
+      for (let k = 0; k < 7; k++) { du += P.cu[k] * _pb[k]; dv += P.cv[k] * _pb[k]; }
+    }
+    if (M.D) { fieldAt(M.D, u, v, _fd); du += _fd[0]; dv += _fd[1]; }
     return [u + du, v + dv];
+  }
+
+  // Local correction field D: a bilinear grid over the lattice (a node every FIELD_STEP cells) holding small shifts that
+  // the global model (homography, radial lens term, cubic polynomial) cannot follow, such as the sharp bend near the edge of
+  // a phone picture. It is fitted to the tile residuals with a smoothness penalty, and tiles that disagree with their
+  // neighbours are down-weighted. Outside the grid the edge values are kept.
+  const FIELD_STEP = 16, FIELD_SMOOTH = 1.0, FIELD_RIDGE = 0.02;
+  function fieldAt(D, u, v, out) {
+    let x = (u - D.u0) / FIELD_STEP, y = (v - D.v0) / FIELD_STEP;
+    x = x < 0 ? 0 : x > D.nx - 1.000001 ? D.nx - 1.000001 : x;
+    y = y < 0 ? 0 : y > D.ny - 1.000001 ? D.ny - 1.000001 : y;
+    const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, k = yi * D.nx + xi, nx = D.nx;
+    const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+    out[0] = D.du[k] * w00 + D.du[k + 1] * w10 + D.du[k + nx] * w01 + D.du[k + nx + 1] * w11;
+    out[1] = D.dv[k] * w00 + D.dv[k + 1] * w10 + D.dv[k + nx] * w01 + D.dv[k + nx + 1] * w11;
+    return out;
+  }
+  function newField(cons) {
+    let umin = 1e9, umax = -1e9, vmin = 1e9, vmax = -1e9;
+    for (const c of cons) { umin = Math.min(umin, c.ut); umax = Math.max(umax, c.ut); vmin = Math.min(vmin, c.vt); vmax = Math.max(vmax, c.vt); }
+    const nx = Math.max(2, Math.ceil((umax - umin) / FIELD_STEP) + 1), ny = Math.max(2, Math.ceil((vmax - vmin) / FIELD_STEP) + 1);
+    return { u0: umin, v0: vmin, nx, ny, du: new Float64Array(nx * ny), dv: new Float64Array(nx * ny) };
+  }
+  // add to D a smooth fit of the residuals c.res (lattice cells, measured against the full current model)
+  function fitField(cons, D) {
+    const nx = D.nx, ny = D.ny, n = nx * ny;
+    const out = { u0: D.u0, v0: D.v0, nx, ny, du: D.du.slice(), dv: D.dv.slice() };
+    const nodes = (c, idx, wt) => {
+      let x = (c.ut - D.u0) / FIELD_STEP, y = (c.vt - D.v0) / FIELD_STEP;
+      x = Math.max(0, Math.min(nx - 1.000001, x)); y = Math.max(0, Math.min(ny - 1.000001, y));
+      const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, k = yi * nx + xi;
+      idx[0] = k; idx[1] = k + 1; idx[2] = k + nx; idx[3] = k + nx + 1;
+      wt[0] = (1 - fx) * (1 - fy); wt[1] = fx * (1 - fy); wt[2] = (1 - fx) * fy; wt[3] = fx * fy;
+    };
+    const idx = new Int32Array(4), wt = new Float64Array(4);
+    for (const ax of [0, 1]) {
+      const own = cons.filter((c) => c.axis === ax && c.w0 > 0 && isFinite(c.res));
+      if (own.length < 8) continue;
+      let rob = own.map(() => 1), inc = null;
+      for (let it = 0; it < 3; it++) {
+        const N = new Array(n * n).fill(0), r = new Array(n).fill(0);
+        let sw = 0;
+        own.forEach((c, i) => {
+          const w = c.w0 * rob[i];
+          if (w <= 0) return;
+          nodes(c, idx, wt);
+          for (let a = 0; a < 4; a++) {
+            r[idx[a]] += w * wt[a] * c.res;
+            for (let b = 0; b < 4; b++) N[idx[a] * n + idx[b]] += w * wt[a] * wt[b];
+          }
+          sw += w;
+        });
+        if (sw <= 0) break;
+        const lam = FIELD_SMOOTH * sw / n, ridge = FIELD_RIDGE * sw / n;
+        for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+          const a = y * nx + x;
+          N[a * n + a] += ridge;
+          for (const [dx, dy] of [[1, 0], [0, 1]]) {
+            if (x + dx >= nx || y + dy >= ny) continue;
+            const b = (y + dy) * nx + x + dx;
+            N[a * n + a] += lam; N[b * n + b] += lam; N[a * n + b] -= lam; N[b * n + a] -= lam;
+          }
+        }
+        const sol = solveLin(N, r, n);
+        if (!sol) break;
+        inc = sol;
+        // down-weight tiles that disagree with the smooth field (wrong unwrap, glare, frame edges)
+        rob = own.map((c) => { nodes(c, idx, wt); let f = 0; for (let a = 0; a < 4; a++) f += wt[a] * inc[idx[a]]; return tukey(c.res - f, 0.3); });
+      }
+      if (!inc) continue;
+      const tgt = ax === 0 ? out.du : out.dv;
+      for (let k = 0; k < n; k++) tgt[k] += inc[k];
+    }
+    return out;
   }
 
   function measureTile(L, M, uc, vc, T, S, buf) {
@@ -1372,7 +1441,7 @@
         for (let pass = 0; pass < (usePoly ? 5 : 3); pass++) {
           // H fit with current P: target value = warped true coordinate
           for (const c of cons) {
-            const wq = P ? warpUV({ P }, c.ut, c.vt) : [c.ut, c.vt];
+            const wq = P || M.D ? warpUV({ P, D: M.D }, c.ut, c.vt) : [c.ut, c.vt];
             c.val = c.axis === 0 ? wq[0] : wq[1];
           }
           const Hp = fitFromConstraints(cons, affine);
@@ -1388,12 +1457,24 @@
             c.res = res;
             c.w = c.w0 * tukey(res, cRob);
             rs += c.w0 * res * res; rn += c.w0;
-            if (P) samples.push({ u: c.ut, v: c.vt, axis: c.axis, w: c.w, r: (c.axis === 0 ? q[0] - c.ut : q[1] - c.vt) });
+            if (P) {
+              const dd = M.D ? fieldAt(M.D, c.ut, c.vt, _fd) : null;
+              samples.push({ u: c.ut, v: c.vt, axis: c.axis, w: c.w, r: (c.axis === 0 ? q[0] - c.ut : q[1] - c.vt) - (dd ? dd[c.axis] : 0) });
+            }
           }
           lastStats = { rms: Math.sqrt(rs / Math.max(1e-9, rn)), nU, nV };
           if (P) { const pc = fitPoly(samples, P); P.cu = pc.cu; P.cv = pc.cv; }
         }
         if (Hn) { M.H = Hn; M.P = P; if (usePoly) M.K = K; }
+        if (Hn && usePoly && opt.field !== false && !affine) {
+          // residuals against the final H, K, P and D of this round, then a smooth local correction on top
+          const G = hInv(Hn);
+          for (const c of cons) {
+            const wq = warpUV({ P, D: M.D }, c.ut, c.vt), q = hApply(G, c.x, c.y);
+            c.res = c.axis === 0 ? q[0] - wq[0] : q[1] - wq[1];
+          }
+          M.D = fitField(cons, M.D || newField(cons));
+        }
         for (const c of cons) { if (c.axis === 0) c.t.resU = c.res; else c.t.resV = c.res; }
       }
       if (phase === 'grow') {
@@ -1655,6 +1736,7 @@
     return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
   }
 
+  const TUNE = { pool: 0.5 };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -1722,6 +1804,14 @@
         for (let a = 0; a < 3; a++) C[a * 4] += 4; // floor
         covs[k] = C;
         prior[k] = Math.max(0.02, cnt[k] / tot);
+      }
+      // pull each tone's spread toward the shared one: a very tight tone (pure black) would otherwise lose cells that are
+      // clearly nearer to it, such as one-pixel black lines brightened a little by blur, to a wide neighbouring tone
+      if (TUNE.pool > 0) {
+        const Cp = new Array(9).fill(0);
+        let cw = 0;
+        for (let k = 0; k < 4; k++) { if (cnt[k] < 8) continue; for (let e = 0; e < 9; e++) Cp[e] += cnt[k] * covs[k][e]; cw += cnt[k]; }
+        if (cw > 0) for (let k = 0; k < 4; k++) covs[k] = covs[k].map((v, e) => (1 - TUNE.pool) * v + TUNE.pool * Cp[e] / cw);
       }
       // E-step (hard)
       const ic = covs.map(C => inv3(C) || { inv: [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01], det: 1e6 });
@@ -1980,26 +2070,57 @@
   // Album pictures are shown inside a fixed film-strip frame: number at the top left, strip and "A" icon at the bottom.
   // The frame is not symmetric, so matching it fixes the screen window and its orientation exactly, even when the picture
   // has little dither (bright, flat areas) and the dither evidence alone is ambiguous. A negative match means the palette
-  // is inverted. Data: 2 bits per frame cell (the 160x144 screen minus the 128x112 picture), row by row:
-  // 0 = not used (changes between pictures or with the lighting), 1 = white, 2 = light gray, 3 = dark.
-  const ALBUM_FRAME = 'VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV8VVVXwAAAAAAAAAAAAAAP///////////////////////////9VVVf/FVVV8AAAAAAAAAAAAAAD////////////////////////////VVVX/xVVVfAAAAAAAAAAAAAAA////////////////////////////1VVV//qVVXwAAAAAAAAAAAAAAP///////////////////////////+pVVf/6lVV8AAAAAAAAAAAAAAD////////////////////////////qVVX/+pVVfAAAAAAAAAAAAAAA////////////////////////////6lVV//qVVXwAAAAAAAAAAAAAAP///////////////////////////+pVVf/6lVV8AAAAAAAAAAAAAAD////////////////////////////qVVX//pVV/AAAAAAAAAAAAAAA////////////////////////////+lVX//////wAAAAAAAAAAAAAAP/////////////////////////////////////8AAAAAAAAAAAAAAD//////////////////////////////////////AAAAAAAAAAAAAAA//////////////////////////////////////wAAAAAAAAAAAAAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qqq//6qqq/6qqq//qqqr/qqqr/+qqqv+qqqv/6pVV/6pVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//qVVX/qVVX/+pVVf+pVVf/6lVV/6lVV//6VVf/6VVf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////qqq//qAA//6qqq/6gAA//qqqr/qAAD/+qqqv+AAAP/6/9V/4AAA//tWtX/AAAD//f/hf8AAAP/zlrt/wAAA//4/r3///////////////////////////////////////wA//8AAAP/w9O9///////////////////////////////////////8AP//AAAD/8PDvf///////////////////////////////////////8A//wAAAADD/71aqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAAAAAAAAw8O////////////////////////////////////////8AA/////8AMPDP3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3dzMzMzMzMADAAD/////////////////////////////////////////8P/////wAw/8/Orq6urq6urq6urq6urq6urA6urq6urq6urA6urq4MDAwMDAwAMwA/zq6urq6urq6urq6urq6urqwOrq6urq6urqwOrq6sDAAMDAwMADz/z8wurq6urq6urq6urq6urq6sDq6urq6urq6sDq6urAwADAwMDAAz8/PMDq6urq6urq6urq6urq6urA6urq6urq6urA6urowAAAAMDAwAM//z/////////////////////////////////////////wAA////AAz/z8zMzd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3czMzAAMzMzAADwP///////////////////////////////////////////AD///8AAD8AAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAAAAAAAAAAAAAAAAAAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAAAAAAAAAAAAAA==';
+  // is inverted. Data, for the frame cells (the 160x144 screen minus the 128x112 picture) row by row: the shade of each
+  // cell, 2 bits (0 = white .. 3 = black), and whether that shade is fixed, 1 bit. Not fixed: the picture number and a few
+  // corner cells. The position marker in the strip moves with the picture number and is found on each reading.
+  const ALBUM_LEVELS = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAADwAAAAAAAAAAAAAAP///////////////////////////8AAAP/wAAA8AAAAAAAAAAAAAAD////////////////////////////AAAD/8AAAPAAAAAAAAAAAAAAA////////////////////////////wAAA//VAADwAAAAAAAAAAAAAAP///////////////////////////9UAAP/1QAA8AAAAAAAAAAAAAAD////////////////////////////VAAD/9UAAPAAAAAAAAAAAAAAA////////////////////////////1QAA//VAADwAAAAAAAAAAAAAAP///////////////////////////9UAAP/1QAA8AAAAAAAAAAAAAAD////////////////////////////VAAD//UAA/AAAAAAAAAAAAAAA////////////////////////////9QAD//////wAAAAAAAAAAAAAAP///////////////////P/////////////////8AAAAAAAAAAAAAAD//////////////////////////////////////AAAAAAAAAAAAAAA//////////////////////////////////////wAAAAAAAAAAAAAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1qoA/1UAA//YBYD/VAAD/+KqYP9UAAP/mQWY/1QAA/+h/Xj///////////////////////////////////////////9UAAP/k8ds////////////////////////////////////////////VAAD/5PHbP///////////////////////////////////////////1QAAFCT/2xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAABQl8dv///////////////////////////////////////////////8QJfHbzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMFCQBW////////////////////////////////////////////////wQlqtvdXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXVxUZ0F73V1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dVWyr391dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXVVy5vfdXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1Vd//3////////////////////////////////////////////////RV2/n8zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzEFX1f////////////////////////////////////////////////8BFX9UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFUKBVVQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVVCg==';
+  const ALBUM_FIXED = '//////////////////////////////////////////////////////////////////////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf/////////f////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////v/////////////////////////7//////////////////////////n/////////////////////////93/////////////////////////////////////////////////////////////////////////////////////////////////////////9//////////////////////////z/////////////////////////+L///////////////////////8DzP9//////////////////////x/M=';
   const ALBUM_MIN = 0.45, ALBUM_MARGIN = 0.12; // match strength, and lead over any other orientation or offset
   let albumCache = null;
   function albumTemplate() {
     if (albumCache) return albumCache;
-    const bin = typeof atob === 'function' ? atob(ALBUM_FRAME) : Buffer.from(ALBUM_FRAME, 'base64').toString('binary');
-    const val = new Float64Array(160 * 144), use = new Uint8Array(160 * 144);
+    const dec = (b64) => (typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary'));
+    const lb = dec(ALBUM_LEVELS), mb = dec(ALBUM_FIXED);
+    const level = new Int8Array(160 * 144).fill(-1), val = new Float64Array(160 * 144), use = new Uint8Array(160 * 144);
+    const LUMA = [1, 0.67, 0.33, 0.05];
     let k = 0;
     for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) {
       if (x >= 16 && x < 144 && y >= 16 && y < 128) continue;
-      const code = (bin.charCodeAt(k >> 2) >> (6 - 2 * (k & 3))) & 3;
+      const lv = (lb.charCodeAt(k >> 2) >> (6 - 2 * (k & 3))) & 3, fixed = (mb.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1;
       k++;
-      if (!code) continue;
-      use[y * 160 + x] = 1;
-      val[y * 160 + x] = code === 1 ? 1 : code === 2 ? 0.67 : 0.05;
+      if (!fixed) continue;
+      const i = y * 160 + x;
+      level[i] = lv; use[i] = 1; val[i] = LUMA[lv];
     }
-    albumCache = { val, use, spectra: new Map() };
+    albumCache = { level, val, use, spectra: new Map() };
     return albumCache;
+  }
+  // Rewrite the frame of an album picture from the known drawing: thin lines and low-contrast edges are where reading
+  // fails, and the drawing never changes. Kept as read: the picture number and the position marker of the strip, a 5x6
+  // block 4 columns further for each picture, found as the block that differs most from the strip's regular pattern.
+  // Only done when the reading already matches the drawing in most cells (another frame design is left as read).
+  function snapAlbumFrame(labels, conf) {
+    const T = albumTemplate();
+    // agreement in light (0, 1) versus dark (2, 3): uneven lighting swaps neighbouring shades, another design does not match
+    let same = 0, n = 0;
+    for (let i = 0; i < 160 * 144; i++) if (T.level[i] >= 0) { n++; if ((labels[i] >= 2) === (T.level[i] >= 2)) same++; }
+    if (!n || same / n < 0.85) return { snapped: false, agree: n ? same / n : 0 };
+    let best = -1, bestX = -1;
+    for (let num = 1; num <= 30; num++) {
+      const x0 = 4 * num + 19;
+      if (x0 + 4 >= 160) break;
+      let diff = 0;
+      for (let y = 134; y <= 139; y++) for (let x = x0; x <= x0 + 4; x++) { const i = y * 160 + x; if (T.level[i] >= 0 && labels[i] !== T.level[i]) diff++; }
+      if (diff > best) { best = diff; bestX = x0; }
+    }
+    const marker = best >= 6 ? bestX : -1;
+    for (let i = 0; i < 160 * 144; i++) {
+      if (T.level[i] < 0) continue;
+      const x = i % 160, y = (i / 160) | 0;
+      if (marker >= 0 && y >= 134 && y <= 139 && x >= marker && x <= marker + 4) continue;
+      labels[i] = T.level[i]; conf[i] = 1;
+    }
+    return { snapped: true, agree: same / n, marker };
   }
   // the template as it lies in the unrotated cell grid when the screen is seen with view rotation r (see rotView)
   function rotTemplate(T, r) {
@@ -2289,6 +2410,8 @@
     }
     if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
     if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
+    // album frame recognised at this exact placement: write the frame from its drawing
+    state.frameSnap = state.album ? snapAlbumFrame(labels, conf) : null;
     const photoLabels = new Uint8Array(128 * 112);
     for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) photoLabels[j * 128 + i] = labels[(j + 16) * 160 + i + 16];
     let low = 0, tot = 0;
@@ -2333,7 +2456,7 @@
     };
     const pl = placeWindow(pyr, det.M, det.pitch, region, { coherent, debug: opt.debug });
     T.placement = now();
-    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin: opt.sampleWin };
+    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
     report('classify');
     const cls = classifyScreen(state);
     T.classify = now();
@@ -2352,6 +2475,7 @@
     const S = state.S;
     const d = screenToLattice({ a: S.a, b: [0, 0] }, dx, dy);
     state.S = { a: S.a, b: [S.b[0] + d[0], S.b[1] + d[1]], r: S.r };
+    state.album = false; // moved by hand: show the frame as read
     const cls = classifyScreen(state);
     state.result = cls;
     return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
@@ -2371,6 +2495,7 @@
     const a = [S.a[1], -S.a[0], S.a[3], -S.a[2]]; // rotate axes
     const b = [c[0] - (a[0] * 80 + a[1] * 72), c[1] - (a[2] * 80 + a[3] * 72)];
     state.S = { a, b: [Math.round(b[0]), Math.round(b[1])], r: ((S.r || 0) + 1) % 4 };
+    state.album = false;
     const cls = classifyScreen(state);
     state.result = cls;
     return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
@@ -2392,13 +2517,13 @@
     // lattice coordinates are centered: user screen (s,t) ~ lattice (s-80, t-72)
     const region = { u0: -80 - 12, v0: -72 - 12, nu: 184, nv: 168 };
     let S = { a: [1, 0, 0, 1], b: [-80, -72], r: 0 };
-    let hasPhoto = false, inverted = false;
+    let hasPhoto = false, inverted = false, album = false;
     const pl = placeWindow(pyr, M, pitch, region, { rotations: false });
     if (pl.hasPhoto) {
       const d = [pl.S.b[0] - S.b[0], pl.S.b[1] - S.b[1]];
-      if (Math.abs(d[0]) <= 6 && Math.abs(d[1]) <= 6) { S = pl.S; hasPhoto = true; inverted = pl.inverted; }
+      if (Math.abs(d[0]) <= 6 && Math.abs(d[1]) <= 6) { S = pl.S; hasPhoto = true; inverted = pl.inverted; album = !!pl.album; }
     }
-    const state = { pyr, M, S, pitch, hasPhoto, inverted, mode: hasPhoto ? 'photo' : 'screen', rotation: 0, region, w, h };
+    const state = { pyr, M, S, pitch, hasPhoto, inverted, mode: hasPhoto ? 'photo' : 'screen', rotation: 0, region, w, h, album };
     const cls = classifyScreen(state);
     state.result = cls;
     return { ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, hasPhoto, mode: state.mode, inverted, corners: screenCorners(state), pitch, quality: { tiles: lk.nGood || 0, rms: lk.rms || 0, lowConfidence: cls.lowConfidence } };
@@ -2409,6 +2534,7 @@
     buildPyramid, sGray, sRGB, boxBlur, hApply, hInv, hMul, hFit, hFromQuad, fitAffine,
     findSeeds, spectralPeaks, latticeCandidates, hFromBasis, lockLattice, measureTile, sampleCells, fitFromConstraints, mapUV, warpUV, classify4, classifyGMM, detectLattice, cellUniformity, placeWindow, alignedEdges, sampleScreen, mapScreen, screenAffine, rotView, process, nudge, setOptions, rotateScreen, processWithCorners, classifyScreen, screenCorners,
     grayLevelFor, rgbLevelFor, matchAlbumFrame, albumTemplate,
+    tune: (o) => Object.assign(TUNE, o || {}),
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GBX = api;
