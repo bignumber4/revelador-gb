@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D6D5CF">
+<title>Revelador de Game Boy Camera</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --plastic: #D6D5CF;
+    --plastic-dark: #B9B8B1;
+    --plastic-deep: #9E9D96;
+    --bezel: #3E414B;
+    --bezel-deep: #2C2E35;
+    --ink: #23252B;
+    --ink-soft: #55575E;
+    --paper: #FBFBF8;
+    --magenta: #A3195B;
+    --magenta-deep: #7E1146;
+    --blue: #2F5DC8;
+    --warn: #8A4B00;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--plastic);
+    color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  p { margin: 0 0 .75rem; }
+  button, select, input { font: inherit; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* title */
+  .brand { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 18px; }
+  #title { display: block; width: 100%; max-width: 420px; height: auto; image-rendering: pixelated; }
+  .lede { color: var(--ink-soft); max-width: 44ch; }
+
+  /* input bezel */
+  .bezel {
+    background: var(--bezel);
+    border-radius: 14px 14px 46px 14px;
+    padding: 14px 14px 18px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.06), inset 0 -3px 0 rgba(0,0,0,.18);
+  }
+  .screen {
+    position: relative;
+    background: var(--bezel-deep);
+    border-radius: 6px;
+    min-height: 220px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  #preview { display: block; width: 100%; height: auto; }
+  .empty { color: #C9CBD1; padding: 22px 18px; font-size: .95rem; }
+  .empty strong { color: #fff; font-weight: 600; }
+  .empty ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+  .empty li { margin: .25rem 0; }
+  .busy {
+    position: absolute; inset: auto 0 0 0;
+    background: rgba(44,46,53,.88); color: #fff;
+    padding: 10px 14px; font-size: .92rem;
+  }
+  .bar { height: 6px; margin-top: 8px; background: repeating-linear-gradient(90deg, #5B5E68 0 6px, transparent 6px 8px); }
+  .bar > i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #E9E9E3 0 6px, transparent 6px 8px); transition: width .25s steps(8); }
+  .bezel-label { color: #9EA1AB; font-size: .78rem; margin: 10px 2px 0; display: flex; justify-content: space-between; gap: 8px; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 0; }
+  .btn {
+    appearance: none; border: 0; border-radius: 999px; min-height: 48px; padding: 10px 16px;
+    font-weight: 600; cursor: pointer; color: var(--ink); background: var(--plastic-dark);
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.14);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  }
+  .btn:active { transform: translateY(1px); box-shadow: inset 0 -1px 0 rgba(0,0,0,.14); }
+  .btn.primary { background: var(--magenta); color: #fff; box-shadow: inset 0 -3px 0 var(--magenta-deep); }
+  .btn.quiet { background: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 8px 6px; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  .note { margin-top: 12px; font-size: .92rem; color: var(--ink-soft); }
+  .note.warn { color: var(--warn); }
+
+  /* printer + paper */
+  .out { margin-top: 26px; }
+  .printer {
+    height: 26px; border-radius: 10px 10px 4px 4px; background: var(--plastic-deep);
+    position: relative; box-shadow: inset 0 -2px 0 rgba(0,0,0,.15);
+  }
+  .printer::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 7px; height: 4px; border-radius: 2px; background: var(--bezel-deep); }
+  .paper-wrap { overflow: hidden; margin: -9px 10% 0; }
+  .paper {
+    background: var(--paper);
+    padding: 18px 16px 30px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.05);
+    --tooth: 8px;
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat, conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+            mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat, conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+  }
+  .paper.printing { animation: feed 1.1s steps(14) both; }
+  @keyframes feed { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .paper.printing { animation: none; } .bar > i { transition: none; } }
+  #result { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .caption { font-size: .8rem; color: #6C6E74; margin-top: 10px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  .panel { margin-top: 18px; display: grid; gap: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .field-label { font-size: .9rem; color: var(--ink-soft); width: 100%; margin-bottom: -4px; }
+  .seg { display: inline-flex; background: var(--plastic-dark); border-radius: 999px; padding: 3px; }
+  .seg button { appearance: none; border: 0; background: transparent; padding: 8px 14px; border-radius: 999px; min-height: 40px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw { appearance: none; border: 2px solid transparent; background: var(--paper); border-radius: 10px; padding: 6px 10px 6px 6px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; color: var(--ink); }
+  .sw[aria-pressed="true"] { border-color: var(--ink); }
+  .sw span.chips { display: grid; grid-template-columns: repeat(4, 10px); height: 24px; border-radius: 4px; overflow: hidden; }
+  .sw span.chips i { display: block; }
+  .check { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--magenta); }
+
+  /* d-pad */
+  .adjust { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+  .dpad button { appearance: none; border: 0; background: var(--bezel); color: #E9E9E3; cursor: pointer; font-size: 18px; line-height: 1; }
+  .dpad button:active { background: var(--bezel-deep); }
+  .dpad .u { grid-area: 1 / 2; border-radius: 8px 8px 0 0; }
+  .dpad .l { grid-area: 2 / 1; border-radius: 8px 0 0 8px; }
+  .dpad .c { grid-area: 2 / 2; background: var(--bezel); pointer-events: none; }
+  .dpad .r { grid-area: 2 / 3; border-radius: 0 8px 8px 0; }
+  .dpad .d { grid-area: 3 / 2; border-radius: 0 0 8px 8px; }
+  .adjust p { font-size: .9rem; color: var(--ink-soft); margin: 0 0 8px; }
+
+  .export { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .export .btn.primary { grid-column: 1 / -1; }
+  .export.solo .btn.primary { grid-column: auto; }
+  select.btn { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; }
+
+  /* manual corners */
+  .editor { margin-top: 22px; }
+  .editor-stage { position: relative; background: var(--bezel-deep); border-radius: 8px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #edit { display: block; width: 100%; height: auto; touch-action: none; }
+  #loupe { position: absolute; top: 8px; width: 132px; height: 132px; border-radius: 8px; border: 2px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.45); background: #000; pointer-events: none; image-rendering: pixelated; }
+  .hint { font-size: .9rem; color: var(--ink-soft); margin: 10px 0; }
+  details { margin-top: 26px; font-size: .95rem; }
+  details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  details li { margin: .3rem 0; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* only where scripts don't run (the iPhone file preview, mail previews): explain and point to the web version */
+  .nojs { display: none; background: var(--paper); border-radius: 14px; padding: 18px 18px 8px; margin: 4px 0 18px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.08); }
+  .nojs h1 { font-size: 1.4rem; line-height: 1.15; margin: 0 0 .6rem; }
+  .nojs a { color: var(--magenta); font-weight: 600; overflow-wrap: anywhere; }
+  html:not(.js) .nojs { display: block; }
+  html:not(.js) #title, html:not(.js) .bezel { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section class="nojs" role="note" aria-labelledby="nojs-title">
+    <h1 id="nojs-title">Revelador GB</h1>
+    <p>Esta vista previa no ejecuta la aplicación, así que aquí no funciona.</p>
+    <p>Ábrela desde su enlace:<br><a href="https://bignumber4.github.io/revelador-gb/">https://bignumber4.github.io/revelador-gb/</a></p>
+    <p class="note">En el iPhone, Safari no abre archivos HTML guardados en el teléfono, pero el enlace sí funciona. En Android también puedes abrir este archivo con Chrome.</p>
+  </section>
+
+  <header class="brand">
+    <canvas id="title" width="10" height="10" role="img" aria-label="Revelador GB"></canvas>
+    <p class="lede">Haz una foto a la pantalla de tu Game Boy mientras muestra una imagen de la Game Boy Camera. Te devuelvo la imagen original, píxel a píxel, lista para compartir.</p>
+  </header>
+
+  <section class="bezel" aria-labelledby="in-title">
+    <h2 id="in-title" class="sr">Foto de la pantalla</h2>
+    <div class="screen" id="screen">
+      <div class="empty" id="empty">
+        <strong>Para una buena lectura</strong>
+        <ul>
+          <li>Abre la foto en el álbum de la cámara, con su marco.</li>
+          <li>Fotografía la pantalla de frente y que ocupe buena parte del encuadre.</li>
+          <li>Evita reflejos. Con pantalla retroiluminada sale mejor.</li>
+          <li>Usa la foto original del móvil, no una captura ni una reenviada por mensajería.</li>
+        </ul>
+      </div>
+      <canvas id="preview" hidden></canvas>
+      <div class="busy" id="busy" hidden>
+        <span id="busy-text">Buscando la rejilla de píxeles</span>
+        <div class="bar"><i id="busy-bar"></i></div>
+      </div>
+    </div>
+    <div class="bezel-label"><span id="src-info">Sin foto</span><span id="det-info"></span></div>
+    <div class="actions">
+      <label class="btn primary" for="cam" id="cam-label">Hacer foto</label>
+      <label class="btn" for="gal" id="gal-label">Abrir galería</label>
+      <input type="file" id="cam" accept="image/*" capture="environment">
+      <input type="file" id="gal" accept="image/*">
+    </div>
+    <p class="note" id="msg" role="status" aria-live="polite" hidden></p>
+  </section>
+
+  <section class="out" id="out" hidden aria-labelledby="out-title">
+    <h2 id="out-title" class="sr">Imagen recuperada</h2>
+    <div class="printer" aria-hidden="true"></div>
+    <div class="paper-wrap">
+      <div class="paper" id="paper">
+        <canvas id="result" width="128" height="112" aria-label="Imagen recuperada"></canvas>
+        <div class="caption"><span id="cap-size">128 × 112 píxeles</span><span id="cap-quality"></span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row" id="view-row">
+        <span class="field-label" id="view-label">Qué guardar</span>
+        <div class="seg" role="group" aria-labelledby="view-label">
+          <button type="button" id="v-photo" aria-pressed="true">Foto</button>
+          <button type="button" id="v-full" aria-pressed="false">Pantalla completa</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="field-label" id="pal-label">Colores</span>
+        <div class="swatches" role="group" aria-labelledby="pal-label" id="swatches"></div>
+      </div>
+
+      <div class="adjust">
+        <div class="dpad" role="group" aria-label="Mover el encuadre un píxel">
+          <button type="button" class="u" data-d="0,-1" aria-label="Mover arriba">▲</button>
+          <button type="button" class="l" data-d="-1,0" aria-label="Mover a la izquierda">◀</button>
+          <span class="c" aria-hidden="true"></span>
+          <button type="button" class="r" data-d="1,0" aria-label="Mover a la derecha">▶</button>
+          <button type="button" class="d" data-d="0,1" aria-label="Mover abajo">▼</button>
+        </div>
+        <div>
+          <p>Si ves el marco cortado por un lado, mueve el encuadre un píxel con la cruceta.</p>
+          <div class="row">
+            <button type="button" class="btn" id="rotate">Girar 90°</button>
+            <label class="check"><input type="checkbox" id="doubt"> Marcar píxeles dudosos</label>
+            <label class="check"><input type="checkbox" id="invert"> Invertir tonos</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="export" id="export">
+        <button type="button" class="btn primary" id="share">Compartir</button>
+        <button type="button" class="btn" id="download">Descargar PNG</button>
+        <select id="scale" class="btn" aria-label="Tamaño del PNG">
+          <option value="1">Tamaño original</option>
+          <option value="4" selected>Ampliada ×4</option>
+          <option value="8">Ampliada ×8</option>
+        </select>
+      </div>
+      <p class="note" id="share-note">Para mensajería es mejor la versión ampliada: algunas apps estropean las imágenes muy pequeñas.</p>
+      <button type="button" class="btn quiet" id="open-editor">Ajustar las esquinas a mano</button>
+    </div>
+  </section>
+
+  <section class="editor" id="editor" hidden aria-labelledby="ed-title">
+    <h2 id="ed-title">Ajuste manual de esquinas</h2>
+    <p class="hint">Toca cerca de una esquina y arrastra: se mueve con tu dedo sin quedar tapada. La lupa muestra la esquina activa. Coloca cada esquina en el borde exterior de la imagen de 160 × 144.</p>
+    <div class="editor-stage" id="stage">
+      <canvas id="edit"></canvas>
+      <canvas id="loupe" width="132" height="132" hidden></canvas>
+    </div>
+    <div class="adjust" style="margin-top:12px">
+      <div class="dpad" role="group" aria-label="Mover la esquina activa">
+        <button type="button" class="u" data-e="0,-1" aria-label="Esquina arriba">▲</button>
+        <button type="button" class="l" data-e="-1,0" aria-label="Esquina a la izquierda">◀</button>
+        <span class="c" aria-hidden="true"></span>
+        <button type="button" class="r" data-e="1,0" aria-label="Esquina a la derecha">▶</button>
+        <button type="button" class="d" data-e="0,1" aria-label="Esquina abajo">▼</button>
+      </div>
+      <div>
+        <p id="ed-active">Esquina activa: superior izquierda</p>
+        <div class="row">
+          <button type="button" class="btn primary" id="ed-apply">Aplicar</button>
+          <button type="button" class="btn" id="ed-cancel">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary>Cómo funciona</summary>
+    <ul>
+      <li>Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
+      <li>Localiza la foto dentro del marco gracias al tramado de 4 × 4 que usa la Game Boy Camera.</li>
+      <li>Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
+      <li>Todo se procesa en tu móvil: la foto no sale del dispositivo.</li>
+      <li>Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.</li>
+    </ul>
+  </details>
+</main>
+
+<script id="gbx-core">
+/* GBX core: automatic Game Boy screen detection + 4-tone pixel reconstruction.
+ * Pure JS, no dependencies. Works in browsers and Node.
+ * Coordinates: image (x,y) in full-resolution pixels (pixel centers at integers);
+ * lattice (u,v) in Game Boy pixels (cell i spans [i, i+1)).
+ */
+(function (root) {
+  'use strict';
+
+  // ---------------------------------------------------------------- pyramid
+  function buildPyramid(rgba, w, h) {
+    const levels = [];
+    // gray = unweighted channel mean: RGB subpixel stripes of colour LCDs largely cancel out
+    const L0 = { k: 0, w, h, rgba, gray: null };
+    {
+      const g = w * h <= 6e6 ? new Float32Array(w * h) : new Uint8ClampedArray(w * h);
+      for (let i = 0, j = 0; i < w * h; i++, j += 4) g[i] = (rgba[j] + rgba[j + 1] + rgba[j + 2]) * (1 / 3);
+      L0.gray = g;
+    }
+    levels.push(L0);
+    let cur = L0;
+    for (let k = 1; k < 10; k++) {
+      const w2 = cur.w >> 1, h2 = cur.h >> 1;
+      if (w2 < 48 || h2 < 48) break;
+      const src = cur.rgba, W4 = cur.w * 4;
+      const rgba2 = new Uint8ClampedArray(w2 * h2 * 4), g2 = new Float32Array(w2 * h2);
+      for (let y = 0; y < h2; y++) {
+        let a = 2 * y * W4, c = a + W4, o = y * w2 * 4, q = y * w2;
+        for (let x = 0; x < w2; x++, a += 8, c += 8, o += 4, q++) {
+          const r = (src[a] + src[a + 4] + src[c] + src[c + 4]) * 0.25;
+          const g = (src[a + 1] + src[a + 5] + src[c + 1] + src[c + 5]) * 0.25;
+          const b = (src[a + 2] + src[a + 6] + src[c + 2] + src[c + 6]) * 0.25;
+          rgba2[o] = r; rgba2[o + 1] = g; rgba2[o + 2] = b; rgba2[o + 3] = 255;
+          g2[q] = (r + g + b) * (1 / 3);
+        }
+      }
+      cur = { k, w: w2, h: h2, rgba: rgba2, gray: g2 };
+      levels.push(cur);
+    }
+    return levels;
+  }
+
+  // bilinear gray sample at level L, coordinates given in full-res pixels
+  function sGray(L, X, Y) {
+    const s = 1 / (1 << L.k);
+    let x = (X + 0.5) * s - 0.5, y = (Y + 0.5) * s - 0.5;
+    const w = L.w, h = L.h;
+    if (x < 0) x = 0; else if (x > w - 1.0001) x = w - 1.0001;
+    if (y < 0) y = 0; else if (y > h - 1.0001) y = h - 1.0001;
+    const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, i = yi * w + xi, g = L.gray;
+    const a = g[i] + (g[i + 1] - g[i]) * fx, b = g[i + w] + (g[i + w + 1] - g[i + w]) * fx;
+    return a + (b - a) * fy;
+  }
+  // bilinear RGB sample into out[o..o+2]
+  function sRGB(L, X, Y, out, o) {
+    const s = 1 / (1 << L.k);
+    let x = (X + 0.5) * s - 0.5, y = (Y + 0.5) * s - 0.5;
+    const w = L.w, h = L.h;
+    if (x < 0) x = 0; else if (x > w - 1.0001) x = w - 1.0001;
+    if (y < 0) y = 0; else if (y > h - 1.0001) y = h - 1.0001;
+    const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, d = L.rgba;
+    const i00 = (yi * w + xi) * 4, i10 = i00 + 4, i01 = i00 + w * 4, i11 = i01 + 4;
+    const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+    out[o] = d[i00] * w00 + d[i10] * w10 + d[i01] * w01 + d[i11] * w11;
+    out[o + 1] = d[i00 + 1] * w00 + d[i10 + 1] * w10 + d[i01 + 1] * w01 + d[i11 + 1] * w11;
+    out[o + 2] = d[i00 + 2] * w00 + d[i10 + 2] * w10 + d[i01 + 2] * w01 + d[i11 + 2] * w11;
+  }
+  function grayLevelFor(pyr, pitch, minPitch) {
+    // coarsest level whose pitch stays >= minPitch, among levels having gray
+    let best = -1;
+    for (let k = 0; k < pyr.length; k++) {
+      if (!pyr[k].gray) continue;
+      if (best < 0) best = k;
+      if (pitch / (1 << k) >= minPitch) best = k;
+    }
+    return pyr[best];
+  }
+  function rgbLevelFor(pyr, pitch, minPitch) {
+    let best = 0;
+    for (let k = 0; k < pyr.length; k++) if (pitch / (1 << k) >= minPitch) best = k;
+    return pyr[best];
+  }
+
+  // separable box blur with clamped borders, radius r
+  function boxBlur(src, w, h, r) {
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h), n = 2 * r + 1;
+    for (let y = 0; y < h; y++) {
+      const row = y * w; let acc = 0;
+      for (let k = -r; k <= r; k++) acc += src[row + Math.min(w - 1, Math.max(0, k))];
+      for (let x = 0; x < w; x++) {
+        tmp[row + x] = acc / n;
+        acc += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let k = -r; k <= r; k++) acc += tmp[Math.min(h - 1, Math.max(0, k)) * w + x];
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = acc / n;
+        acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+      }
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- linear algebra / homographies
+  function solveLin(A, b, n) { // A: n*n row-major (copied), returns x or null
+    A = A.slice(); b = b.slice();
+    for (let c = 0; c < n; c++) {
+      let p = c, pv = Math.abs(A[c * n + c]);
+      for (let r = c + 1; r < n; r++) { const v = Math.abs(A[r * n + c]); if (v > pv) { pv = v; p = r; } }
+      if (pv < 1e-12) return null;
+      if (p !== c) {
+        for (let k = 0; k < n; k++) { const t = A[c * n + k]; A[c * n + k] = A[p * n + k]; A[p * n + k] = t; }
+        const t = b[c]; b[c] = b[p]; b[p] = t;
+      }
+      const d = A[c * n + c];
+      for (let r = 0; r < n; r++) {
+        if (r === c) continue;
+        const f = A[r * n + c] / d;
+        if (f === 0) continue;
+        for (let k = c; k < n; k++) A[r * n + k] -= f * A[c * n + k];
+        b[r] -= f * b[c];
+      }
+    }
+    const x = new Array(n);
+    for (let i = 0; i < n; i++) x[i] = b[i] / A[i * n + i];
+    return x;
+  }
+  function hApply(H, u, v) {
+    const w = H[6] * u + H[7] * v + H[8];
+    return [(H[0] * u + H[1] * v + H[2]) / w, (H[3] * u + H[4] * v + H[5]) / w];
+  }
+  function hMul(A, B) {
+    const C = new Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+      C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+    return C;
+  }
+  function hInv(H) {
+    const [a, b, c, d, e, f, g, h, i] = H;
+    const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+    const det = a * A + b * B + c * C;
+    return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det,
+            B / det, (a * i - c * g) / det, -(a * f - c * d) / det,
+            C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+  }
+  function normT(pts, wts) {
+    let sx = 0, sy = 0, sw = 0;
+    for (let i = 0; i < pts.length; i++) { const w = wts ? wts[i] : 1; sx += w * pts[i][0]; sy += w * pts[i][1]; sw += w; }
+    const mx = sx / sw, my = sy / sw;
+    let sd = 0;
+    for (let i = 0; i < pts.length; i++) { const w = wts ? wts[i] : 1; sd += w * Math.hypot(pts[i][0] - mx, pts[i][1] - my); }
+    const s = Math.SQRT2 / Math.max(1e-9, sd / sw);
+    return [s, 0, -s * mx, 0, s, -s * my, 0, 0, 1];
+  }
+  // weighted least-squares homography mapping src -> dst (h33 = 1, normalized)
+  function hFit(src, dst, wts) {
+    const n = src.length;
+    if (n < 4) return null;
+    const Ts = normT(src, wts), Td = normT(dst, wts);
+    const N = new Array(64).fill(0), r = new Array(8).fill(0);
+    const row = new Array(8);
+    for (let k = 0; k < n; k++) {
+      const w = wts ? wts[k] : 1;
+      const u = Ts[0] * src[k][0] + Ts[2], v = Ts[4] * src[k][1] + Ts[5];
+      const x = Td[0] * dst[k][0] + Td[2], y = Td[4] * dst[k][1] + Td[5];
+      for (let eq = 0; eq < 2; eq++) {
+        let t;
+        if (eq === 0) { row[0] = u; row[1] = v; row[2] = 1; row[3] = 0; row[4] = 0; row[5] = 0; row[6] = -x * u; row[7] = -x * v; t = x; }
+        else { row[0] = 0; row[1] = 0; row[2] = 0; row[3] = u; row[4] = v; row[5] = 1; row[6] = -y * u; row[7] = -y * v; t = y; }
+        for (let i = 0; i < 8; i++) {
+          if (row[i] === 0) continue;
+          const wi = w * row[i];
+          r[i] += wi * t;
+          for (let j = 0; j < 8; j++) N[i * 8 + j] += wi * row[j];
+        }
+      }
+    }
+    const h = solveLin(N, r, 8);
+    if (!h) return null;
+    const Hn = [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+    const Hh = hMul(hInv(Td), hMul(Hn, Ts));
+    const s = Hh[8];
+    return Hh.map(v => v / s);
+  }
+  function hFromQuad(q) { // unit square (0,0)-(160,144) corners -> 4 image points
+    return hFit([[0, 0], [160, 0], [160, 144], [0, 144]], q, null);
+  }
+
+  // ---------------------------------------------------------------- FFT
+  function fft1(re, im, n, off, stride) {
+    // in-place radix-2 on strided data
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        const a = off + i * stride, b = off + j * stride;
+        let t = re[a]; re[a] = re[b]; re[b] = t; t = im[a]; im[a] = im[b]; im[b] = t;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const a = off + (i + k) * stride, b = off + (i + k + len / 2) * stride;
+          const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+          const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+        }
+      }
+    }
+  }
+  function fft2(re, im, n) {
+    for (let r = 0; r < n; r++) fft1(re, im, n, r * n, 1);
+    for (let c = 0; c < n; c++) fft1(re, im, n, c, n);
+  }
+
+  // ---------------------------------------------------------------- seeds
+  function findSeeds(pyr, maxSeeds) {
+    let L = pyr[pyr.length - 1];
+    for (let k = 0; k < pyr.length; k++) if (pyr[k].gray && Math.max(pyr[k].w, pyr[k].h) <= 720) { L = pyr[k]; break; }
+    const w = L.w, h = L.h, g = L.gray, sc = 1 << L.k;
+    const b = boxBlur(g, w, h, 1), e = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) e[i] = Math.abs(g[i] - b[i]);
+    const r = Math.max(3, Math.round(Math.max(w, h) / 45));
+    const E = boxBlur(boxBlur(e, w, h, r), w, h, r);
+    const cand = [];
+    const m = 2 * r;
+    for (let y = m; y < h - m; y += 2) for (let x = m; x < w - m; x += 2) {
+      const v = E[y * w + x];
+      let isMax = true;
+      for (let dy = -r; dy <= r && isMax; dy += 2) for (let dx = -r; dx <= r; dx += 2) {
+        if (E[(y + dy) * w + x + dx] > v) { isMax = false; break; }
+      }
+      if (isMax) cand.push({ x, y, v });
+    }
+    cand.sort((a, b) => b.v - a.v);
+    const out = [];
+    const sep = Math.max(w, h) / 8;
+    for (const c of cand) {
+      if (out.some(o => Math.hypot(o.x - c.x, o.y - c.y) < sep)) continue;
+      out.push(c);
+      if (out.length >= maxSeeds) break;
+    }
+    return out.map(c => ({ x: (c.x + 0.5) * sc - 0.5, y: (c.y + 0.5) * sc - 0.5, v: c.v }));
+  }
+
+  // spectral peaks of intensity and edge-magnitude around a seed
+  function spectralPeaks(pyr, sx, sy, pmaxFull) {
+    let L = null;
+    const pm = pmaxFull || Math.min(pyr[0].w, pyr[0].h) / 130;
+    for (let k = 0; k < pyr.length; k++) if (pyr[k].gray && pm / (1 << k) <= 21) { L = pyr[k]; break; }
+    if (!L) L = pyr.find(l => l.gray);
+    const N = 256, sc = 1 << L.k;
+    let cx = Math.round((sx + 0.5) / sc - 0.5), cy = Math.round((sy + 0.5) / sc - 0.5);
+    cx = Math.max(N / 2 + 1, Math.min(L.w - N / 2 - 2, cx));
+    cy = Math.max(N / 2 + 1, Math.min(L.h - N / 2 - 2, cy));
+    if (L.w < N + 4 || L.h < N + 4) return null;
+    const g = L.gray, w = L.w;
+    const reI = new Float64Array(N * N), imI = new Float64Array(N * N);
+    const reE = new Float64Array(N * N), imE = new Float64Array(N * N);
+    const han = new Float64Array(N);
+    for (let i = 0; i < N; i++) han[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / N);
+    let mI = 0, mE = 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (cy - N / 2 + y) * w + (cx - N / 2 + x);
+      const gx = (g[i + 1] - g[i - 1]) * 0.5, gy = (g[i + w] - g[i - w]) * 0.5;
+      reI[y * N + x] = g[i]; reE[y * N + x] = Math.abs(gx) + Math.abs(gy);
+      mI += g[i]; mE += reE[y * N + x];
+    }
+    mI /= N * N; mE /= N * N;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const k = y * N + x, ww = han[x] * han[y];
+      reI[k] = (reI[k] - mI) * ww; reE[k] = (reE[k] - mE) * ww;
+    }
+    fft2(reI, imI, N); fft2(reE, imE, N);
+    const MI = new Float64Array(N * N), ME = new Float64Array(N * N);
+    for (let k = 0; k < N * N; k++) {
+      MI[k] = Math.hypot(reI[k], imI[k]); ME[k] = Math.hypot(reE[k], imE[k]);
+      const fx = (k % N) < N / 2 ? (k % N) : (k % N) - N, fy = ((k / N) | 0) < N / 2 ? ((k / N) | 0) : ((k / N) | 0) - N;
+      const rr = Math.hypot(fx, fy);
+
+    }
+    // radial background profile (median per integer radius) -> local SNR, so sharp lattice peaks stand out
+    const R2 = N / 2 + 2, binsI = Array.from({ length: R2 }, () => []), binsE = Array.from({ length: R2 }, () => []);
+    for (let k = 0; k < N * N; k++) {
+      const fx = (k % N) < N / 2 ? (k % N) : (k % N) - N, fy = ((k / N) | 0) < N / 2 ? ((k / N) | 0) : ((k / N) | 0) - N;
+      const rr = Math.round(Math.hypot(fx, fy));
+      if (rr < R2) { binsI[rr].push(MI[k]); binsE[rr].push(ME[k]); }
+    }
+    const medOf = (arr) => { if (!arr.length) return 1; arr.sort((a, b) => a - b); return arr[arr.length >> 1] || 1; };
+    const bgI = binsI.map(medOf), bgE = binsE.map(medOf);
+    // smooth background over +-2 radii
+    const sm = (bg) => bg.map((_, r) => { let s = 0, c = 0; for (let d = -2; d <= 2; d++) { const q = r + d; if (q >= 1 && q < bg.length) { s += bg[q]; c++; } } return s / Math.max(1, c); });
+    const bI = sm(bgI), bE = sm(bgE);
+    const S = new Float64Array(N * N);
+    for (let k = 0; k < N * N; k++) {
+      const fx = (k % N) < N / 2 ? (k % N) : (k % N) - N, fy = ((k / N) | 0) < N / 2 ? ((k / N) | 0) : ((k / N) | 0) - N;
+      const rr = Math.min(R2 - 1, Math.round(Math.hypot(fx, fy)));
+      S[k] = Math.max(MI[k] / bI[rr], ME[k] / bE[rr]);
+    }
+    const peaks = [];
+    const idx = (fx, fy) => (((fy % N) + N) % N) * N + (((fx % N) + N) % N);
+    for (let fy = 0; fy < N / 2; fy++) for (let fx = -N / 2 + 1; fx < N / 2; fx++) {
+      if (fy === 0 && fx <= 0) continue;
+      const rr = Math.hypot(fx, fy);
+      if (rr < 6 || rr > N / 2 - 3) continue;
+      const v = S[idx(fx, fy)];
+      if (v < 6) continue;
+      let isMax = true;
+      for (let dy = -1; dy <= 1 && isMax; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((dx || dy) && S[idx(fx + dx, fy + dy)] > v) { isMax = false; break; }
+      }
+      if (!isMax) continue;
+      // sub-bin refinement (parabolic on log)
+      const l = Math.log(v);
+      const lx0 = Math.log(S[idx(fx - 1, fy)] + 1e-9), lx1 = Math.log(S[idx(fx + 1, fy)] + 1e-9);
+      const ly0 = Math.log(S[idx(fx, fy - 1)] + 1e-9), ly1 = Math.log(S[idx(fx, fy + 1)] + 1e-9);
+      let ox = (lx0 - lx1) / (2 * (lx0 - 2 * l + lx1)), oy = (ly0 - ly1) / (2 * (ly0 - 2 * l + ly1));
+      if (!isFinite(ox) || Math.abs(ox) > 0.5) ox = 0;
+      if (!isFinite(oy) || Math.abs(oy) > 0.5) oy = 0;
+      // frequency in cycles per full-res pixel
+      peaks.push({ fx: (fx + ox) / N / sc, fy: (fy + oy) / N / sc, snr: v });
+    }
+    peaks.sort((a, b) => b.snr - a.snr);
+    return peaks.slice(0, 16);
+  }
+
+  // build lattice candidates (reciprocal bases) from spectral peaks
+  function latticeCandidates(peaks) {
+    const out = [];
+    if (!peaks || peaks.length < 2) return out;
+    const ang = p => Math.atan2(p.fy, p.fx);
+    const top = peaks.slice(0, 10);
+    const pairs = [];
+    for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) {
+      let d = Math.abs(ang(top[i]) - ang(top[j])) % Math.PI;
+      if (d > Math.PI / 2) d = Math.PI - d;
+      if (d < Math.PI * 55 / 180) continue;
+      pairs.push({ a: top[i], b: top[j], s: Math.min(top[i].snr, top[j].snr) });
+    }
+    pairs.sort((x, y) => y.s - x.s);
+    for (const pr of pairs.slice(0, 4)) {
+      const A = [pr.a.fx, pr.a.fy], B = [pr.b.fx, pr.b.fy];
+      const bases = [];
+      for (const ma of [1, 0.5, 2]) for (const mb of [1, 0.5, 2]) bases.push([[A[0] * ma, A[1] * ma], [B[0] * mb, B[1] * mb]]);
+      bases.push([[A[0] + B[0], A[1] + B[1]], [A[0] - B[0], A[1] - B[1]]]);
+      bases.push([[(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], [(A[0] - B[0]) / 2, (A[1] - B[1]) / 2]]);
+      for (const [b1, b2] of bases) {
+        const l1 = Math.hypot(b1[0], b1[1]), l2 = Math.hypot(b2[0], b2[1]);
+        const ratio = l1 / l2;
+        if (ratio < 0.7 || ratio > 1.43) continue;
+        let d = Math.abs(Math.atan2(b1[1], b1[0]) - Math.atan2(b2[1], b2[0])) % Math.PI;
+        if (d > Math.PI / 2) d = Math.PI - d;
+        if (d < Math.PI * 60 / 180) continue;
+        // the screen is photographed roughly upright (or at ~90 degrees): lattice axes within 30 degrees of the
+        // image axes. This rejects the diagonal "checkerboard" lattice produced by dithering.
+        const axisDev = (b) => { let a = Math.abs(Math.atan2(b[1], b[0])) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a); };
+        if (axisDev(b1) > Math.PI / 6 || axisDev(b2) > Math.PI / 6) continue;
+        // assign u-axis = basis whose direction is closer to image x
+        let bu = b1, bv = b2;
+        if (Math.abs(b1[0]) / l1 < Math.abs(b2[0]) / l2) { bu = b2; bv = b1; }
+        if (bu[0] < 0) bu = [-bu[0], -bu[1]];
+        if (bv[1] < 0) bv = [-bv[0], -bv[1]];
+        const pitch = 2 / (l1 + l2);
+        if (out.some(o => Math.abs(o.bu[0] - bu[0]) + Math.abs(o.bu[1] - bu[1]) + Math.abs(o.bv[0] - bv[0]) + Math.abs(o.bv[1] - bv[1]) < 0.02 / pitch)) continue;
+        out.push({ bu, bv, pitch, snr: pr.s });
+      }
+    }
+    return out;
+  }
+
+  // affine lattice -> homography: u = bu.(x-s), v = bv.(x-s)
+  function hFromBasis(bu, bv, sx, sy) {
+    const det = bu[0] * bv[1] - bu[1] * bv[0];
+    const i00 = bv[1] / det, i01 = -bu[1] / det, i10 = -bv[0] / det, i11 = bu[0] / det;
+    // x = s + Binv (u,v)
+    return [i00, i01, sx, i10, i11, sy, 0, 0, 1];
+  }
+
+  // ---------------------------------------------------------------- lattice locking / growth
+  const TWO_PI = 2 * Math.PI;
+  function wrapHalf(x) { return x - Math.round(x); }
+
+  // lattice -> image mapping: homography H plus optional smooth polynomial warp P (lens distortion)
+  function polyBasis(nu, nv, out) {
+    out[0] = nu * nu; out[1] = nu * nv; out[2] = nv * nv;
+    out[3] = nu * nu * nu; out[4] = nu * nu * nv; out[5] = nu * nv * nv; out[6] = nv * nv * nv;
+    return out;
+  }
+  const _pb = new Float64Array(7);
+  function mapUV(M, u, v) {
+    if (M.P) {
+      const P = M.P, nu = (u - P.uc) / P.su, nv = (v - P.vc) / P.sv;
+      polyBasis(nu, nv, _pb);
+      let du = 0, dv = 0;
+      for (let k = 0; k < 7; k++) { du += P.cu[k] * _pb[k]; dv += P.cv[k] * _pb[k]; }
+      u += du; v += dv;
+    }
+    const H = M.H, w = H[6] * u + H[7] * v + H[8];
+    const x = (H[0] * u + H[1] * v + H[2]) / w, y = (H[3] * u + H[4] * v + H[5]) / w;
+    return M.K ? distortPt(M.K, x, y) : [x, y];
+  }
+  // radial lens model about the image centre: undistorted = c + (d - c) / (1 + k1 |d - c|^2 / R^2)
+  function distortPt(K, x, y) {
+    const dx = x - K.cx, dy = y - K.cy, R2 = K.R * K.R;
+    let fx = dx, fy = dy;
+    for (let i = 0; i < 4; i++) { const f = 1 + K.k1 * (fx * fx + fy * fy) / R2; fx = dx * f; fy = dy * f; }
+    return [K.cx + fx, K.cy + fy];
+  }
+  function undistortPt(K, x, y) {
+    const dx = x - K.cx, dy = y - K.cy, f = 1 + K.k1 * (dx * dx + dy * dy) / (K.R * K.R);
+    return [K.cx + dx / f, K.cy + dy / f];
+  }
+  function warpUV(M, u, v) {
+    if (!M.P) return [u, v];
+    const P = M.P, nu = (u - P.uc) / P.su, nv = (v - P.vc) / P.sv;
+    polyBasis(nu, nv, _pb);
+    let du = 0, dv = 0;
+    for (let k = 0; k < 7; k++) { du += P.cu[k] * _pb[k]; dv += P.cv[k] * _pb[k]; }
+    return [u + du, v + dv];
+  }
+
+  function measureTile(L, M, uc, vc, T, S, buf) {
+    const n = T * S, u0 = uc - T / 2, v0 = vc - T / 2;
+    let sum = 0;
+    // the lattice->image map is smooth over a tile: evaluate it on a 3x3 grid and interpolate bilinearly
+    const gx = new Float64Array(9), gy = new Float64Array(9);
+    for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const p = mapUV(M, u0 + a * T / 2, v0 + b * T / 2); gx[b * 3 + a] = p[0]; gy[b * 3 + a] = p[1]; }
+    const halfN = n / 2;
+    for (let j = 0; j < n; j++) {
+      const fy = (j + 0.5) / halfN, by = fy < 1 ? 0 : 1, ty = fy - by;
+      for (let i = 0; i < n; i++) {
+        const fx = (i + 0.5) / halfN, bx = fx < 1 ? 0 : 1, tx = fx - bx;
+        const k00 = by * 3 + bx, k10 = k00 + 1, k01 = k00 + 3, k11 = k00 + 4;
+        const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+        const X = gx[k00] * w00 + gx[k10] * w10 + gx[k01] * w01 + gx[k11] * w11;
+        const Y = gy[k00] * w00 + gy[k10] * w10 + gy[k01] * w01 + gy[k11] * w11;
+        const val = sGray(L, X, Y);
+        buf[j * n + i] = val; sum += val;
+      }
+    }
+    // detrended intensity along u (subtract running mean over one cell) and along v
+    const du = measureTile._du && measureTile._du.length === n * n ? measureTile._du : (measureTile._du = new Float32Array(n * n));
+    const dv = measureTile._dv && measureTile._dv.length === n * n ? measureTile._dv : (measureTile._dv = new Float32Array(n * n));
+    const half = S >> 1;
+    for (let j = 0; j < n; j++) {
+      const row = j * n;
+      for (let i = 0; i < n; i++) {
+        let a = i - half, b = a + S - 1;
+        if (a < 0) { b -= a; a = 0; } if (b > n - 1) { a -= b - (n - 1); b = n - 1; }
+        let acc = 0;
+        for (let k = a; k <= b; k++) acc += buf[row + k];
+        // odd/even S: use exact one-period window
+        du[row + i] = buf[row + i] - acc / (b - a + 1);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        let a = j - half, b = a + S - 1;
+        if (a < 0) { b -= a; a = 0; } if (b > n - 1) { a -= b - (n - 1); b = n - 1; }
+        let acc = 0;
+        for (let k = a; k <= b; k++) acc += buf[k * n + i];
+        dv[j * n + i] = buf[j * n + i] - acc / (b - a + 1);
+      }
+    }
+    const han = measureTile._han && measureTile._han.length === n ? measureTile._han : (measureTile._han = (() => { const h = new Float64Array(n); for (let i = 0; i < n; i++) h[i] = 0.5 - 0.5 * Math.cos(TWO_PI * (i + 0.5) / n); return h; })());
+    let uiR = 0, uiI = 0, uiW = 0, uiN = 0, ueR = 0, ueI = 0, ueW = 0, ueN = 0;
+    let viR = 0, viI = 0, viW = 0, viN = 0, veR = 0, veI = 0, veW = 0, veN = 0;
+    const cu = new Float64Array(n), su = new Float64Array(n), cue = new Float64Array(n), sue = new Float64Array(n);
+    const cv = new Float64Array(n), sv = new Float64Array(n), cve = new Float64Array(n), sve = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const pu = TWO_PI * (u0 + (i + 0.5) / S), pue = TWO_PI * (u0 + (i + 1) / S);
+      cu[i] = Math.cos(pu); su[i] = Math.sin(pu); cue[i] = Math.cos(pue); sue[i] = Math.sin(pue);
+      const pv = TWO_PI * (v0 + (i + 0.5) / S), pve = TWO_PI * (v0 + (i + 1) / S);
+      cv[i] = Math.cos(pv); sv[i] = Math.sin(pv); cve[i] = Math.cos(pve); sve[i] = Math.sin(pve);
+    }
+    let contrast = 0;
+    const acc = measureTile._acc && measureTile._acc.length === 16 * T ? measureTile._acc : (measureTile._acc = new Float64Array(16 * T));
+    acc.fill(0); // [uiR,uiI,ueR,ueI,viR,viI,veR,veI] per cell index (x2 for T)
+    for (let j = 0; j < n; j++) {
+      const row = j * n, hj = han[j], cj = ((j / S) | 0) * 8;
+      for (let i = 0; i < n; i++) {
+        const w = han[i] * hj, ci = ((i / S) | 0) * 8;
+        const a = du[row + i] * w, b = dv[row + i] * w;
+        const ar = a * cu[i], ai = a * su[i], br = b * cv[j], bi = b * sv[j];
+        uiR += ar; uiI += ai; uiW += Math.abs(a); uiN += a * a;
+        viR += br; viI += bi; viW += Math.abs(b); viN += b * b;
+        acc[ci] += ar; acc[ci + 1] += ai; acc[cj + 4] += br; acc[cj + 5] += bi;
+        contrast += du[row + i] * du[row + i];
+        if (i < n - 1) {
+          const e = Math.abs(buf[row + i + 1] - buf[row + i]) * w;
+          const er = e * cue[i], ei = e * sue[i];
+          ueR += er; ueI += ei; ueW += e; ueN += e * e;
+          acc[ci + 2] += er; acc[ci + 3] += ei;
+        }
+        if (j < n - 1) {
+          const e = Math.abs(buf[row + n + i] - buf[row + i]) * w;
+          const er = e * cve[j], ei = e * sve[j];
+          veR += er; veI += ei; veW += e; veN += e * e;
+          acc[cj + 6] += er; acc[cj + 7] += ei;
+        }
+      }
+    }
+    // participation ratio: how many cell columns/rows support the common phase
+    const part = (R, I, off) => {
+      const m = Math.hypot(R, I) + 1e-12, cr = R / m, ci = I / m;
+      let s1 = 0, s2 = 0;
+      for (let k = 0; k < T; k++) {
+        const c = Math.max(0, acc[k * 8 + off] * cr + acc[k * 8 + off + 1] * ci);
+        s1 += c; s2 += c * c;
+      }
+      return s2 > 0 ? s1 * s1 / s2 : 0;
+    };
+    const pUi = part(uiR, uiI, 0), pUe = part(ueR, ueI, 2), pVi = part(viR, viI, 4), pVe = part(veR, veI, 6);
+    const mk = (R, I, W, Nn, isInt, pr) => {
+      const mag = Math.hypot(R, I);
+      let ph = Math.atan2(I, R) / TWO_PI;
+      if (isInt) ph -= 0.5;
+      // penalize support concentrated in few cells (isolated straight edges)
+      const f = Math.min(1, pr / (0.45 * T));
+      return { ph: wrapHalf(ph), snr: f * mag / Math.sqrt(Nn + 1e-9), coh: mag / (W + 1e-9), mag, pr };
+    };
+    return {
+      ui: mk(uiR, uiI, uiW, uiN, true, pUi), ue: mk(ueR, ueI, ueW, ueN, false, pUe),
+      vi: mk(viR, viI, viW, viN, true, pVi), ve: mk(veR, veI, veW, veN, false, pVe),
+      contrast: Math.sqrt(contrast / (n * n)),
+    };
+  }
+
+  // fit inverse homography G (image -> lattice) from separate u / v constraints, return H = G^-1
+  // cons: [{x, y, val, axis(0=u,1=v), w}]
+  function fitFromConstraints(cons, affine) {
+    if (cons.length < 6) return null;
+    let mx = 0, my = 0, sw = 0, mu = 0, mv = 0, swu = 0, swv = 0;
+    for (const c of cons) { mx += c.w * c.x; my += c.w * c.y; sw += c.w; if (c.axis === 0) { mu += c.w * c.val; swu += c.w; } else { mv += c.w * c.val; swv += c.w; } }
+    if (swu <= 0 || swv <= 0) return null;
+    mx /= sw; my /= sw; mu /= swu; mv /= swv;
+    let sd = 0, sl = 0;
+    for (const c of cons) { sd += c.w * Math.hypot(c.x - mx, c.y - my); sl += c.w * Math.abs(c.val - (c.axis === 0 ? mu : mv)); }
+    const s = Math.SQRT2 / Math.max(1e-9, sd / sw), t = 1 / Math.max(1e-9, sl / sw);
+    const nP = affine ? 6 : 8;
+    const N = new Array(nP * nP).fill(0), r = new Array(nP).fill(0), row = new Array(nP);
+    for (const c of cons) {
+      const x = s * (c.x - mx), y = s * (c.y - my);
+      const val = t * (c.val - (c.axis === 0 ? mu : mv));
+      row.fill(0);
+      if (c.axis === 0) { row[0] = x; row[1] = y; row[2] = 1; } else { row[3] = x; row[4] = y; row[5] = 1; }
+      if (!affine) { row[6] = -val * x; row[7] = -val * y; }
+      for (let i = 0; i < nP; i++) {
+        if (row[i] === 0) continue;
+        const wi = c.w * row[i];
+        r[i] += wi * val;
+        for (let j = 0; j < nP; j++) N[i * nP + j] += wi * row[j];
+      }
+    }
+    // tiny ridge for stability
+    for (let i = 0; i < nP; i++) N[i * nP + i] += 1e-9;
+    const g = solveLin(N, r, nP);
+    if (!g) return null;
+    const Gn = [g[0], g[1], g[2], g[3], g[4], g[5], affine ? 0 : g[6], affine ? 0 : g[7], 1];
+    // undo normalization: lattice = Tl^-1 * Gn * Ti
+    const Ti = [s, 0, -s * mx, 0, s, -s * my, 0, 0, 1];
+    const TlInv = [1 / t, 0, mu, 0, 1 / t, mv, 0, 0, 1];
+    const G = hMul(TlInv, hMul(Gn, Ti));
+    const Hh = hInv(G);
+    return Hh.map(v => v / Hh[8]);
+  }
+
+  function circMean(angles, weights) {
+    let c = 0, s = 0;
+    for (let i = 0; i < angles.length; i++) { c += weights[i] * Math.cos(angles[i]); s += weights[i] * Math.sin(angles[i]); }
+    return { a: Math.atan2(s, c), r: Math.hypot(c, s) / weights.reduce((p, q) => p + q, 0) };
+  }
+
+  // fit polynomial warp coefficients (ridge) so that warp(u_true) - u_true ~ target residual
+  function fitPoly(samples, P) {
+    // samples: [{u, v, r, axis, w}] ; returns {cu, cv}
+    const out = { cu: new Array(7).fill(0), cv: new Array(7).fill(0) };
+    for (const ax of [0, 1]) {
+      const N = new Array(49).fill(0), rhs = new Array(7).fill(0), b = new Float64Array(7);
+      let sw = 0;
+      for (const sm of samples) {
+        if (sm.axis !== ax) continue;
+        polyBasis((sm.u - P.uc) / P.su, (sm.v - P.vc) / P.sv, b);
+        for (let i = 0; i < 7; i++) {
+          rhs[i] += sm.w * b[i] * sm.r;
+          for (let j = 0; j < 7; j++) N[i * 7 + j] += sm.w * b[i] * b[j];
+        }
+        sw += sm.w;
+      }
+      if (sw <= 0) continue;
+      for (let i = 0; i < 7; i++) N[i * 7 + i] += 0.002 * sw;
+      const c = solveLin(N, rhs, 7);
+      if (c) { if (ax === 0) out.cu = c; else out.cv = c; }
+    }
+    return out;
+  }
+
+  // gray level for lattice measurement, with sub-cell structure (RGB subpixel stripes) smoothed away
+  // separable blur with a box of fractional width b (pixels)
+  function fracBoxBlur(src, w, h, b) {
+    const R = Math.ceil(b / 2 + 0.5), ker = [];
+    let s = 0;
+    for (let d = -R; d <= R; d++) { const v = d === 0 ? 1 : Math.max(0, Math.min(1, b / 2 - (Math.abs(d) - 0.5))); ker.push(v); s += v; }
+    for (let i = 0; i < ker.length; i++) ker[i] /= s;
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let a = 0;
+      for (let d = -R; d <= R; d++) a += ker[d + R] * src[y * w + Math.min(w - 1, Math.max(0, x + d))];
+      tmp[y * w + x] = a;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let a = 0;
+      for (let d = -R; d <= R; d++) a += ker[d + R] * tmp[Math.min(h - 1, Math.max(0, y + d)) * w + x];
+      out[y * w + x] = a;
+    }
+    return out;
+  }
+  function latticeLevel(pyr, pitch) {
+    const L = grayLevelFor(pyr, pitch, 3.2);
+    const pl = pitch / (1 << L.k);
+    const b = Math.round(pl / 3 * 4) / 4; // stripe period of RGB subpixels
+    if (b < 2.5) return L; // (channel-mean gray already cancels most stripes; only very coarse stripes are smoothed)
+    L._blur = L._blur || {};
+    if (!L._blur[b]) L._blur[b] = fracBoxBlur(L.gray, L.w, L.h, b);
+    return { k: L.k, w: L.w, h: L.h, gray: L._blur[b], rgba: L.rgba };
+  }
+
+  function lockLattice(pyr, H0, opt) {
+    const T = opt.T || 8, S = opt.S || 4;
+    const L = latticeLevel(pyr, opt.pitch);
+    const buf = new Float32Array(T * S * T * S);
+    const M = { H: H0.slice(), P: null };
+    const tiles = new Map();
+    const maxR = opt.maxRadius || 30;
+    const snrMin = opt.snrMin || 3.0;
+    const snrWeak = opt.snrWeak || 2.0;
+    const calib = opt.calib ? { u: opt.calib.u, v: opt.calib.v } : { u: null, v: null };
+    const r0 = opt.startRadius != null ? opt.startRadius : 1;
+    let frontier = new Set();
+    for (let b = -r0; b <= r0; b++) for (let a = -r0; a <= r0; a++) frontier.add(a + ',' + b);
+    let anchorKey = null;
+    const maxIter = opt.maxIter || 40;
+    let iter = 0, phase = 'grow';
+    let refineH = opt.refineIters != null ? opt.refineIters : 3;
+    let refineP = opt.poly === false ? 0 : (opt.polyIters != null ? opt.polyIters : 3);
+    let lastStats = null;
+
+    const derive = (t) => {
+      const m = t.m;
+      for (const ax of ['u', 'v']) {
+        const mi = m[ax + 'i'], me = m[ax + 'e'];
+        let ph = me.ph, snr = me.snr;
+        if (calib[ax] != null) {
+          // coherent fusion of both signals (phases aligned by the calibrated offset)
+          // maximum-ratio combining of both (unit-noise) signals, phases aligned by the calibrated offset
+          const ai = TWO_PI * wrapHalf(mi.ph - calib[ax]), ae = TWO_PI * me.ph;
+          const wi = mi.snr, we = me.snr;
+          const re = we * we * Math.cos(ae) + wi * wi * Math.cos(ai), im = we * we * Math.sin(ae) + wi * wi * Math.sin(ai);
+          ph = Math.atan2(im, re) / TWO_PI;
+          snr = Math.hypot(re, im) / Math.sqrt(Math.max(1e-9, we * we + wi * wi));
+        } else if (opt.sig && opt.sig[ax] === 'i') { ph = mi.ph; snr = mi.snr; }
+        else if (!opt.sig && mi.snr > me.snr) { ph = mi.ph; snr = mi.snr; }
+        t[ax] = ph; t['s' + ax] = snr; t['ok' + ax] = snr >= snrMin;
+        t['w' + ax] = snr >= snrMin ? 1 : (phase !== 'grow' && snr >= snrWeak ? 1 : 0);
+      }
+      t.s = Math.min(t.su, t.sv);
+    };
+    const calibrate = () => {
+      for (const ax of ['u', 'v']) {
+        const ang = [], wt = [];
+        for (const t of tiles.values()) {
+          const mi = t.m[ax + 'i'], me = t.m[ax + 'e'];
+          if (mi.snr >= 4 && me.snr >= 4) { ang.push(TWO_PI * (mi.ph - me.ph)); wt.push(Math.min(mi.snr, me.snr)); }
+        }
+        if (ang.length >= 3) {
+          const cm = circMean(ang, wt);
+          if (cm.r > 0.6) calib[ax] = cm.a / TWO_PI;
+        }
+      }
+    };
+
+    let sinceFull = 0;
+    for (; iter < maxIter; iter++) {
+      const full = phase !== 'grow' || sinceFull >= (opt.fullEvery != null ? opt.fullEvery : 5);
+      sinceFull = full ? 0 : sinceFull + 1;
+      const keys = phase === 'grow'
+        ? (full ? new Set([...tiles.keys(), ...frontier]) : frontier)
+        : new Set([...tiles.keys()].filter(k => { const t = tiles.get(k); return !t.m || t.oku || t.okv || t.su >= snrWeak * 0.8 || t.sv >= snrWeak * 0.8; }));
+      const fresh = new Set();
+      for (const k of keys) {
+        const [a, b] = k.split(',').map(Number);
+        if (Math.abs(a) > maxR || Math.abs(b) > maxR) continue;
+        const t = tiles.get(k) || { a, b };
+        t.m = measureTile(L, M, a * T, b * T, T, S, buf);
+        // absolute observation: image point of the tile centre and the lattice coordinate there (mod 1)
+        t.p = mapUV(M, a * T, b * T);
+        tiles.set(k, t);
+        fresh.add(k);
+      }
+      frontier = new Set();
+      if (!opt.calib) calibrate();
+      const Gi = M.P ? null : hInv(M.H);
+      for (const t of tiles.values()) {
+        if (t.m) derive(t); else { t.oku = t.okv = false; t.su = t.sv = 0; t.wu = t.wv = 0; }
+        t.uU = null; t.vU = null;
+        // re-express stale observations relative to the current lattice (H-only during growth)
+        if (t.m && Gi && !fresh.has(t.a + ',' + t.b)) {
+          const q = hApply(Gi, t.p[0], t.p[1]);
+          if (t.u0 == null) { t.u0 = t.a * T - t.u; t.v0 = t.b * T - t.v; }
+          t.u = wrapHalf(t.u0 - q[0]) ; t.v = wrapHalf(t.v0 - q[1]);
+          t.u = -t.u; t.v = -t.v; // phase convention: boundary offset relative to predicted coordinate
+          t.cu0 = q[0]; t.cv0 = q[1];
+        } else if (t.m) { t.u0 = t.a * T - t.u; t.v0 = t.b * T - t.v; t.cu0 = t.a * T; t.cv0 = t.b * T; }
+      }
+      if (!anchorKey || !tiles.get(anchorKey) || !(tiles.get(anchorKey).oku && tiles.get(anchorKey).okv)) {
+        let bestS = -1; anchorKey = null;
+        for (const [k, t] of tiles) {
+          if (!(t.oku && t.okv)) continue;
+          const d = Math.abs(t.a) + Math.abs(t.b);
+          const s = t.s / (1 + 0.3 * d);
+          if (s > bestS) { bestS = s; anchorKey = k; }
+        }
+      }
+      if (!anchorKey) {
+        // nothing measurable yet around the start: look a bit further before giving up
+        const rr = r0 + 1 + iter;
+        if (rr <= (opt.limitRadius != null ? Math.max(opt.limitRadius, r0 + 1) : r0 + 3)) {
+          for (let b = -rr; b <= rr; b++) for (let a = -rr; a <= rr; a++) { const k = a + ',' + b; if (!tiles.has(k)) frontier.add(k); }
+          continue;
+        }
+        return { ok: false, M, H: M.H, tiles, iter, L, T, calib, nGood: 0, meanSnr: 0, rms: 1 };
+      }
+      unwrapAxis(tiles, 'u', anchorKey);
+      unwrapAxis(tiles, 'v', anchorKey);
+      if (phase !== 'grow') {
+        // after convergence the lattice is close everywhere: weak tiles can use their wrapped phase directly
+        for (const t of tiles.values()) {
+          if (t.uU == null && t.wu) t.uU = t.u;
+          if (t.vU == null && t.wv) t.vU = t.v;
+        }
+      }
+      // constraints: tile center (uc,vc) in current lattice maps to image p; true lattice coord = (uc - du, vc - dv)
+      const cons = [];
+      let nU = 0, nV = 0;
+      for (const t of tiles.values()) {
+        if (!t.m) continue;
+        const uc = t.cu0, vc = t.cv0;
+        const p = t.p;
+        const ut = uc - (t.uU != null ? t.uU : 0), vt = vc - (t.vU != null ? t.vU : 0);
+        const wfun = (s) => Math.min(s, 25) * Math.min(1, s / snrMin);
+        if (t.uU != null) { cons.push({ x: p[0], y: p[1], ut, vt, axis: 0, w0: wfun(t.su), w: wfun(t.su), t }); nU++; }
+        if (t.vU != null) { cons.push({ x: p[0], y: p[1], ut, vt, axis: 1, w0: wfun(t.sv), w: wfun(t.sv), t }); nV++; }
+      }
+      if (nU >= 3 && nV >= 3) {
+        const affine = (nU + nV) < 24 || opt.affineOnly;
+        const cRob = phase === 'grow' ? 0.5 : 0.3;
+        const usePoly = phase === 'poly';
+        let P = usePoly ? (M.P ? { uc: M.P.uc, su: M.P.su, vc: M.P.vc, sv: M.P.sv, cu: M.P.cu.slice(), cv: M.P.cv.slice() } : null) : null;
+        if (usePoly && !P) {
+          let umin = 1e9, umax = -1e9, vmin = 1e9, vmax = -1e9;
+          for (const c of cons) { umin = Math.min(umin, c.ut); umax = Math.max(umax, c.ut); vmin = Math.min(vmin, c.vt); vmax = Math.max(vmax, c.vt); }
+          P = { uc: (umin + umax) / 2, su: Math.max(8, (umax - umin) / 2), vc: (vmin + vmax) / 2, sv: Math.max(8, (vmax - vmin) / 2), cu: new Array(7).fill(0), cv: new Array(7).fill(0) };
+        }
+        let Hn = null;
+        // radial distortion: 1-D search of k1 (image-centre model) on the constraints, before the polynomial
+        let K = M.K || null;
+        if (usePoly && opt.imgW) {
+          const Kb = { cx: (opt.imgW - 1) / 2, cy: (opt.imgH - 1) / 2, R: Math.max(opt.imgW, opt.imgH) / 2, k1: 0 };
+          const orig = cons.map(c => [c.x, c.y]);
+          const costK = (k1) => {
+            const Kt = Object.assign({}, Kb, { k1 });
+            for (let q = 0; q < cons.length; q++) { const p = undistortPt(Kt, orig[q][0], orig[q][1]); cons[q].x = p[0]; cons[q].y = p[1]; cons[q].val = cons[q].axis === 0 ? cons[q].ut : cons[q].vt; }
+            const Hp = fitFromConstraints(cons, false);
+            if (!Hp) return 1e9;
+            const G = hInv(Hp);
+            let s = 0, sw = 0;
+            for (const c of cons) { const q = hApply(G, c.x, c.y); const r = (c.axis === 0 ? q[0] : q[1]) - c.val; s += c.w0 * Math.min(r * r, 0.25); sw += c.w0; }
+            return s / Math.max(1e-9, sw);
+          };
+          let a = -0.15, b = 0.15;
+          const gr = 0.618034;
+          let x1 = b - gr * (b - a), x2 = a + gr * (b - a), f1 = costK(x1), f2 = costK(x2);
+          for (let it = 0; it < 18; it++) {
+            if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = b - gr * (b - a); f1 = costK(x1); }
+            else { a = x1; x1 = x2; f1 = f2; x2 = a + gr * (b - a); f2 = costK(x2); }
+          }
+          const k1 = (a + b) / 2, f0 = costK(0), fk = costK(k1);
+          K = fk < f0 * 0.97 ? Object.assign({}, Kb, { k1 }) : null;
+          for (let q = 0; q < cons.length; q++) { const p = K ? undistortPt(K, orig[q][0], orig[q][1]) : orig[q]; cons[q].x = p[0]; cons[q].y = p[1]; }
+        }
+        for (let pass = 0; pass < (usePoly ? 5 : 3); pass++) {
+          // H fit with current P: target value = warped true coordinate
+          for (const c of cons) {
+            const wq = P ? warpUV({ P }, c.ut, c.vt) : [c.ut, c.vt];
+            c.val = c.axis === 0 ? wq[0] : wq[1];
+          }
+          const Hp = fitFromConstraints(cons, affine);
+          if (!Hp) break;
+          Hn = Hp;
+          const G = hInv(Hn);
+          // residuals in pre-warp lattice coordinates
+          const samples = [];
+          let rs = 0, rn = 0;
+          for (const c of cons) {
+            const q = hApply(G, c.x, c.y);
+            const res = (c.axis === 0 ? q[0] : q[1]) - c.val;
+            c.res = res;
+            c.w = c.w0 * tukey(res, cRob);
+            rs += c.w0 * res * res; rn += c.w0;
+            if (P) samples.push({ u: c.ut, v: c.vt, axis: c.axis, w: c.w, r: (c.axis === 0 ? q[0] - c.ut : q[1] - c.vt) });
+          }
+          lastStats = { rms: Math.sqrt(rs / Math.max(1e-9, rn)), nU, nV };
+          if (P) { const pc = fitPoly(samples, P); P.cu = pc.cu; P.cv = pc.cv; }
+        }
+        if (Hn) { M.H = Hn; M.P = P; if (usePoly) M.K = K; }
+        for (const c of cons) { if (c.axis === 0) c.t.resU = c.res; else c.t.resV = c.res; }
+      }
+      if (phase === 'grow') {
+        let added = 0;
+        for (const t of tiles.values()) {
+          if (!((t.oku && t.okv) || ((t.oku || t.okv) && Math.max(t.su, t.sv) >= 2 * snrMin))) continue;
+          for (const [a, b] of [[t.a + 1, t.b], [t.a - 1, t.b], [t.a, t.b + 1], [t.a, t.b - 1]]) {
+            const k = a + ',' + b;
+            if (tiles.has(k) || Math.abs(a) > maxR || Math.abs(b) > maxR) continue;
+            if (opt.limitRadius != null && Math.max(Math.abs(a), Math.abs(b)) > opt.limitRadius) continue;
+            frontier.add(k); added++;
+          }
+        }
+        if (added === 0) {
+          phase = 'refine';
+          if (opt.extendRefine !== false) {
+            let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+            for (const t of tiles.values()) if (t.oku && t.okv) { a0 = Math.min(a0, t.a); a1 = Math.max(a1, t.a); b0 = Math.min(b0, t.b); b1 = Math.max(b1, t.b); }
+            const mA = Math.max(0, Math.ceil((176 / T - (a1 - a0 + 1)) / 2)) + 1, mB = Math.max(0, Math.ceil((160 / T - (b1 - b0 + 1)) / 2)) + 1;
+            for (let b = b0 - mB; b <= b1 + mB; b++) for (let a = a0 - mA; a <= a1 + mA; a++) {
+              const k = a + ',' + b;
+              if (!tiles.has(k)) { tiles.set(k, { a, b, extra: true }); }
+            }
+          }
+        }
+      } else if (phase === 'refine') {
+        if (--refineH <= 0) phase = refineP > 0 ? 'poly' : 'done';
+      } else if (phase === 'poly') {
+        if (--refineP <= 0) phase = 'done';
+      }
+      if (phase === 'done') break;
+    }
+    let nGood = 0, sumSnr = 0;
+    for (const t of tiles.values()) if (t.uU != null && t.vU != null) { nGood++; sumSnr += t.s; }
+    return { ok: nGood >= 4, M, H: M.H, tiles, iter, L, T, calib, nGood, meanSnr: nGood ? sumSnr / nGood : 0, rms: lastStats ? lastStats.rms : 1, stats: lastStats };
+  }
+
+  function tukey(r, c) { const x = r / c; return Math.abs(x) >= 1 ? 0.02 : (1 - x * x) * (1 - x * x); }
+
+  // quality-guided unwrapping of one axis; writes t[ax + 'U']
+  function unwrapAxis(tiles, ax, startKey) {
+    const okK = 'ok' + ax, sK = 's' + ax, uK = ax + 'U';
+    const start = tiles.get(startKey);
+    if (!start || !start[okK]) return;
+    const done = new Set([startKey]);
+    start[uK] = start[ax];
+    const nb = (t) => [[t.a + 1, t.b], [t.a - 1, t.b], [t.a, t.b + 1], [t.a, t.b - 1]];
+    const cand = new Map();
+    const addN = (t) => { for (const [a, b] of nb(t)) { const k = a + ',' + b; if (done.has(k)) continue; const q = tiles.get(k); if (q && q[okK]) cand.set(k, q); } };
+    addN(start);
+    while (cand.size) {
+      let bk = null, bs = -1;
+      for (const [k, q] of cand) if (q[sK] > bs) { bs = q[sK]; bk = k; }
+      const q = cand.get(bk); cand.delete(bk);
+      let acc = 0, cnt = 0;
+      for (const [a, b] of nb(q)) { const k = a + ',' + b; if (done.has(k)) { acc += tiles.get(k)[uK]; cnt++; } }
+      const ref = acc / cnt;
+      q[uK] = q[ax] + Math.round(ref - q[ax]);
+      done.add(bk);
+      addN(q);
+    }
+  }
+
+  function fitAffine(src, dst, wts) {
+    // x = a u + b v + c ; y = d u + e v + f
+    const N = new Array(9).fill(0), rx = [0, 0, 0], ry = [0, 0, 0];
+    for (let k = 0; k < src.length; k++) {
+      const w = wts ? wts[k] : 1, r = [src[k][0], src[k][1], 1];
+      for (let i = 0; i < 3; i++) {
+        rx[i] += w * r[i] * dst[k][0]; ry[i] += w * r[i] * dst[k][1];
+        for (let j = 0; j < 3; j++) N[i * 3 + j] += w * r[i] * r[j];
+      }
+    }
+    const a = solveLin(N, rx, 3), d = solveLin(N, ry, 3);
+    if (!a || !d) return null;
+    return [a[0], a[1], a[2], d[0], d[1], d[2], 0, 0, 1];
+  }
+
+  // ---------------------------------------------------------------- cell sampling
+  function sampleCells(pyr, M, u0, v0, nu, nv, opt) {
+    opt = opt || {};
+    const pitch = opt.pitch;
+    const L = rgbLevelFor(pyr, pitch, opt.minPitch || 6);
+    const K = opt.K || 4, lo = opt.lo != null ? opt.lo : 0.28, hi = opt.hi != null ? opt.hi : 0.72;
+    const rgb = new Float32Array(nu * nv * 3), spread = new Float32Array(nu * nv);
+    const tmp = new Float32Array(3);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      let r = 0, g = 0, b = 0, l1 = 0, l2 = 0;
+      for (let q = 0; q < K; q++) for (let p = 0; p < K; p++) {
+        const u = u0 + i + lo + (hi - lo) * (p + 0.5) / K, v = v0 + j + lo + (hi - lo) * (q + 0.5) / K;
+        const xy = mapUV(M, u, v);
+        sRGB(L, xy[0], xy[1], tmp, 0);
+        r += tmp[0]; g += tmp[1]; b += tmp[2];
+        const y = 0.299 * tmp[0] + 0.587 * tmp[1] + 0.114 * tmp[2];
+        l1 += y; l2 += y * y;
+      }
+      const n = K * K, o = (j * nu + i) * 3;
+      rgb[o] = r / n; rgb[o + 1] = g / n; rgb[o + 2] = b / n;
+      spread[j * nu + i] = Math.sqrt(Math.max(0, l2 / n - (l1 / n) * (l1 / n)));
+    }
+    return { rgb, spread, nu, nv, u0, v0 };
+  }
+
+  // ---------------------------------------------------------------- classification into 4 tones
+  // cells: Float32Array rgb (n*3), nu x nv grid. Returns {labels (0=lightest..3=darkest), centers, conf, a, b}
+  function polyTerms(x, y, deg, out) {
+    out[0] = 1;
+    if (deg === 0) return 1;
+    out[1] = x; out[2] = y;
+    if (deg === 1) return 3;
+    out[3] = x * x; out[4] = x * y; out[5] = y * y;
+    if (deg === 2) return 6;
+    let k = 6;
+    for (let d = 3; d <= deg; d++) for (let i = 0; i <= d; i++) out[k++] = Math.pow(x, d - i) * Math.pow(y, i);
+    return k;
+  }
+  // initial 4 cluster centres: multi-level Otsu on luma, or k-means++ (deterministic) in RGB
+  function initCenters(rgb, luma, n, valid, mode) {
+    if (mode === 'kpp') {
+      const pts = [];
+      for (let i = 0; i < n; i += 3) if (!valid || valid[i]) pts.push(i);
+      let seed = 12345;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      // first centre: darkest-ish median of luma extremes for determinism
+      let first = pts[0]; for (const i of pts) if (luma[i] < luma[first]) first = i;
+      const C = [[rgb[3 * first], rgb[3 * first + 1], rgb[3 * first + 2]]];
+      const d2 = new Float64Array(pts.length).fill(1e18);
+      while (C.length < 4) {
+        const c = C[C.length - 1];
+        let sum = 0;
+        for (let k = 0; k < pts.length; k++) {
+          const i = pts[k], d = (rgb[3 * i] - c[0]) ** 2 + (rgb[3 * i + 1] - c[1]) ** 2 + (rgb[3 * i + 2] - c[2]) ** 2;
+          if (d < d2[k]) d2[k] = d; sum += d2[k];
+        }
+        let r = rnd() * sum, pick = pts[pts.length - 1];
+        for (let k = 0; k < pts.length; k++) { r -= d2[k]; if (r <= 0) { pick = pts[k]; break; } }
+        C.push([rgb[3 * pick], rgb[3 * pick + 1], rgb[3 * pick + 2]]);
+      }
+      return C;
+    }
+    // multi-level Otsu (3 thresholds) on a 64-bin luma histogram
+    const B = 64, hist = new Float64Array(B), sumv = new Float64Array(B);
+    for (let i = 0; i < n; i++) { if (valid && !valid[i]) continue; const b = Math.max(0, Math.min(B - 1, Math.floor(luma[i] / 256 * B))); hist[b]++; sumv[b] += luma[i]; }
+    const cw = new Float64Array(B + 1), cs = new Float64Array(B + 1);
+    for (let b = 0; b < B; b++) { cw[b + 1] = cw[b] + hist[b]; cs[b + 1] = cs[b] + sumv[b]; }
+    const term = (a, b) => { const w = cw[b] - cw[a]; return w > 0 ? (cs[b] - cs[a]) ** 2 / w : 0; };
+    let best = -1, T = [B / 4, B / 2, 3 * B / 4];
+    for (let t1 = 1; t1 < B - 2; t1++) for (let t2 = t1 + 1; t2 < B - 1; t2++) {
+      const a = term(0, t1) + term(t1, t2);
+      for (let t3 = t2 + 1; t3 < B; t3++) {
+        const v = a + term(t2, t3) + term(t3, B);
+        if (v > best) { best = v; T = [t1, t2, t3]; }
+      }
+    }
+    const edges = [0, T[0], T[1], T[2], B];
+    const C = [];
+    for (let k = 3; k >= 0; k--) { // lightest first
+      const lo = edges[k] * 256 / B, hi = edges[k + 1] * 256 / B;
+      const c = [0, 0, 0]; let m = 0;
+      for (let i = 0; i < n; i++) { if (valid && !valid[i]) continue; if (luma[i] >= lo && luma[i] < hi) { c[0] += rgb[3 * i]; c[1] += rgb[3 * i + 1]; c[2] += rgb[3 * i + 2]; m++; } }
+      C.push(m ? c.map(v => v / m) : [(lo + hi) / 2, (lo + hi) / 2, (lo + hi) / 2]);
+    }
+    return C;
+  }
+
+  function classify4(rgb, nu, nv, opt) {
+    opt = opt || {};
+    const n = nu * nv, deg = opt.deg != null ? opt.deg : 2;
+    const nt = (deg + 1) * (deg + 2) / 2;
+    const luma = new Float32Array(n);
+    for (let i = 0; i < n; i++) luma[i] = 0.299 * rgb[3 * i] + 0.587 * rgb[3 * i + 1] + 0.114 * rgb[3 * i + 2];
+    const valid = opt.valid || null;
+    let centers = opt.init ? opt.init.map(c => c.slice()) : initCenters(rgb, luma, n, valid, opt.initMode || 'otsu');
+    const A = new Float64Array(nt), B = new Float64Array(nt); A[0] = 1; // gain/offset polynomial coefficients
+    const terms = new Float64Array(nt);
+    const xs = new Float32Array(n), ys = new Float32Array(n);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { xs[j * nu + i] = (i + 0.5) / nu * 2 - 1; ys[j * nu + i] = (j + 0.5) / nv * 2 - 1; }
+    const gain = new Float32Array(n).fill(1), off = new Float32Array(n).fill(0);
+    const labels = new Uint8Array(n), d1 = new Float32Array(n), d2 = new Float32Array(n);
+    const iters = opt.iters || 12;
+    const corr = [0, 0, 0];
+    for (let it = 0; it < iters; it++) {
+      // assign
+      const sums = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+      for (let i = 0; i < n; i++) {
+        const g = gain[i], o = off[i];
+        corr[0] = (rgb[3 * i] - o) / g; corr[1] = (rgb[3 * i + 1] - o) / g; corr[2] = (rgb[3 * i + 2] - o) / g;
+        let b1 = 1e18, b2 = 1e18, bk = 0;
+        for (let k = 0; k < 4; k++) {
+          const c = centers[k];
+          const d = (corr[0] - c[0]) ** 2 + (corr[1] - c[1]) ** 2 + (corr[2] - c[2]) ** 2;
+          if (d < b1) { b2 = b1; b1 = d; bk = k; } else if (d < b2) b2 = d;
+        }
+        labels[i] = bk; d1[i] = b1; d2[i] = b2;
+        if (valid && !valid[i]) continue;
+        const s = sums[bk]; s[0] += corr[0]; s[1] += corr[1]; s[2] += corr[2]; s[3]++;
+      }
+      for (let k = 0; k < 4; k++) if (sums[k][3] > 0) centers[k] = [sums[k][0] / sums[k][3], sums[k][1] / sums[k][3], sums[k][2] / sums[k][3]];
+      if (it === iters - 1 || opt.noIllum) continue;
+      // fit gain/offset fields: rgb_obs = g(x,y) * center + o(x,y)
+      const m = 2 * nt, N = new Float64Array(m * m), r = new Float64Array(m), row = new Float64Array(m);
+      let sw = 0;
+      for (let i = 0; i < n; i++) {
+        if (valid && !valid[i]) continue;
+        // robust: skip ambiguous cells
+        if (d2[i] < 2.0 * d1[i]) continue;
+        polyTerms(xs[i], ys[i], deg, terms);
+        const c = centers[labels[i]];
+        for (let ch = 0; ch < 3; ch++) {
+          for (let t = 0; t < nt; t++) { row[t] = terms[t] * c[ch]; row[nt + t] = terms[t]; }
+          const y = rgb[3 * i + ch];
+          for (let p = 0; p < m; p++) {
+            const rp = row[p];
+            if (rp === 0) continue;
+            r[p] += rp * y;
+            for (let q = 0; q < m; q++) N[p * m + q] += rp * row[q];
+          }
+        }
+        sw++;
+      }
+      if (sw < 50) continue;
+      // ridge toward gain=1, offset=0 (on non-constant terms) for stability
+      const lam = 1e-3 * sw * 3 * 100 * 100;
+      for (let t = 1; t < nt; t++) { N[t * m + t] += lam; N[(nt + t) * m + nt + t] += lam / 10000; }
+      const sol = solveLin(Array.from(N), Array.from(r), m);
+      if (!sol) continue;
+      for (let t = 0; t < nt; t++) { A[t] = sol[t]; B[t] = sol[nt + t]; }
+      // normalize so mean gain = 1, mean offset = 0 (fold into centers)
+      let mg = 0, mo = 0;
+      for (let i = 0; i < n; i++) {
+        polyTerms(xs[i], ys[i], deg, terms);
+        let g = 0, o = 0;
+        for (let t = 0; t < nt; t++) { g += A[t] * terms[t]; o += B[t] * terms[t]; }
+        gain[i] = Math.max(0.2, g); off[i] = o; mg += gain[i]; mo += o;
+      }
+      mg /= n; mo /= n;
+      for (let i = 0; i < n; i++) { gain[i] /= mg; off[i] -= mo; }
+      for (const c of centers) for (let ch = 0; ch < 3; ch++) c[ch] = c[ch] * mg + mo;
+    }
+    // order by luma (lightest first)
+    const order = [0, 1, 2, 3].sort((p, q) => {
+      const lp = 0.299 * centers[p][0] + 0.587 * centers[p][1] + 0.114 * centers[p][2];
+      const lq = 0.299 * centers[q][0] + 0.587 * centers[q][1] + 0.114 * centers[q][2];
+      return lq - lp;
+    });
+    const remap = new Uint8Array(4); order.forEach((k, r) => { remap[k] = r; });
+    const out = new Uint8Array(n), conf = new Float32Array(n);
+    let sse = 0;
+    for (let i = 0; i < n; i++) { out[i] = remap[labels[i]]; conf[i] = 1 - Math.sqrt(d1[i] / Math.max(1e-9, d2[i])); sse += d1[i]; }
+    return { labels: out, centers: order.map(k => centers[k]), conf, gain, off, sse };
+  }
+
+  // 3x3 helpers
+  function inv3(m) {
+    const [a, b, c, d, e, f, g, h, i] = m;
+    const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+    const det = a * A + b * B + c * C;
+    if (Math.abs(det) < 1e-12) return null;
+    return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
+  }
+
+  // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
+  function classifyGMM(rgb, nu, nv, opt) {
+    opt = opt || {};
+    const n = nu * nv, G = opt.grid || 5, nn = G * G;
+    const valid = opt.valid || null;
+    let init = null;
+    if (opt.init) init = classify4(rgb, nu, nv, { deg: 1, iters: 4, valid, init: opt.init });
+    for (const initMode of (opt.init ? [] : ['otsu', 'kpp'])) {
+      const c = classify4(rgb, nu, nv, { deg: 1, iters: 6, valid, initMode });
+      // penalize degenerate solutions where two centres nearly coincide
+      let minD = 1e18;
+      for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) minD = Math.min(minD, (c.centers[a][0] - c.centers[b][0]) ** 2 + (c.centers[a][1] - c.centers[b][1]) ** 2 + (c.centers[a][2] - c.centers[b][2]) ** 2);
+      c.obj = c.sse * (1 + 400 / (minD + 1));
+      if (!init || c.obj < init.obj) init = c;
+    }
+    // spline weights per cell
+    const wIdx = new Int32Array(n * 4), wVal = new Float32Array(n * 4);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const x = (i + 0.5) / nu * (G - 1), y = (j + 0.5) / nv * (G - 1);
+      const xi = Math.min(G - 2, Math.floor(x)), yi = Math.min(G - 2, Math.floor(y)), fx = x - xi, fy = y - yi;
+      const c = (j * nu + i) * 4;
+      wIdx[c] = yi * G + xi; wVal[c] = (1 - fx) * (1 - fy);
+      wIdx[c + 1] = yi * G + xi + 1; wVal[c + 1] = fx * (1 - fy);
+      wIdx[c + 2] = (yi + 1) * G + xi; wVal[c + 2] = (1 - fx) * fy;
+      wIdx[c + 3] = (yi + 1) * G + xi + 1; wVal[c + 3] = fx * fy;
+    }
+    const gN = new Float64Array(nn).fill(1), oN = new Float64Array(nn).fill(0);
+    const gain = new Float32Array(n), off = new Float32Array(n);
+    const evalField = () => {
+      for (let i = 0; i < n; i++) {
+        let g = 0, o = 0;
+        for (let k = 0; k < 4; k++) { const q = wIdx[i * 4 + k], w = wVal[i * 4 + k]; g += w * gN[q]; o += w * oN[q]; }
+        gain[i] = Math.max(0.15, g); off[i] = o;
+      }
+    };
+    evalField();
+    // start from classify4's polynomial field
+    for (let i = 0; i < n; i++) { gain[i] = init.gain[i]; off[i] = init.off[i]; }
+    let fieldFromInit = true;
+    const labels = new Uint8Array(n);
+    for (let i = 0; i < n; i++) labels[i] = init.labels[i];
+    let mus = init.centers.map(c => c.slice());
+    let covs = mus.map(() => [100, 0, 0, 0, 100, 0, 0, 0, 100]);
+    const prior = [0.25, 0.25, 0.25, 0.25];
+    const x = new Float32Array(n * 3);
+    const score = new Float32Array(n * 4);
+    const iters = opt.iters || 10;
+    const lamSmooth = opt.smooth != null ? opt.smooth : 4.0;
+    for (let it = 0; it < iters; it++) {
+      // corrected colors
+      for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) x[i * 3 + ch] = (rgb[i * 3 + ch] - off[i]) / gain[i];
+      // M-step for class params (from current labels)
+      const cnt = [0, 0, 0, 0], sm = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sq = [0, 1, 2, 3].map(() => new Array(9).fill(0));
+      for (let i = 0; i < n; i++) {
+        if (valid && !valid[i]) continue;
+        const k = labels[i]; cnt[k]++;
+        for (let a = 0; a < 3; a++) { sm[k][a] += x[i * 3 + a]; for (let b = 0; b < 3; b++) sq[k][a * 3 + b] += x[i * 3 + a] * x[i * 3 + b]; }
+      }
+      let tot = cnt.reduce((p, q) => p + q, 0);
+      for (let k = 0; k < 4; k++) {
+        if (cnt[k] < 8) continue;
+        mus[k] = sm[k].map(v => v / cnt[k]);
+        const C = new Array(9);
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) C[a * 3 + b] = sq[k][a * 3 + b] / cnt[k] - mus[k][a] * mus[k][b];
+        for (let a = 0; a < 3; a++) C[a * 4] += 4; // floor
+        covs[k] = C;
+        prior[k] = Math.max(0.02, cnt[k] / tot);
+      }
+      // E-step (hard)
+      const ic = covs.map(C => inv3(C) || { inv: [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01], det: 1e6 });
+      let changed = 0;
+      const lpri = prior.map(p => Math.log(p)), ldet = ic.map(c => 0.5 * Math.log(Math.max(1e-9, c.det)));
+      for (let i = 0; i < n; i++) {
+        let best = -1e30, bk = 0;
+        for (let k = 0; k < 4; k++) {
+          const d0 = x[i * 3] - mus[k][0], d1 = x[i * 3 + 1] - mus[k][1], d2 = x[i * 3 + 2] - mus[k][2];
+          const M = ic[k].inv;
+          const m = d0 * (M[0] * d0 + M[1] * d1 + M[2] * d2) + d1 * (M[3] * d0 + M[4] * d1 + M[5] * d2) + d2 * (M[6] * d0 + M[7] * d1 + M[8] * d2);
+          const s = -0.5 * m - ldet[k] + lpri[k];
+          score[i * 4 + k] = s;
+          if (s > best) { best = s; bk = k; }
+        }
+        if (labels[i] !== bk) changed++;
+        labels[i] = bk;
+      }
+      if (it === iters - 1 || (it >= 4 && changed < n * 0.0005)) break;
+      // field update: rgb_i ~ g_i * mu_k + o_i  (per channel), spline nodes, smoothness prior
+      const m = 2 * nn, N = new Float64Array(m * m), r = new Float64Array(m);
+      for (let i = 0; i < n; i++) {
+        if (valid && !valid[i]) continue;
+        // skip ambiguous cells
+        const k = labels[i];
+        let s2 = -1e30;
+        for (let q = 0; q < 4; q++) if (q !== k && score[i * 4 + q] > s2) s2 = score[i * 4 + q];
+        if (score[i * 4 + k] - s2 < 1.0) continue;
+        // channel sums: rgb ~ g*mu + o  ->  normal equations need sum(mu^2), sum(mu), 3, sum(mu*y), sum(y)
+        const mu = mus[k];
+        const y0 = rgb[i * 3], y1 = rgb[i * 3 + 1], y2 = rgb[i * 3 + 2];
+        const smm = mu[0] * mu[0] + mu[1] * mu[1] + mu[2] * mu[2], sm = mu[0] + mu[1] + mu[2];
+        const smy = mu[0] * y0 + mu[1] * y1 + mu[2] * y2, sy = y0 + y1 + y2;
+        for (let p = 0; p < 4; p++) {
+          const qp = wIdx[i * 4 + p], wp = wVal[i * 4 + p];
+          r[qp] += wp * smy; r[nn + qp] += wp * sy;
+          const rowG = qp * m, rowO = (nn + qp) * m;
+          for (let q = 0; q < 4; q++) {
+            const qq = wIdx[i * 4 + q], ww = wp * wVal[i * 4 + q];
+            N[rowG + qq] += ww * smm; N[rowG + nn + qq] += ww * sm;
+            N[rowO + qq] += ww * sm; N[rowO + nn + qq] += ww * 3;
+          }
+        }
+      }
+      // smoothness (graph laplacian) on gain (scaled by mean level^2) and offset
+      const lvl = (mus[0][0] + mus[0][1] + mus[0][2]) / 3;
+      const cellsPerNode = n / nn;
+      const lg = lamSmooth * cellsPerNode * lvl * lvl * 0.05, lo = lamSmooth * cellsPerNode * 0.05;
+      for (let yy = 0; yy < G; yy++) for (let xx = 0; xx < G; xx++) {
+        const a = yy * G + xx;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          if (xx + dx >= G || yy + dy >= G) continue;
+          const b = (yy + dy) * G + xx + dx;
+          N[a * m + a] += lg; N[b * m + b] += lg; N[a * m + b] -= lg; N[b * m + a] -= lg;
+          const A2 = nn + a, B2 = nn + b;
+          N[A2 * m + A2] += lo; N[B2 * m + B2] += lo; N[A2 * m + B2] -= lo; N[B2 * m + A2] -= lo;
+        }
+        // weak prior to g=1, o=0
+        N[a * m + a] += 1e-3 * lg; r[a] += 1e-3 * lg * 1;
+        N[(nn + a) * m + nn + a] += 1e-3 * lo;
+      }
+      const sol = solveLin(Array.from(N), Array.from(r), m);
+      if (!sol) continue;
+      for (let q = 0; q < nn; q++) { gN[q] = sol[q]; oN[q] = sol[nn + q]; }
+      evalField();
+      // normalize: mean gain 1, mean offset 0; fold into mus
+      let mg = 0, mo = 0;
+      for (let i = 0; i < n; i++) { mg += gain[i]; mo += off[i]; }
+      mg /= n; mo /= n;
+      for (let i = 0; i < n; i++) { gain[i] /= mg; off[i] -= mo; }
+      for (let q = 0; q < nn; q++) { gN[q] /= mg; oN[q] -= mo; }
+      fieldFromInit = false;
+    }
+    const order = [0, 1, 2, 3].sort((p, q) => (mus[q][0] * 0.299 + mus[q][1] * 0.587 + mus[q][2] * 0.114) - (mus[p][0] * 0.299 + mus[p][1] * 0.587 + mus[p][2] * 0.114));
+    const remap = new Uint8Array(4); order.forEach((k, rr) => { remap[k] = rr; });
+    const out = new Uint8Array(n), conf = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const k = labels[i];
+      let s2 = -1e30;
+      for (let q = 0; q < 4; q++) if (q !== k && score[i * 4 + q] > s2) s2 = score[i * 4 + q];
+      out[i] = remap[k];
+      conf[i] = 1 - Math.exp(-(score[i * 4 + k] - s2)); // ~ probability margin
+    }
+    return { labels: out, centers: order.map(k => mus[k]), covs: order.map(k => covs[k]), conf, gain, off };
+  }
+
+  // fraction of luma variance explained by per-cell means (cells sampled in their central region)
+  function cellUniformity(pyr, M, uc, vc, n, pitch, lo, hi) {
+    const L = latticeLevel(pyr, pitch);
+    let tot = 0, tot2 = 0, within = 0, cnt = 0;
+    const K = 3;
+    if (lo == null) { lo = 0.3; hi = 0.7; }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      let s = 0, s2 = 0;
+      for (let q = 0; q < K; q++) for (let p = 0; p < K; p++) {
+        const u = uc - n / 2 + i + lo + (hi - lo) * (p + 0.5) / K, v = vc - n / 2 + j + lo + (hi - lo) * (q + 0.5) / K;
+        const xy = mapUV(M, u, v);
+        const g = sGray(L, xy[0], xy[1]);
+        s += g; s2 += g * g;
+      }
+      within += s2 - s * s / (K * K);
+      tot += s; tot2 += s2; cnt += K * K;
+    }
+    const total = tot2 - tot * tot / cnt;
+    return total > 1e-6 ? 1 - within / total : 0;
+  }
+
+  // ---------------------------------------------------------------- lattice detection pipeline
+  function detectLattice(pyr, opt) {
+    opt = opt || {};
+    const W = pyr[0].w, Hh = pyr[0].h, mn = Math.min(W, Hh);
+    const pmax = mn / 130, pmin = Math.max(2.0, mn / 900);
+    const seeds = findSeeds(pyr, opt.maxSeeds || 6);
+    const tried = [];
+    let best = null;
+    for (const s of seeds) {
+      const pk = (spectralPeaks(pyr, s.x, s.y, pmax) || []).filter(p => { const q = 1 / Math.hypot(p.fx, p.fy); return q >= pmin * 0.45 && q <= pmax * 2.2; });
+      const cands = latticeCandidates(pk).filter(c => c.pitch >= pmin && c.pitch <= pmax);
+      for (const c0 of cands) {
+        // spectral pitch estimates can be a few % off (perspective, blur): retry slightly rescaled lattices
+        let c = c0, r = null;
+        for (const sc of [1, 0.95, 1.05, 0.9, 1.1]) {
+          const cc = sc === 1 ? c0 : { bu: [c0.bu[0] / sc, c0.bu[1] / sc], bv: [c0.bv[0] / sc, c0.bv[1] / sc], pitch: c0.pitch * sc, snr: c0.snr };
+          const rr = lockLattice(pyr, hFromBasis(cc.bu, cc.bv, s.x, s.y), { pitch: cc.pitch, T: 8, S: 4, startRadius: 1, limitRadius: 2, maxIter: 8, poly: false, refineIters: 1, extendRefine: false });
+          if (!r || (rr.nGood || 0) > (r.nGood || 0)) { r = rr; c = cc; }
+          if ((rr.nGood || 0) >= 6) break;
+        }
+        let score = 0, R2 = 0, eSup = 0;
+        if (r.ok) {
+          // center of the locked patch
+          let sa = 0, sb = 0, sn = 0;
+          for (const t of r.tiles.values()) if (t.uU != null && t.vU != null) { sa += t.a; sb += t.b; sn++; }
+          R2 = cellUniformity(pyr, r.M, Math.round(sa / sn) * 8, Math.round(sb / sn) * 8, 32, c.pitch, 0.15, 0.85);
+          // edge support: pixel boundaries must lie on lattice lines (rejects diagonal/checkerboard lattices)
+          let eu = 0, ev = 0, en = 0;
+          for (const t of r.tiles.values()) if (t.uU != null && t.vU != null && t.m) { eu += t.m.ue.snr; ev += t.m.ve.snr; en++; }
+          eSup = en ? Math.max(eu, ev) / en : 0;
+          score = r.nGood * Math.min(r.meanSnr, 20) * Math.max(0, R2) * Math.max(0, R2) * Math.min(1, eSup / 4);
+        }
+        tried.push({ seed: s, pitch: c.pitch, score, nGood: r.nGood || 0, snr: r.meanSnr || 0, R2, eSup, bu: c.bu, bv: c.bv });
+        // prefer the coarser lattice when it is a parallel super-lattice (x2) with similar evidence (sub-harmonic case)
+        const parallel = best ? Math.abs(Math.abs((c.bu[0] * best.c.bu[0] + c.bu[1] * best.c.bu[1]) / (Math.hypot(c.bu[0], c.bu[1]) * Math.hypot(best.c.bu[0], best.c.bu[1]))) - 1) < 0.02 : false;
+        const ratio = best ? c.pitch / best.c.pitch : 0;
+        if (score > 0 && (!best || score > best.score * 1.15 || (parallel && ratio > 1.8 && ratio < 2.2 && score > best.score * 0.6))) best = { s, c, r, score };
+      }
+      if (best && best.score > 25 * 15 * 0.5) break; // confident enough
+    }
+    if (!best) return { ok: false, reason: 'no-lattice', tried };
+    const g = lockLattice(pyr, best.r.H, Object.assign({ pitch: best.c.pitch, T: 8, S: 4, startRadius: 2, maxIter: 70, snrMin: 3, poly: opt.poly !== false, calib: null, imgW: W, imgH: Hh }, opt.lockOpt || {}));
+    if (!g.ok) return { ok: false, reason: 'grow-failed', tried };
+    // pitch in full-res pixels (local, at lattice center)
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const t of g.tiles.values()) if (t.oku && t.okv && t.uU != null && t.vU != null) { a0 = Math.min(a0, t.a); a1 = Math.max(a1, t.a); b0 = Math.min(b0, t.b); b1 = Math.max(b1, t.b); }
+    const T = g.T;
+    const ext = { u0: a0 * T - T / 2, u1: a1 * T + T / 2, v0: b0 * T - T / 2, v1: b1 * T + T / 2 };
+    const pc = mapUV(g.M, (ext.u0 + ext.u1) / 2, (ext.v0 + ext.v1) / 2), px = mapUV(g.M, (ext.u0 + ext.u1) / 2 + 1, (ext.v0 + ext.v1) / 2);
+    const pitch = Math.hypot(px[0] - pc[0], px[1] - pc[1]);
+    return { ok: true, M: g.M, lock: g, ext, pitch, seedPitch: best.c.pitch, tried };
+  }
+
+  // ---------------------------------------------------------------- window placement
+  // empirical 4x4 dither signature of Game Boy Camera photos (darkness, zero-mean), indexed [y mod 4][x mod 4]
+  const DITHER_REF = [[-1.0, 0.59, -0.61, 0.90], [0.17, -0.45, 0.58, -0.08], [-0.65, 0.85, -0.82, 0.72], [0.30, -0.29, 0.26, -0.47]];
+
+  function boxSumTable(a, w, h) {
+    const S = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) { row += a[y * w + x]; S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row; }
+    }
+    return S;
+  }
+  function boxSum(S, w, h, x0, y0, bw, bh) {
+    let x1 = Math.min(w, x0 + bw), y1 = Math.min(h, y0 + bh);
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0);
+    if (x1 <= x0 || y1 <= y0) return 0;
+    const W1 = w + 1;
+    return S[y1 * W1 + x1] - S[y0 * W1 + x1] - S[y1 * W1 + x0] + S[y0 * W1 + x0];
+  }
+  function boxMean(a, w, h, r) { // centered box mean with window (2r) x (2r) (even sizes allowed via r=2 -> 4)
+    const S = boxSumTable(a, w, h), out = new Float32Array(w * h);
+    const k = Math.round(r * 2), off = Math.floor(k / 2);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const x0 = x - off, y0 = y - off;
+      const cx0 = Math.max(0, x0), cy0 = Math.max(0, y0), cx1 = Math.min(w, x0 + k), cy1 = Math.min(h, y0 + k);
+      out[y * w + x] = boxSum(S, w, h, x0, y0, k, k) / Math.max(1, (cx1 - cx0) * (cy1 - cy0));
+    }
+    return out;
+  }
+
+  // per-cell evidence that an edge to the right/below sits exactly on the lattice boundary
+  function alignedEdges(pyr, M, u0, v0, nu, nv, pitch) {
+    const L = grayLevelFor(pyr, pitch, 3.0);
+    const A = new Float32Array(nu * nv);
+    const s = (u, v) => { const p = mapUV(M, u, v); return sGray(L, p[0], p[1]); };
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const u = u0 + i, v = v0 + j;
+      let best = 0;
+      for (const dir of [0, 1]) {
+        let a1 = 0, a2 = 0, b2 = 0, b1 = 0;
+        for (const t of [0.35, 0.65]) {
+          if (dir === 0) { a1 += s(u + 0.5, v + t); a2 += s(u + 0.82, v + t); b2 += s(u + 1.18, v + t); b1 += s(u + 1.5, v + t); }
+          else { a1 += s(u + t, v + 0.5); a2 += s(u + t, v + 0.82); b2 += s(u + t, v + 1.18); b1 += s(u + t, v + 1.5); }
+        }
+        const step = Math.abs(b1 - a1) / 2, flat = (Math.abs(a2 - a1) + Math.abs(b2 - b1)) / 2;
+        const e = step - 1.5 * flat;
+        if (e > best) best = e;
+      }
+      A[j * nu + i] = best;
+    }
+    return A;
+  }
+
+  // rotated view of a grid: r=0..3 (clockwise quarter turns). Returns {w,h,get(x,y)->index into original}
+  function rotView(nu, nv, r) {
+    if (r === 0) return { w: nu, h: nv, idx: (x, y) => y * nu + x };
+    if (r === 1) return { w: nv, h: nu, idx: (x, y) => (nv - 1 - x) * nu + y };
+    if (r === 2) return { w: nu, h: nv, idx: (x, y) => (nv - 1 - y) * nu + (nu - 1 - x) };
+    return { w: nv, h: nu, idx: (x, y) => x * nu + (nu - 1 - y) };
+  }
+  // affine screen(s,t) -> lattice(u,v) for a window at (X,Y) of the rotated grid of a region
+  function screenAffine(region, r, X, Y) {
+    const { u0, v0, nu, nv } = region;
+    // continuous mapping of rotated-grid point (x', y') to lattice
+    if (r === 0) return { a: [1, 0, 0, 1], b: [u0 + X, v0 + Y], r };
+    if (r === 1) return { a: [0, 1, -1, 0], b: [u0 + Y, v0 + nv - X], r };
+    if (r === 2) return { a: [-1, 0, 0, -1], b: [u0 + nu - X, v0 + nv - Y], r };
+    return { a: [0, -1, 1, 0], b: [u0 + nu - Y, v0 + X], r };
+  }
+  function screenToLattice(S, s, t) { return [S.a[0] * s + S.a[1] * t + S.b[0], S.a[2] * s + S.a[3] * t + S.b[1]]; }
+  function mapScreen(M, S, s, t) { const q = screenToLattice(S, s, t); return mapUV(M, q[0], q[1]); }
+
+  // sample screen cells (i0..i0+nw, j0..j0+nh) through screen affine S and lattice map M
+  function sampleScreen(pyr, M, S, i0, j0, nw, nh, opt) {
+    opt = opt || {};
+    const L = rgbLevelFor(pyr, opt.pitch, opt.minPitch || 6);
+    const K = opt.K || 4, lo = opt.lo != null ? opt.lo : 0.28, hi = opt.hi != null ? opt.hi : 0.72;
+    const rgb = new Float32Array(nw * nh * 3), spread = new Float32Array(nw * nh), tmp = new Float32Array(3);
+    for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) {
+      let r = 0, g = 0, b = 0, l1 = 0, l2 = 0;
+      for (let q = 0; q < K; q++) for (let p = 0; p < K; p++) {
+        const xy = mapScreen(M, S, i0 + i + lo + (hi - lo) * (p + 0.5) / K, j0 + j + lo + (hi - lo) * (q + 0.5) / K);
+        sRGB(L, xy[0], xy[1], tmp, 0);
+        r += tmp[0]; g += tmp[1]; b += tmp[2];
+        const y = 0.299 * tmp[0] + 0.587 * tmp[1] + 0.114 * tmp[2];
+        l1 += y; l2 += y * y;
+      }
+      const n = K * K, o = (j * nw + i) * 3;
+      rgb[o] = r / n; rgb[o + 1] = g / n; rgb[o + 2] = b / n;
+      spread[j * nw + i] = Math.sqrt(Math.max(0, l2 / n - (l1 / n) * (l1 / n)));
+    }
+    return { rgb, spread, nw, nh };
+  }
+
+  // find the 160x144 screen window (and the 128x112 photo inside it when the album view is shown)
+  function placeWindow(pyr, M, pitch, region, opt) {
+    opt = opt || {};
+    const { u0, v0, nu, nv } = region;
+    const cells = sampleCells(pyr, M, u0, v0, nu, nv, { pitch, minPitch: 3, K: 3, lo: 0.3, hi: 0.7 });
+    const n = nu * nv, Lm = new Float32Array(n);
+    for (let i = 0; i < n; i++) Lm[i] = 0.299 * cells.rgb[3 * i] + 0.587 * cells.rgb[3 * i + 1] + 0.114 * cells.rgb[3 * i + 2];
+    const al = alignedEdges(pyr, M, u0, v0, nu, nv, pitch);
+    const pos = []; for (let i = 0; i < n; i++) if (al[i] > 0) pos.push(al[i]);
+    pos.sort((a, b) => a - b);
+    const aMed = pos.length ? pos[pos.length >> 1] : 1;
+    const actL = new Float32Array(n);
+    for (let i = 0; i < n; i++) actL[i] = Math.min(1, Math.max(0, al[i] / (3 * aMed + 1e-6) - 0.3));
+    const rots = opt.rotations === false ? [0] : [0, 1, 2, 3];
+    let best = null;
+    const perRot = [];
+    for (const r of rots) {
+      const V = rotView(nu, nv, r), w = V.w, h = V.h, m = w * h;
+      const dark = new Float32Array(m), act = new Float32Array(m);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = V.idx(x, y); dark[y * w + x] = -Lm[k]; act[y * w + x] = actL[k]; }
+      const mean4 = boxMean(dark, w, h, 2);
+      const dd = new Float32Array(m), sq = new Float32Array(m);
+      for (let i = 0; i < m; i++) { dd[i] = dark[i] - mean4[i]; sq[i] = dd[i] * dd[i]; }
+      const rms = boxMean(sq, w, h, 4);
+      const dn = new Float32Array(m);
+      for (let i = 0; i < m; i++) dn[i] = dd[i] / (Math.sqrt(Math.max(0, rms[i])) + 4);
+      let bestPh = null;
+      const phaseScores = [];
+      // inverted palettes are rare and indistinguishable from a 1-cell shift of the checkerboard: assume normal
+      for (let sign = 1; sign >= (opt.allowInverted ? -1 : 1); sign -= 2) for (let py = 0; py < 4; py++) for (let px = 0; px < 4; px++) {
+        let s = 0;
+        for (let y = 0; y < h; y++) {
+          const rr = DITHER_REF[(((y - py) % 4) + 4) % 4];
+          for (let x = 0; x < w; x++) s += dn[y * w + x] * rr[(((x - px) % 4) + 4) % 4];
+        }
+        s *= sign;
+        phaseScores.push({ px, py, sign, s });
+        if (!bestPh || s > bestPh.s) bestPh = { px, py, sign, s };
+      }
+      const ev = new Float32Array(m);
+      for (let y = 0; y < h; y++) {
+        const rr = DITHER_REF[(((y - bestPh.py) % 4) + 4) % 4];
+        for (let x = 0; x < w; x++) ev[y * w + x] = bestPh.sign * dn[y * w + x] * rr[(((x - bestPh.px) % 4) + 4) % 4];
+      }
+      const EV = boxSumTable(ev, w, h), AC = boxSumTable(act, w, h);
+      const totalAct = boxSum(AC, w, h, 0, 0, w, h);
+      let bestP = null;
+      for (let py = bestPh.py; py + 112 <= h; py += 4) for (let px = bestPh.px; px + 128 <= w; px += 4) {
+        if (px < 16 || py < 16 || px + 144 > w || py + 128 > h) continue;
+        const inside = boxSum(EV, w, h, px, py, 128, 112);
+        const ring = boxSum(EV, w, h, px - 16, py - 16, 160, 144) - inside;
+        const outAct = totalAct - boxSum(AC, w, h, px - 16, py - 16, 160, 144);
+        const score = inside - ring - 0.5 * outAct;
+        if (!bestP || score > bestP.score) bestP = { px, py, score, inside, ring, outAct };
+      }
+      // the 4x4 dither phase is reliable modulo 2 only: compare the +-2 alternatives with edge cues
+      if (bestP) {
+        const lumR = new Float32Array(m);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) lumR[y * w + x] = Lm[V.idx(x, y)];
+        const lineStd = (x0, y0, dx, dy, len) => {
+          let s = 0, s2 = 0, c = 0;
+          for (let k = 0; k < len; k++) { const x = x0 + dx * k, y = y0 + dy * k; if (x < 0 || y < 0 || x >= w || y >= h) continue; const v = lumR[y * w + x]; s += v; s2 += v * v; c++; }
+          return c ? Math.sqrt(Math.max(0, s2 / c - (s / c) ** 2)) : 0;
+        };
+        const edgeScore = (px, py) => {
+          // photo side varies, frame side is usually plain along the photo border (normalised per side)
+          const e = (a, b) => (a - b) / (a + b + 5);
+          const l = e(lineStd(px, py, 0, 1, 112), lineStd(px - 1, py, 0, 1, 112));
+          const r = e(lineStd(px + 127, py, 0, 1, 112), lineStd(px + 128, py, 0, 1, 112));
+          const t = e(lineStd(px, py, 1, 0, 128), lineStd(px, py - 1, 1, 0, 128));
+          const b = e(lineStd(px, py + 111, 1, 0, 128), lineStd(px, py + 112, 1, 0, 128));
+          return l + r + t + b;
+        };
+        let best2 = null;
+        const ditherAt = (px, py) => {
+          // dither evidence with the reference anchored at this exact origin
+          let s = 0;
+          for (let y = py; y < py + 112; y++) { const rr = DITHER_REF[(y - py) & 3]; for (let x = px; x < px + 128; x++) s += bestPh.sign * dn[y * w + x] * rr[(x - px) & 3]; }
+          return s;
+        };
+        const d0 = Math.max(1e-6, ditherAt(bestP.px, bestP.py));
+        // the checkerboard part of the dither only fixes (x + y) mod 2: test every such offset nearby
+        for (let oy = -4; oy <= 4; oy++) for (let ox = -4; ox <= 4; ox++) {
+          if ((ox + oy) & 1) continue;
+          const px = bestP.px + ox, py = bestP.py + oy;
+          if (px < 16 || py < 16 || px + 144 > w || py + 128 > h) continue;
+          const outAct = totalAct - boxSum(AC, w, h, px - 16, py - 16, 160, 144);
+          // dither change in units of "one 4-cell strip of photo", normalised edge evidence, frame content left out
+          const dD = (ditherAt(px, py) - d0) / (d0 / 30);
+          // (aligned activity outside the window is not used here: bezel and margin edges are aligned with the
+          //  lattice too and would pull the window outwards)
+          const s = dD + 0.5 * edgeScore(px, py);
+          if (opt.debug) console.log('refine', ox, oy, 'dD', dD.toFixed(3), 'edge', (0.5 * edgeScore(px, py)).toFixed(3), 'out', (-(outAct - bestP.outAct) / 20).toFixed(3), 's', s.toFixed(3));
+          if (!best2 || s > best2.s) best2 = { px, py, s };
+        }
+        if (best2 && (best2.px !== bestP.px || best2.py !== bestP.py)) { bestP.px = best2.px; bestP.py = best2.py; bestP.refined = true; }
+      }
+      const rec = { r, w, h, bestPh, bestP, AC, totalAct };
+      perRot.push(rec);
+    }
+    // photos are normally upright: another orientation must be clearly better to win
+    for (const rec of perRot) {
+      if (!rec.bestP) continue;
+      const adj = rec.r === 0 ? rec.bestP.score : rec.bestP.score / 1.25;
+      if (!best || adj > best.adj) best = Object.assign(rec, { adj });
+    }
+    const rec = best || perRot[0];
+    const density = rec.bestP ? rec.bestP.inside / (128 * 112) : 0;
+    // photo evidence must clearly beat the other orientations / be dense enough
+    const others = perRot.filter(p => p !== rec && p.bestP).map(p => p.bestP.inside);
+    const rotMargin = others.length ? (rec.bestP.inside - Math.max(...others)) / Math.max(1e-6, rec.bestP.inside) : 1;
+    const hasPhoto = !!rec.bestP && density > 0.06 && rec.bestPh.s > 0;
+    let r = rec.r, X, Y, mode;
+    if (hasPhoto) { X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo'; }
+    else {
+      // screen-only (title screens, menus...): assume upright. Content = lattice-aligned edges inside the
+      // lattice-coherent area; window must enclose it; ties broken by a visible screen border, else centered.
+      r = 0; mode = 'screen';
+      const w = nu, h = nv;
+      const okMask = new Uint8Array(n);
+      const cov = opt.coherent || null; // function(u,v)->bool
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) okMask[j * nu + i] = !cov || cov(u0 + i + 0.5, v0 + j + 0.5) ? 1 : 0;
+      const strong = new Float32Array(n);
+      for (let i = 0; i < n; i++) strong[i] = actL[i] > 0.5 && okMask[i] ? 1 : 0;
+      const sup = boxMean(strong, w, h, 2.5);
+      const xs = [], ys = [];
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (strong[j * w + i] && sup[j * w + i] * 25 >= 3) { xs.push(i); ys.push(j); }
+      xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+      const q = (arr, f) => arr.length ? arr[Math.min(arr.length - 1, Math.max(0, Math.round(f * (arr.length - 1))))] : 0;
+      const x0 = q(xs, 0.003), x1 = q(xs, 0.997), y0 = q(ys, 0.003), y1 = q(ys, 0.997);
+      let oxLo = x1 - 159, oxHi = x0, oyLo = y1 - 143, oyHi = y0;
+      if (oxLo > oxHi) { const c = Math.round((oxLo + oxHi) / 2); oxLo = oxHi = c; }
+      if (oyLo > oyHi) { const c = Math.round((oyLo + oyHi) / 2); oyLo = oyHi = c; }
+      oxLo = Math.max(0, oxLo); oyLo = Math.max(0, oyLo); oxHi = Math.min(w - 160, oxHi); oyHi = Math.min(h - 144, oyHi);
+      // border evidence: consistent luma step across each window side
+      const side = (ax, ay, bx, by, len, dx, dy) => {
+        const d = [];
+        for (let k = 0; k < len; k++) {
+          const xi = ax + dx * k, yi = ay + dy * k, xo = bx + dx * k, yo = by + dy * k;
+          if (xi < 0 || yi < 0 || xo < 0 || yo < 0 || xi >= w || xo >= w || yi >= h || yo >= h) continue;
+          d.push(Lm[yi * w + xi] - Lm[yo * w + xo]);
+        }
+        if (d.length < 10) return 0;
+        d.sort((a, b) => a - b);
+        const med = d[d.length >> 1];
+        const mad = d.map(v => Math.abs(v - med)).sort((a, b) => a - b)[d.length >> 1] + 1;
+        return Math.abs(med) / mad;
+      };
+      let bestB = -1, bx = Math.round((oxLo + oxHi) / 2), by = Math.round((oyLo + oyHi) / 2);
+      for (let oy = oyLo; oy <= oyHi; oy++) for (let ox = oxLo; ox <= oxHi; ox++) {
+        const B = side(ox, oy, ox - 1, oy, 144, 0, 1) + side(ox + 159, oy, ox + 160, oy, 144, 0, 1) + side(ox, oy, ox, oy - 1, 160, 1, 0) + side(ox, oy + 143, ox, oy + 144, 160, 1, 0);
+        if (B > bestB) { bestB = B; bx = ox; by = oy; }
+      }
+      if (bestB < 4) { bx = Math.round((oxLo + oxHi) / 2); by = Math.round((oyLo + oyHi) / 2); }
+      X = bx; Y = by;
+    }
+    const S = screenAffine(region, r, X, Y);
+    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
+  }
+
+  // ---------------------------------------------------------------- top-level API
+  const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+
+  function classifyScreen(state) {
+    const { pyr, M, S, pitch, hasPhoto } = state;
+    // wider window (whole RGB-stripe periods) when pixels are large enough to avoid blur from neighbours
+    const win = state.sampleWin || (pitch >= 8 ? [0.2, 0.8, 5] : [0.28, 0.72, 4]);
+    const scr = sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1] });
+    const labels = new Uint8Array(160 * 144), conf = new Float32Array(160 * 144);
+    let palette, photo = null;
+    if (hasPhoto) {
+      const prgb = new Float32Array(128 * 112 * 3);
+      for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) for (let c = 0; c < 3; c++) prgb[(j * 128 + i) * 3 + c] = scr.rgb[((j + 16) * 160 + i + 16) * 3 + c];
+      const pc = classifyGMM(prgb, 128, 112, { grid: 4, smooth: 1, iters: 12 });
+      palette = pc.centers;
+      // frame: whole-window model seeded with the photo palette (handles uneven light over the frame)
+      const fw = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 8, init: pc.centers });
+      // map full-window clusters to photo levels through the photo region (majority vote)
+      const vote = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+      for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) vote[fw.labels[(j + 16) * 160 + i + 16]][pc.labels[j * 128 + i]]++;
+      const map = vote.map((v, k) => { let b = k, bv = -1; v.forEach((c, q) => { if (c > bv) { bv = c; b = q; } }); return bv > 0 ? b : k; });
+      for (let k = 0; k < 160 * 144; k++) { labels[k] = map[fw.labels[k]]; conf[k] = fw.conf[k]; }
+      for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) { labels[(j + 16) * 160 + i + 16] = pc.labels[j * 128 + i]; conf[(j + 16) * 160 + i + 16] = pc.conf[j * 128 + i]; }
+      photo = { labels: pc.labels, conf: pc.conf };
+    } else {
+      const full = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 12 });
+      labels.set(full.labels); conf.set(full.conf); palette = full.centers;
+    }
+    if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
+    if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
+    const photoLabels = new Uint8Array(128 * 112);
+    for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) photoLabels[j * 128 + i] = labels[(j + 16) * 160 + i + 16];
+    let low = 0, tot = 0;
+    for (let j = 0; j < 144; j++) for (let i = 0; i < 160; i++) {
+      if (hasPhoto && (i < 16 || i >= 144 || j < 16 || j >= 128)) continue;
+      tot++; if (conf[j * 160 + i] < 0.5) low++;
+    }
+    return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot) };
+  }
+
+  function screenCorners(state) {
+    const { M, S } = state;
+    const q = (s, t) => mapScreen(M, S, s, t);
+    return { screen: [q(0, 0), q(160, 0), q(160, 144), q(0, 144)], photo: [q(16, 16), q(144, 16), q(144, 128), q(16, 128)] };
+  }
+
+  function process(rgba, w, h, opt) {
+    opt = opt || {};
+    const T = { start: now() };
+    const report = opt.progress || (() => {});
+    report('pyramid');
+    const pyr = buildPyramid(rgba, w, h);
+    T.pyramid = now();
+    report('lattice');
+    const det = detectLattice(pyr, opt.detectOpt || {});
+    T.lattice = now();
+    if (!det.ok) return { ok: false, reason: det.reason, timings: T };
+    report('placement');
+    // search region: every 160x144 window (any orientation) that overlaps the detected content must fit
+    const e = det.ext;
+    const ru0 = Math.round(Math.min(e.u0 - 24, e.u1 - 188)), ru1 = Math.round(Math.max(e.u1 + 24, e.u0 + 188));
+    const rv0 = Math.round(Math.min(e.v0 - 24, e.v1 - 188)), rv1 = Math.round(Math.max(e.v1 + 24, e.v0 + 188));
+    const cu = (ru0 + ru1) / 2, cv = (rv0 + rv1) / 2;
+    const nuR = Math.min(380, ru1 - ru0), nvR = Math.min(380, rv1 - rv0);
+    const region = { u0: Math.round(cu - nuR / 2), v0: Math.round(cv - nvR / 2), nu: nuR, nv: nvR };
+    const T8 = det.lock.T, strongT = new Set();
+    for (const t of det.lock.tiles.values()) if (t.oku && t.okv) strongT.add(t.a + ',' + t.b);
+    const coherent = (u, v) => {
+      const a = Math.round(u / T8), b = Math.round(v / T8);
+      for (let db = -1; db <= 1; db++) for (let da = -1; da <= 1; da++) if (strongT.has((a + da) + ',' + (b + db))) return true;
+      return false;
+    };
+    const pl = placeWindow(pyr, det.M, det.pitch, region, { coherent, debug: opt.debug });
+    T.placement = now();
+    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin: opt.sampleWin };
+    report('classify');
+    const cls = classifyScreen(state);
+    T.classify = now();
+    state.result = cls;
+    return {
+      ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
+      hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted,
+      corners: screenCorners(state), pitch: det.pitch,
+      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, photoDensity: pl.density, rotMargin: pl.rotMargin },
+      timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
+    };
+  }
+
+  // shift the window by whole cells (dx, dy in screen cells) and reclassify
+  function nudge(state, dx, dy) {
+    const S = state.S;
+    const d = screenToLattice({ a: S.a, b: [0, 0] }, dx, dy);
+    state.S = { a: S.a, b: [S.b[0] + d[0], S.b[1] + d[1]], r: S.r };
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
+  }
+  function setOptions(state, o) {
+    if (o.hasPhoto != null) state.hasPhoto = o.hasPhoto;
+    if (o.inverted != null) state.inverted = o.inverted;
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
+  }
+  // rotate screen orientation by 90 degrees (keeps window center)
+  function rotateScreen(state) {
+    const S = state.S;
+    // new screen (s,t) -> old screen: s_old = t * 160/144 ... use exact quarter turn about the window center
+    const c = screenToLattice(S, 80, 72);
+    const a = [S.a[1], -S.a[0], S.a[3], -S.a[2]]; // rotate axes
+    const b = [c[0] - (a[0] * 80 + a[1] * 72), c[1] - (a[2] * 80 + a[3] * 72)];
+    state.S = { a, b: [Math.round(b[0]), Math.round(b[1])], r: ((S.r || 0) + 1) % 4 };
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
+  }
+
+  // manual mode: user gives 4 image points (TL, TR, BR, BL of the 160x144 screen)
+  function processWithCorners(rgba, w, h, quad, opt, pyrIn) {
+    opt = opt || {};
+    const pyr = pyrIn || buildPyramid(rgba, w, h);
+    let H = hFromQuad(quad);
+    const pitch = Math.hypot(quad[1][0] - quad[0][0], quad[1][1] - quad[0][1]) / 160;
+    // refine the lattice starting from the user's guess (tiles over the whole screen, no growth)
+    const lk = lockLattice(pyr, hMul(H, [1, 0, 80, 0, 1, 72, 0, 0, 1]), { pitch, T: 8, S: 4, startRadius: 10, limitRadius: 11, maxIter: 30, snrMin: 3, poly: true, imgW: w, imgH: h });
+    let M;
+    if (lk.ok && lk.nGood >= 12) {
+      // keep integer registration consistent with the user's quad: shift lattice so that user (80,72) stays near
+      M = lk.M;
+    } else M = { H: hMul(H, [1, 0, 80, 0, 1, 72, 0, 0, 1]), P: null };
+    // lattice coordinates are centered: user screen (s,t) ~ lattice (s-80, t-72)
+    const region = { u0: -80 - 12, v0: -72 - 12, nu: 184, nv: 168 };
+    let S = { a: [1, 0, 0, 1], b: [-80, -72], r: 0 };
+    let hasPhoto = false, inverted = false;
+    const pl = placeWindow(pyr, M, pitch, region, { rotations: false });
+    if (pl.hasPhoto) {
+      const d = [pl.S.b[0] - S.b[0], pl.S.b[1] - S.b[1]];
+      if (Math.abs(d[0]) <= 6 && Math.abs(d[1]) <= 6) { S = pl.S; hasPhoto = true; inverted = pl.inverted; }
+    }
+    const state = { pyr, M, S, pitch, hasPhoto, inverted, mode: hasPhoto ? 'photo' : 'screen', rotation: 0, region, w, h };
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, hasPhoto, mode: state.mode, inverted, corners: screenCorners(state), pitch, quality: { tiles: lk.nGood || 0, rms: lk.rms || 0, lowConfidence: cls.lowConfidence } };
+  }
+
+  // ---------------------------------------------------------------- exports
+  const api = {
+    buildPyramid, sGray, sRGB, boxBlur, hApply, hInv, hMul, hFit, hFromQuad, fitAffine,
+    findSeeds, spectralPeaks, latticeCandidates, hFromBasis, lockLattice, measureTile, sampleCells, fitFromConstraints, mapUV, warpUV, classify4, classifyGMM, detectLattice, cellUniformity, placeWindow, alignedEdges, sampleScreen, mapScreen, screenAffine, rotView, process, nudge, setOptions, rotateScreen, processWithCorners, classifyScreen, screenCorners,
+    grayLevelFor, rgbLevelFor,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GBX = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+
+<script id="gbx-worker" type="text/plain">
+let st = null;
+function pack(r, extra) {
+  const o = Object.assign({ labels: r.labels, photoLabels: r.photoLabels, conf: r.conf, palette: r.palette, corners: r.corners }, extra || {});
+  return o;
+}
+function info() {
+  const s = st.state;
+  return { hasPhoto: s.hasPhoto, mode: s.hasPhoto ? 'photo' : 'screen', inverted: s.inverted };
+}
+self.onmessage = (e) => {
+  const m = e.data;
+  try {
+    if (m.cmd === 'process') {
+      st = { rgba: new Uint8ClampedArray(m.buf), w: m.w, h: m.h, state: null };
+      const res = GBX.process(st.rgba, m.w, m.h, { progress: (step) => self.postMessage({ type: 'progress', step }) });
+      if (!res.ok) { self.postMessage({ type: 'result', ok: false, reason: res.reason }); return; }
+      st.state = res.state;
+      self.postMessage(Object.assign({ type: 'result', ok: true }, pack(res, { hasPhoto: res.hasPhoto, mode: res.mode, inverted: res.inverted, quality: res.quality, timings: res.timings, pitch: res.pitch })));
+    } else if (m.cmd === 'nudge' && st && st.state) {
+      const r = GBX.nudge(st.state, m.dx, m.dy);
+      self.postMessage(Object.assign({ type: 'update' }, pack(r, info())));
+    } else if (m.cmd === 'rotate' && st && st.state) {
+      const r = GBX.rotateScreen(st.state);
+      self.postMessage(Object.assign({ type: 'update' }, pack(r, info())));
+    } else if (m.cmd === 'corners' && st) {
+      const r = GBX.processWithCorners(st.rgba, st.w, st.h, m.quad, {}, st.state ? st.state.pyr : null);
+      st.state = r.state;
+      self.postMessage(Object.assign({ type: 'result', ok: true, manual: true }, pack(r, { hasPhoto: r.hasPhoto, mode: r.mode, inverted: r.inverted, quality: r.quality, pitch: r.pitch })));
+    }
+  } catch (err) {
+    self.postMessage({ type: 'error', message: String((err && err.message) || err) });
+  }
+};
+</script>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------------------------------------------------------- pixel title
+  const GLYPHS = {
+    R: ['1110', '1001', '1001', '1110', '1010', '1001', '1001'],
+    E: ['1111', '1000', '1000', '1110', '1000', '1000', '1111'],
+    V: ['1001', '1001', '1001', '1001', '1001', '0110', '0110'],
+    L: ['1000', '1000', '1000', '1000', '1000', '1000', '1111'],
+    A: ['0110', '1001', '1001', '1111', '1001', '1001', '1001'],
+    D: ['1110', '1001', '1001', '1001', '1001', '1001', '1110'],
+    O: ['0110', '1001', '1001', '1001', '1001', '1001', '0110'],
+    G: ['0111', '1000', '1000', '1011', '1001', '1001', '0111'],
+    B: ['1110', '1001', '1001', '1110', '1001', '1001', '1110'],
+    ' ': ['00', '00', '00', '00', '00', '00', '00'],
+  };
+  function drawTitle() {
+    const c = $('title');
+    const word1 = 'REVELADOR', word2 = 'GB';
+    const s = 6, gap = 1;
+    const width = (w) => [...w].reduce((a, ch) => a + GLYPHS[ch][0].length + gap, -gap);
+    const w1 = width(word1), w2 = width(word2);
+    const cols = w1 + 2 + w2 + 2, rows = 7 + 3;
+    c.width = cols * s; c.height = rows * s;
+    const g = c.getContext('2d');
+    // drop shadow row in plastic-deep, letters in ink, "GB" boxed like a cartridge label
+    const put = (x, y, col) => { g.fillStyle = col; g.fillRect(x * s, y * s, s, s); };
+    let x = 0;
+    for (const ch of word1) {
+      const gl = GLYPHS[ch];
+      gl.forEach((row, y) => [...row].forEach((b, i) => { if (b === '1') { put(x + i + 0.25, y + 1.25, '#B9B8B1'); } }));
+      gl.forEach((row, y) => [...row].forEach((b, i) => { if (b === '1') put(x + i, y + 1, '#23252B'); }));
+      x += gl[0].length + gap;
+    }
+    x += 2;
+    const bx = x - 1, bw = w2 + 2;
+    g.fillStyle = '#A3195B'; g.fillRect(bx * s, 0, bw * s, 9 * s);
+    for (const ch of word2) {
+      const gl = GLYPHS[ch];
+      gl.forEach((row, y) => [...row].forEach((b, i) => { if (b === '1') put(x + i, y + 1, '#FBFBF8'); }));
+      x += gl[0].length + gap;
+    }
+    c.style.width = Math.min(420, cols * 4.2) + 'px';
+  }
+  drawTitle();
+
+  // ---------------------------------------------------------------- palettes
+  const PALETTES = [
+    { id: 'gray', name: 'Grises', c: [[255, 255, 255], [170, 170, 170], [85, 85, 85], [0, 0, 0]] },
+    { id: 'dmg', name: 'DMG', c: [[155, 188, 15], [139, 172, 15], [48, 98, 48], [15, 56, 15]] },
+    { id: 'pocket', name: 'Pocket', c: [[197, 202, 164], [140, 146, 107], [74, 81, 56], [24, 24, 24]] },
+    { id: 'orig', name: 'Como en la foto', c: null },
+  ];
+
+  // ---------------------------------------------------------------- state
+  const S = {
+    srcCanvas: null, w: 0, h: 0, scale: 1, // processing image
+    res: null, view: 'photo', pal: 'gray', doubt: false, invert: false, busy: false,
+    worker: null, workerOk: false, mainState: null,
+    quad: null, active: 0,
+  };
+
+  // ---------------------------------------------------------------- worker (falls back to main thread)
+  function makeWorker() {
+    try {
+      const core = $('gbx-core').textContent, handler = $('gbx-worker').textContent;
+      const url = URL.createObjectURL(new Blob([core, '\n', handler], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      w.onmessage = (e) => onWorker(e.data);
+      w.onerror = () => { S.workerOk = false; };
+      S.workerOk = true;
+      return w;
+    } catch (err) { S.workerOk = false; return null; }
+  }
+  S.worker = makeWorker();
+
+  // main-thread emulation of the worker protocol
+  const local = { st: null };
+  function runLocal(m) {
+    const post = (d) => setTimeout(() => onWorker(d), 0);
+    try {
+      if (m.cmd === 'process') {
+        local.st = { rgba: new Uint8ClampedArray(m.buf), w: m.w, h: m.h, state: null };
+        const r = window.GBX.process(local.st.rgba, m.w, m.h, {});
+        if (!r.ok) return post({ type: 'result', ok: false, reason: r.reason });
+        local.st.state = r.state;
+        post(Object.assign({ type: 'result', ok: true }, r, { state: undefined }));
+      } else if (m.cmd === 'nudge') {
+        const r = window.GBX.nudge(local.st.state, m.dx, m.dy);
+        post(Object.assign({ type: 'update', hasPhoto: local.st.state.hasPhoto, mode: local.st.state.hasPhoto ? 'photo' : 'screen' }, r));
+      } else if (m.cmd === 'rotate') {
+        const r = window.GBX.rotateScreen(local.st.state);
+        post(Object.assign({ type: 'update', hasPhoto: local.st.state.hasPhoto, mode: local.st.state.hasPhoto ? 'photo' : 'screen' }, r));
+      } else if (m.cmd === 'corners') {
+        const r = window.GBX.processWithCorners(local.st.rgba, local.st.w, local.st.h, m.quad, {}, local.st.state ? local.st.state.pyr : null);
+        local.st.state = r.state;
+        post(Object.assign({ type: 'result', ok: true, manual: true }, r, { state: undefined }));
+      }
+    } catch (err) { post({ type: 'error', message: String(err.message || err) }); }
+  }
+  function send(m, transfer) {
+    if (S.worker && S.workerOk) {
+      try { S.worker.postMessage(m, transfer || []); return; } catch (err) { S.workerOk = false; }
+    }
+    runLocal(m);
+  }
+
+  // ---------------------------------------------------------------- UI helpers
+  const STEPS = { pyramid: ['Preparando la imagen', 15], lattice: ['Buscando la rejilla de píxeles', 30], placement: ['Localizando la foto dentro del marco', 70], classify: ['Leyendo los 4 tonos', 85] };
+  function setBusy(on, text, pct) {
+    S.busy = on;
+    $('busy').hidden = !on;
+    if (text) $('busy-text').textContent = text;
+    if (pct != null) $('busy-bar').style.width = pct + '%';
+    for (const id of ['cam', 'gal']) $(id).disabled = on;
+    for (const b of document.querySelectorAll('.dpad button, #rotate, #share, #download, #open-editor, #ed-apply')) b.disabled = on;
+  }
+  function message(text, warn) {
+    const m = $('msg');
+    m.hidden = !text; m.textContent = text || ''; m.classList.toggle('warn', !!warn);
+  }
+
+  // ---------------------------------------------------------------- loading
+  async function loadFile(file) {
+    if (!file) return;
+    message('');
+    $('out').hidden = true; $('editor').hidden = true;
+    setBusy(true, 'Abriendo la foto', 5);
+    let bmp = null;
+    try {
+      if (window.createImageBitmap) bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch (err) { bmp = null; }
+    if (!bmp) {
+      bmp = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('img'));
+        img.src = URL.createObjectURL(file);
+      }).catch(() => null);
+    }
+    if (!bmp) { setBusy(false); message('No he podido abrir ese archivo. Prueba con una foto JPG, PNG o HEIC de la galería.', true); return; }
+    const W0 = bmp.width || bmp.naturalWidth, H0 = bmp.height || bmp.naturalHeight;
+    const maxPx = 12.6e6, sc = Math.min(1, Math.sqrt(maxPx / (W0 * H0)));
+    const w = Math.max(1, Math.round(W0 * sc)), h = Math.max(1, Math.round(H0 * sc));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    S.srcCanvas = c; S.w = w; S.h = h; S.res = null; S.quad = null;
+    $('src-info').textContent = `${W0} × ${H0} px`;
+    $('det-info').textContent = '';
+    $('empty').hidden = true;
+    $('preview').hidden = false;
+    drawPreview();
+    const data = g.getImageData(0, 0, w, h);
+    setBusy(true, STEPS.pyramid[0], STEPS.pyramid[1]);
+    send({ cmd: 'process', buf: data.data.buffer, w, h }, [data.data.buffer]);
+  }
+  $('cam').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
+  $('gal').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
+
+  // ---------------------------------------------------------------- worker replies
+  function onWorker(d) {
+    if (d.type === 'progress') { const s = STEPS[d.step]; if (s) setBusy(true, s[0], s[1]); return; }
+    if (d.type === 'error') { setBusy(false); message('Algo ha fallado al procesar la foto (' + d.message + '). Prueba con otra foto o ajusta las esquinas a mano.', true); $('out').hidden = !S.res; return; }
+    if (d.type === 'result' && !d.ok) {
+      setBusy(false);
+      S.res = null;
+      $('det-info').textContent = 'Sin rejilla';
+      message('No encuentro la rejilla de píxeles. Acércate más, haz la foto de frente y sin reflejos, o marca las esquinas a mano.', true);
+      openEditor();
+      return;
+    }
+    setBusy(true, 'Imprimiendo', 100);
+    const first = d.type === 'result';
+    S.res = Object.assign(S.res || {}, d);
+    if (first) S.view = d.hasPhoto ? 'photo' : 'full';
+    setBusy(false);
+    $('out').hidden = false;
+    renderAll(first);
+    if (first) {
+      const q = d.quality || {};
+      if (!d.hasPhoto) message('No veo una foto del álbum, así que te doy la pantalla completa (160 × 144). Si es una foto con marco, revisa que se vea entera.', false);
+      else if (q.lowConfidence > 0.08) message('Hay zonas con lectura dudosa (reflejos o poca nitidez). Actívalo en "Marcar píxeles dudosos" para verlas.', true);
+      else message('');
+    }
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function drawPreview() {
+    const cv = $('preview');
+    if (!S.srcCanvas) return;
+    const box = $('screen').clientWidth || 360;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(box * dpr), H = Math.round(W * S.h / S.w);
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(S.srcCanvas, 0, 0, W, H);
+    const r = S.res;
+    if (!r || !r.corners) return;
+    const k = W / S.w;
+    const poly = (pts, color, width) => {
+      g.beginPath();
+      pts.forEach((p, i) => (i ? g.lineTo(p[0] * k, p[1] * k) : g.moveTo(p[0] * k, p[1] * k)));
+      g.closePath(); g.lineWidth = width; g.strokeStyle = color; g.stroke();
+    };
+    poly(r.corners.screen, 'rgba(255,255,255,.9)', 3 * dpr);
+    poly(r.corners.screen, '#A3195B', 1.5 * dpr);
+    if (r.hasPhoto) { poly(r.corners.photo, 'rgba(255,255,255,.9)', 3 * dpr); poly(r.corners.photo, '#2F5DC8', 1.5 * dpr); }
+  }
+
+  function paletteColors() {
+    const p = PALETTES.find((x) => x.id === S.pal);
+    if (p.c) return p.c;
+    const m = (S.res && S.res.palette) || PALETTES[0].c;
+    return m.map((c) => c.map((v) => Math.max(0, Math.min(255, Math.round(v)))));
+  }
+  function currentImage() {
+    const r = S.res;
+    const photo = S.view === 'photo' && r.hasPhoto;
+    const w = photo ? 128 : 160, h = photo ? 112 : 144;
+    const lab = photo ? r.photoLabels : r.labels;
+    const conf = r.conf;
+    const pal = paletteColors();
+    const img = new ImageData(w, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const k = j * w + i, c = pal[S.invert ? 3 - lab[k] : lab[k]];
+      const o = k * 4;
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+      if (S.doubt) {
+        const ci = photo ? (j + 16) * 160 + i + 16 : k;
+        if (conf[ci] < 0.5) { img.data[o] = 255; img.data[o + 1] = 0; img.data[o + 2] = 128; }
+      }
+    }
+    return img;
+  }
+  function renderResult(animate) {
+    const img = currentImage();
+    const cv = $('result');
+    cv.width = img.width; cv.height = img.height;
+    cv.getContext('2d').putImageData(img, 0, 0);
+    $('cap-size').textContent = `${img.width} × ${img.height} píxeles`;
+    const q = S.res.quality;
+    if (q) {
+      const lc = q.lowConfidence || 0;
+      $('cap-quality').textContent = lc < 0.03 ? 'Lectura limpia' : lc < 0.08 ? 'Lectura buena' : 'Lectura con dudas';
+    }
+    if (animate) {
+      const p = $('paper');
+      p.classList.remove('printing'); void p.offsetWidth; p.classList.add('printing');
+    }
+  }
+  function renderControls() {
+    const r = S.res;
+    $('view-row').hidden = !r.hasPhoto;
+    $('v-photo').setAttribute('aria-pressed', String(S.view === 'photo'));
+    $('v-full').setAttribute('aria-pressed', String(S.view !== 'photo'));
+    const box = $('swatches');
+    box.innerHTML = '';
+    for (const p of PALETTES) {
+      const cols = p.c || ((r.palette) || PALETTES[0].c).map((c) => c.map((v) => Math.round(v)));
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw'; b.setAttribute('aria-pressed', String(S.pal === p.id));
+      b.innerHTML = '<span class="chips">' + cols.map((c) => `<i style="background:rgb(${c.join(',')})"></i>`).join('') + '</span>' + p.name;
+      b.addEventListener('click', () => { S.pal = p.id; renderControls(); renderResult(false); });
+      box.appendChild(b);
+    }
+    $('det-info').textContent = r.hasPhoto ? 'Foto del álbum encontrada' : 'Pantalla completa';
+  }
+  function renderAll(animate) { renderControls(); renderResult(animate); drawPreview(); }
+
+  $('v-photo').addEventListener('click', () => { S.view = 'photo'; renderControls(); renderResult(false); });
+  $('v-full').addEventListener('click', () => { S.view = 'full'; renderControls(); renderResult(false); });
+  $('doubt').addEventListener('change', (e) => { S.doubt = e.target.checked; renderResult(false); });
+  $('invert').addEventListener('change', (e) => { S.invert = e.target.checked; renderResult(false); });
+  for (const b of document.querySelectorAll('.dpad button[data-d]')) {
+    b.addEventListener('click', () => {
+      if (!S.res || S.busy) return;
+      const [dx, dy] = b.dataset.d.split(',').map(Number);
+      setBusy(true, 'Moviendo el encuadre', 60);
+      send({ cmd: 'nudge', dx, dy });
+    });
+  }
+  $('rotate').addEventListener('click', () => { if (!S.res || S.busy) return; setBusy(true, 'Girando', 60); send({ cmd: 'rotate' }); });
+  window.addEventListener('resize', () => { drawPreview(); if (!$('editor').hidden) drawEditor(); });
+
+  // ---------------------------------------------------------------- export
+  function fileName() {
+    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    return `gbcamera-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
+  }
+  function exportBlob() {
+    const keep = S.doubt; S.doubt = false;
+    const img = currentImage(); S.doubt = keep;
+    const k = Number($('scale').value) || 1;
+    const c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k;
+    const g = c.getContext('2d');
+    if (k === 1) g.putImageData(img, 0, 0);
+    else {
+      const t = document.createElement('canvas'); t.width = img.width; t.height = img.height;
+      t.getContext('2d').putImageData(img, 0, 0);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(t, 0, 0, c.width, c.height);
+    }
+    return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+  }
+  function download(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  // Inside Claude's artifact viewer the page runs sandboxed: <a download> and Web Share are
+  // refused there, so the file goes through the viewer's `downloads` capability instead
+  // (a confirmation, then the browser download or the phone's share sheet).
+  // Opened as a plain HTML file there is no window.claude and nothing changes.
+  const NOTE_DEFAULT = $('share-note').textContent;
+  let saverP = null, saver = null;
+  function exportNote(text, warn) {
+    const n = $('share-note');
+    n.textContent = text; n.classList.toggle('warn', !!warn);
+  }
+  function saveUnavailable() {
+    saver = null;
+    $('export').hidden = true;
+    exportNote('Aquí no se pueden guardar archivos. Abre esta página en el navegador o en un ordenador para guardar la foto.', true);
+  }
+  function applySaveMode() {
+    if (saver) {
+      $('share').hidden = true;
+      const b = $('download');
+      b.textContent = 'Guardar PNG'; b.classList.add('primary');
+      $('export').classList.add('solo');
+    } else if (window.self !== window.top) {
+      saveUnavailable(); // inside Claude's viewer without the capability: a plain download would do nothing
+    }
+  }
+  function getSaver() {
+    if (!saverP && window.claude && typeof window.claude.use === 'function') {
+      saverP = Promise.resolve()
+        .then(() => window.claude.use('downloads'))
+        .then((ns) => { saver = ns || null; }, () => { saver = null; })
+        .then(applySaveMode);
+    }
+    return saverP || Promise.resolve();
+  }
+  async function saveInClaude(blob, name) {
+    try {
+      await saver.save({ filename: name, data: blob });
+      if ($('share-note').classList.contains('warn')) exportNote(NOTE_DEFAULT, false);
+    } catch (err) {
+      const code = err && err.code;
+      if (code === 'declined') return;
+      if (code === 'rate_limited') { exportNote('Ya hay una confirmación abierta: respóndela y vuelve a intentarlo.', true); return; }
+      if (code === 'too_large') { exportNote('La imagen es demasiado grande para guardarla aquí: elige un tamaño menor.', true); return; }
+      if (code === 'bad_request' || code === 'transform_error') { exportNote('No se ha podido guardar la foto.', true); return; }
+      saveUnavailable(); // host_unavailable, unavailable and any other code
+    }
+  }
+  getSaver();
+  window.addEventListener('load', () => { getSaver(); });
+
+  $('download').addEventListener('click', async () => {
+    if (!S.res) return;
+    const blob = await exportBlob(), name = fileName();
+    await getSaver();
+    if (saver) { saveInClaude(blob, name); return; }
+    download(blob, name);
+  });
+  $('share').addEventListener('click', async () => {
+    if (!S.res) return;
+    const blob = await exportBlob(), name = fileName();
+    await getSaver();
+    if (saver) { saveInClaude(blob, name); return; }
+    const file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Foto de Game Boy Camera' }); }
+      catch (err) { if (err && err.name !== 'AbortError') download(blob, name); }
+    } else {
+      download(blob, name);
+      $('share-note').textContent = 'Este navegador no deja compartir archivos directamente, así que lo he descargado. Compártelo desde tu galería o tus archivos.';
+    }
+  });
+
+  // ---------------------------------------------------------------- manual corners editor
+  const CORNER_NAMES = ['superior izquierda', 'superior derecha', 'inferior derecha', 'inferior izquierda'];
+  const ed = { k: 1, drag: null };
+  function defaultQuad() {
+    if (S.res && S.res.corners) return S.res.corners.screen.map((p) => p.slice());
+    const w = S.w, h = S.h, s = Math.min(w, h) * 0.6, cx = w / 2, cy = h / 2, hw = s / 2, hh = s * 144 / 320;
+    return [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx + hw, cy + hh], [cx - hw, cy + hh]];
+  }
+  function openEditor() {
+    if (!S.srcCanvas) return;
+    S.quad = defaultQuad(); S.active = 0;
+    $('editor').hidden = false;
+    drawEditor();
+    $('ed-active').textContent = 'Esquina activa: ' + CORNER_NAMES[S.active];
+    $('editor').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  $('open-editor').addEventListener('click', openEditor);
+  $('ed-cancel').addEventListener('click', () => { $('editor').hidden = true; $('loupe').hidden = true; });
+  $('ed-apply').addEventListener('click', () => {
+    if (!S.quad || S.busy) return;
+    $('editor').hidden = true; $('loupe').hidden = true;
+    setBusy(true, 'Leyendo con tus esquinas', 50);
+    send({ cmd: 'corners', quad: S.quad });
+  });
+  function drawEditor() {
+    const cv = $('edit');
+    const box = $('stage').clientWidth || 360;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(box * dpr), H = Math.round(W * S.h / S.w);
+    cv.width = W; cv.height = H;
+    ed.k = W / S.w;
+    const g = cv.getContext('2d');
+    g.drawImage(S.srcCanvas, 0, 0, W, H);
+    const q = S.quad.map((p) => [p[0] * ed.k, p[1] * ed.k]);
+    g.beginPath(); q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
+    g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+    g.lineWidth = 1.5 * dpr; g.strokeStyle = '#A3195B'; g.stroke();
+    q.forEach((p, i) => {
+      const r = (i === S.active ? 13 : 9) * dpr;
+      g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2);
+      g.fillStyle = i === S.active ? 'rgba(163,25,91,.35)' : 'rgba(255,255,255,.25)'; g.fill();
+      g.lineWidth = 2 * dpr; g.strokeStyle = i === S.active ? '#A3195B' : '#fff'; g.stroke();
+      g.beginPath(); g.moveTo(p[0] - r * 0.6, p[1]); g.lineTo(p[0] + r * 0.6, p[1]); g.moveTo(p[0], p[1] - r * 0.6); g.lineTo(p[0], p[1] + r * 0.6);
+      g.lineWidth = 1 * dpr; g.strokeStyle = '#fff'; g.stroke();
+    });
+  }
+  function drawLoupe() {
+    const L = $('loupe'), g = L.getContext('2d');
+    const p = S.quad[S.active];
+    // show about 10 Game Boy pixels around the corner, whatever the photo resolution
+    const q = S.quad, cell = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / 160;
+    const size = Math.max(16, 10 * cell);
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = '#000'; g.fillRect(0, 0, L.width, L.height);
+    g.drawImage(S.srcCanvas, p[0] - size / 2, p[1] - size / 2, size, size, 0, 0, L.width, L.height);
+    g.strokeStyle = '#A3195B'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(L.width / 2, 0); g.lineTo(L.width / 2, L.height); g.moveTo(0, L.height / 2); g.lineTo(L.width, L.height / 2); g.stroke();
+    // keep the loupe on the side away from the active corner
+    const left = p[0] * ed.k / ($('edit').width) > 0.5;
+    L.style.left = left ? '8px' : 'auto'; L.style.right = left ? 'auto' : '8px';
+    L.hidden = false;
+  }
+  function stagePoint(e) {
+    const cv = $('edit'), rc = cv.getBoundingClientRect();
+    return [(e.clientX - rc.left) * (cv.width / rc.width) / ed.k, (e.clientY - rc.top) * (cv.height / rc.height) / ed.k];
+  }
+  const edit = $('edit');
+  edit.addEventListener('pointerdown', (e) => {
+    const p = stagePoint(e);
+    let best = 0, bd = 1e18;
+    S.quad.forEach((q, i) => { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d < bd) { bd = d; best = i; } });
+    S.active = best;
+    $('ed-active').textContent = 'Esquina activa: ' + CORNER_NAMES[S.active];
+    ed.drag = { id: e.pointerId, start: p, orig: S.quad[best].slice() };
+    edit.setPointerCapture(e.pointerId);
+    drawEditor(); drawLoupe();
+    e.preventDefault();
+  });
+  edit.addEventListener('pointermove', (e) => {
+    if (!ed.drag || e.pointerId !== ed.drag.id) return;
+    const p = stagePoint(e);
+    // relative drag: the corner follows the finger's movement without jumping under it
+    S.quad[S.active] = [
+      Math.max(0, Math.min(S.w - 1, ed.drag.orig[0] + (p[0] - ed.drag.start[0]))),
+      Math.max(0, Math.min(S.h - 1, ed.drag.orig[1] + (p[1] - ed.drag.start[1]))),
+    ];
+    drawEditor(); drawLoupe();
+    e.preventDefault();
+  });
+  const endDrag = (e) => { if (ed.drag && e.pointerId === ed.drag.id) { ed.drag = null; setTimeout(() => { if (!ed.drag) $('loupe').hidden = true; }, 900); } };
+  edit.addEventListener('pointerup', endDrag);
+  edit.addEventListener('pointercancel', endDrag);
+  for (const b of document.querySelectorAll('.dpad button[data-e]')) {
+    b.addEventListener('click', () => {
+      if (!S.quad) return;
+      const [dx, dy] = b.dataset.e.split(',').map(Number);
+      const step = Math.max(1, (S.res && S.res.pitch ? S.res.pitch : 8) / 4);
+      const q = S.quad[S.active];
+      S.quad[S.active] = [q[0] + dx * step, q[1] + dy * step];
+      drawEditor(); drawLoupe();
+    });
+  }
+})();
+</script>
+</body>
+</html>
