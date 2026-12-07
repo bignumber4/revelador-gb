@@ -28,7 +28,7 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 
 - Finds the screen's pixel grid on its own, with no corners to mark, and corrects perspective and lens curvature.
 - Sorts each pixel into one of the 4 tones and gives you the 128 × 112 picture or the full 160 × 144 screen, in the palette you choose.
-- Also takes a full 160 × 144 screenshot of any screen (games, menus, title screens): it finds the four edges of the screen against the plain border around it (the black margin of a GBA, the lens of a Game Boy), dark edges included.
+- Also takes a full 160 × 144 screenshot of any screen (games, menus, title screens): it finds the four edges of the screen against the plain border around it (the black margin of a GBA, the lens of a Game Boy), dark edges included. On repeating backgrounds (bricks, tiles), pixels lightened by a reflection are fixed from the other copies of the same 8 × 8 tile.
 - Everything runs in the browser: the photo never leaves your phone.
 - A single file, `index.html`, with no dependencies. The interface is in English and Spanish: it follows your phone's language and has an ES/EN switch.
 
@@ -60,7 +60,7 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 
 - Encuentra sola la rejilla de píxeles de la pantalla, sin marcar esquinas, y corrige la perspectiva y la curvatura de la lente.
 - Clasifica cada píxel en uno de los 4 tonos y devuelve la foto de 128 × 112 o la pantalla completa de 160 × 144, con la paleta que elijas.
-- También hace un pantallazo completo de 160 × 144 de cualquier pantalla (juegos, menús, pantallas de título): encuentra los cuatro bordes de la pantalla contra el fondo liso que la rodea (el margen negro de una GBA, el cristal de una Game Boy), también cuando los bordes son oscuros.
+- También hace un pantallazo completo de 160 × 144 de cualquier pantalla (juegos, menús, pantallas de título): encuentra los cuatro bordes de la pantalla contra el fondo liso que la rodea (el margen negro de una GBA, el cristal de una Game Boy), también cuando los bordes son oscuros. En fondos que se repiten (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.
 - Todo se procesa en el navegador: la foto no sale del teléfono.
 - Es un único archivo, `index.html`, sin dependencias. La interfaz está en español e inglés: sigue el idioma del teléfono y tiene un selector ES/EN.
 

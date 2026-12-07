@@ -336,6 +336,7 @@
       <li data-i18n="how1">Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
       <li data-i18n="how2">Reconoce el marco del álbum: con él coloca la foto, sabe hacia dónde está girada y dibuja el marco limpio (el número y la marca de posición se leen de la foto). Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.</li>
       <li data-i18n="how2b">Con juegos y menús busca los cuatro bordes de la pantalla contra el fondo liso que la rodea (el negro de una GBA, el cristal de una Game Boy), así que captura la pantalla entera, también sus bordes oscuros. Si el juego tiene fondo negro y se confunde con ese borde, centra lo que se ve.</li>
+      <li data-i18n="how2c">Si el fondo de un juego es un dibujo que se repite (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.</li>
       <li data-i18n="how3">Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
       <li data-i18n="how4">Todo se procesa en tu móvil: la foto no sale del dispositivo.</li>
       <li data-i18n="how5">Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.</li>
@@ -418,6 +419,7 @@
       how1: "Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.",
       how2: "Reconoce el marco del álbum: con él coloca la foto, sabe hacia dónde está girada y dibuja el marco limpio (el número y la marca de posición se leen de la foto). Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.",
       how2b: "Con juegos y menús busca los cuatro bordes de la pantalla contra el fondo liso que la rodea (el negro de una GBA, el cristal de una Game Boy), así que captura la pantalla entera, también sus bordes oscuros. Si el juego tiene fondo negro y se confunde con ese borde, centra lo que se ve.",
+      how2c: "Si el fondo de un juego es un dibujo que se repite (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.",
       how3: "Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.",
       how4: "Todo se procesa en tu móvil: la foto no sale del dispositivo.",
       how5: "Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.",
@@ -507,6 +509,7 @@
       how1: "It finds the screen's pixel grid from its repeating pattern, so there are no corners to mark. It corrects perspective and lens curvature.",
       how2: "It recognizes the album frame: it uses it to place the picture, tell which way up it is and draw the frame cleanly (the picture number and the position marker are read from the photo). Without a frame, it uses the 4 × 4 dither pattern of the Game Boy Camera.",
       how2b: "With games and menus it looks for the four edges of the screen against the plain surround (the black border of a GBA, the lens of a Game Boy), so it captures the whole screen, dark edges included. If the game has a black background that blends into that border, it centres what it can see.",
+      how2c: "If a game's background is a repeating pattern (bricks, tiles), pixels lightened by a reflection are fixed from the other copies of the same 8 × 8 block.",
       how3: "It reads each pixel at its center and sorts it into one of the 4 tones, compensating for uneven lighting. It works with any palette.",
       how4: "Everything runs on your phone: the photo never leaves the device.",
       how5: "If the screen shows strong color subpixels (unmodded GBC, some IPS screens), move closer or defocus slightly: the result improves.",
@@ -1748,7 +1751,7 @@
     return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
   }
 
-  const TUNE = { pool: 0.5, turnMargin: 0.1, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
+  const TUNE = { pool: 0.5, turnMargin: 0.1, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -2678,6 +2681,8 @@
     if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
     // album frame recognised at this exact placement: write the frame from its drawing
     state.frameSnap = state.album ? snapAlbumFrame(labels, conf) : null;
+    // games and menus: spoilt copies of a repeated background tile
+    state.tiles = !hasPhoto && TUNE.tiles ? tileConsensus(labels) : null;
     const photoLabels = new Uint8Array(128 * 112);
     for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) photoLabels[j * 128 + i] = labels[(j + 16) * 160 + i + 16];
     let low = 0, tot = 0;
@@ -2686,6 +2691,79 @@
       tot++; if (conf[j * 160 + i] < 0.5) low++;
     }
     return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot) };
+  }
+
+  // Games draw the screen with 8x8 tiles, and a repeated background (bricks, a pattern) is one tile used many times: every
+  // copy must be identical. A tile that appears only once, in the middle of such a patterned area, and is within a few
+  // pixels of a repeated patterned tile, each of them one tone lighter (what a reflection does), is taken to be a spoilt
+  // copy of it. Left alone: tiles that repeat, tiles next to a plain area or a tile that is just partly off the screen
+  // grid (the ends of frames and lines are unique tiles that look like their neighbours), any difference of two tones
+  // or of a darker tone, and plain tiles (a lone mark on a plain background may be real). The tile grid can be shifted
+  // by the scroll.
+  function tileConsensus(labels) {
+    // (a reflection often spoils a few neighbouring tiles: once some are fixed, they vouch for the others)
+    const total = { phase: null, fixedTiles: 0, fixedPixels: 0 };
+    for (let pass = 0; pass < TUNE.tilePasses; pass++) {
+      const r = tilePass(labels);
+      total.phase = r.phase; total.fixedTiles += r.fixedTiles; total.fixedPixels += r.fixedPixels;
+      if (!r.fixedTiles) break;
+    }
+    return total;
+  }
+  function tilePass(labels) {
+    const key = (tx, ty) => { let k = ''; for (let y = ty; y < ty + 8; y++) for (let x = tx; x < tx + 8; x++) k += labels[y * 160 + x]; return k; };
+    let best = null;
+    for (let oy = 0; oy < 8; oy++) for (let ox = 0; ox < 8; ox++) {
+      const counts = new Map(), tiles = [];
+      for (let ty = oy; ty + 8 <= 144; ty += 8) for (let tx = ox; tx + 8 <= 160; tx += 8) { const k = key(tx, ty); tiles.push({ tx, ty, k }); counts.set(k, (counts.get(k) || 0) + 1); }
+      let rep = 0;
+      for (const c of counts.values()) if (c > 1) rep += c;
+      if (!best || rep > best.rep) best = { rep, ox, oy, counts, tiles };
+    }
+    const bases = [];
+    for (const [k, c] of best.counts) {
+      if (c < TUNE.tileRep) continue;
+      let plain = true;
+      for (let i = 1; i < 64; i++) if (k.charCodeAt(i) !== k.charCodeAt(0)) { plain = false; break; }
+      if (!plain) bases.push(k);
+    }
+    let fixedTiles = 0, fixedPixels = 0;
+    if (!bases.length) return { phase: [best.ox, best.oy], fixedTiles, fixedPixels };
+    const isPlain = (k) => { for (let i = 1; i < 64; i++) if (k.charCodeAt(i) !== k.charCodeAt(0)) return false; return true; };
+    const at = new Map();
+    for (const t of best.tiles) at.set(t.tx + ',' + t.ty, t);
+    for (const t of best.tiles) {
+      if (best.counts.get(t.k) > 1) continue;
+      // in the middle of a patterned area: every neighbour on the screen patterned, most of them repeated tiles
+      let ok = true, rep = 0, nb = 0;
+      for (let dy = -8; dy <= 8 && ok; dy += 8) for (let dx = -8; dx <= 8; dx += 8) {
+        if (!dx && !dy) continue;
+        const x = t.tx + dx, y = t.ty + dy;
+        if (x < 0 || y < 0 || x + 8 > 160 || y + 8 > 144) continue; // beyond the screen
+        const q = at.get(x + ',' + y);
+        if (!q || isPlain(q.k)) { ok = false; break; }
+        nb++;
+        if (best.counts.get(q.k) > 1) rep++;
+      }
+      if (!ok || nb < 3 || rep < 0.6 * nb) continue;
+      let bestD = 99, tie = false, pick = null;
+      for (const b of bases) {
+        let d = 0, oneStep = true;
+        for (let i = 0; i < 64 && d <= TUNE.tileMaxDiff; i++) {
+          const a = t.k.charCodeAt(i), c = b.charCodeAt(i);
+          if (a !== c) { d++; if (c - a !== 1) { oneStep = false; break; } }
+        }
+        if (!oneStep || d > TUNE.tileMaxDiff) continue;
+        if (d < bestD) { bestD = d; pick = b; tie = false; } else if (d === bestD) tie = true;
+      }
+      if (!pick || tie) continue;
+      for (let i = 0; i < 64; i++) {
+        const v = pick.charCodeAt(i) - 48, k = (t.ty + (i >> 3)) * 160 + t.tx + (i & 7);
+        if (labels[k] !== v) { labels[k] = v; fixedPixels++; }
+      }
+      fixedTiles++;
+    }
+    return { phase: [best.ox, best.oy], fixedTiles, fixedPixels };
   }
 
   function screenCorners(state) {
@@ -2799,7 +2877,7 @@
   const api = {
     buildPyramid, sGray, sRGB, boxBlur, hApply, hInv, hMul, hFit, hFromQuad, fitAffine,
     findSeeds, spectralPeaks, latticeCandidates, hFromBasis, lockLattice, measureTile, sampleCells, fitFromConstraints, mapUV, warpUV, classify4, classifyGMM, detectLattice, cellUniformity, placeWindow, alignedEdges, sampleScreen, mapScreen, screenAffine, rotView, process, nudge, setOptions, rotateScreen, processWithCorners, classifyScreen, screenCorners,
-    grayLevelFor, rgbLevelFor, matchAlbumFrame, albumTemplate, gridLines, lightEnvelope,
+    grayLevelFor, rgbLevelFor, matchAlbumFrame, albumTemplate, gridLines, lightEnvelope, tileConsensus,
     tune: (o) => Object.assign(TUNE, o || {}),
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
