@@ -1,0 +1,30 @@
+# Revelador GB: cómo trabajar en este repositorio
+
+Web-app de un solo archivo que recupera las fotos de la Game Boy Camera a partir de una foto de la pantalla hecha con el móvil. El usuario habla español: explicaciones, commits y documentos en español; los comentarios del código, en inglés.
+
+## Las dos páginas
+
+- `index.html` → https://bignumber4.github.io/revelador-gb/ es la versión pública, la que usa la comunidad. Solo llega aquí lo que el usuario ha aprobado.
+- `beta/index.html` → https://bignumber4.github.io/revelador-gb/beta/ es la versión de pruebas, con una franja «BETA» arriba. GitHub Pages tarda unos minutos en publicar cada cambio.
+- Las dos se generan desde `src/` con `node build.js` (Node, sin dependencias). No las edites a mano: `build.js` lo detecta por la línea final con el sha256 y se niega a sobrescribirlas.
+
+## El código
+
+- `src/page.html`: el HTML, con las líneas `<!-- @include … -->` en el orden en que se juntan los archivos. Además: `src/styles.css`, `src/i18n.js` (textos en español e inglés), `src/ui.js` (interfaz) y `src/worker.js`.
+- `src/core/`: el núcleo, por etapas: imagen (01), geometría (02), FFT (03), candidatas de rejilla (04), ajuste de la rejilla (05), tonos con k-means (06), umbrales `TUNE` (07), tonos con GMM y luz desigual (08), pruebas de rejilla (09), detección de la rejilla (10), utilidades de pantalla (11), marco del álbum (12), colocación de la ventana (13), lectura y fondos repetidos (14) y API (15). Son trozos de un mismo script y comparten ámbito: están separados para leerlos, no son módulos independientes.
+- `node build.js --core gbx-core.js` escribe el núcleo solo. En Node, `require('./gbx-core.js')` da la API (`process`, `nudge`, `processWithCorners`…).
+
+## Cómo se hace un cambio
+
+1. Una sola conversación toca el código a la vez. Si el usuario tiene otra trabajando en el repositorio, espera a que acabe.
+2. Cambia `src/` y ejecuta `node build.js`: se regenera la beta.
+3. Pasa el banco de pruebas sobre `beta/index.html`. Está en el repositorio privado `bignumber4/revelador-gb-banco`, y su README explica cómo usarlo; si todavía no existe, díselo al usuario. Enséñale qué casos cambian. Ninguno que estaba bien puede empeorar sin que él lo acepte.
+4. Sube el cambio. Como `index.html` no cambia, la web pública sigue igual y el usuario puede probar la beta en el móvil.
+5. Solo cuando el usuario lo apruebe: `node build.js --stable`, y commit «Publica: …».
+6. Antes de terminar: `node build.js --check`. Actualiza `claude/plan-v2-extractor.md` en el proyecto de claude.ai (cómo funciona, resultados, límites y siguientes pasos) y, si cambia lo que puede fallar, la sección de límites conocidos del README, en los dos idiomas.
+
+## Criterios para el núcleo
+
+- Un arreglo pensado para un tipo de pantalla debe activarse solo cuando se mide la causa que corrige, no con un umbral general que también afecte a las demás.
+- Los umbrales van en `TUNE` (07-tuning.js).
+- Cuando se ve el marco del álbum, su diseño es conocido: sirve como referencia objetiva para elegir entre alternativas.
