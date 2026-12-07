@@ -1,0 +1,60 @@
+name: "Photo that doesn't come out right / Foto que no sale bien"
+description: "The picture comes out misplaced, with wrong tones, or no grid is found. / La imagen sale desplazada, con tonos mal o no encuentra la rejilla."
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Real photos are what helps most to improve Revelador GB.
+        ¡Gracias! Las fotos reales son lo que más ayuda a mejorar Revelador GB.
+
+        Please check the [known limits](https://github.com/bignumber4/revelador-gb#known-limits) first. / Mira antes los [límites conocidos](https://github.com/bignumber4/revelador-gb#límites-conocidos).
+  - type: textarea
+    id: photo
+    attributes:
+      label: "Original phone photo / Foto original del móvil"
+      description: |
+        Drag the photo here. Please use the original file, not a screenshot or a copy sent through a chat app (they lose detail).
+        Arrastra aquí la foto. Usa el archivo original, no una captura ni una copia enviada por mensajería (pierden detalle).
+    validations:
+      required: true
+  - type: input
+    id: console
+    attributes:
+      label: "Console and screen / Consola y pantalla"
+      placeholder: "e.g. GBA SP AGS-101, Game Boy Color original, GBC with IPS mod (pixel grid on/off)…"
+    validations:
+      required: true
+  - type: dropdown
+    id: content
+    attributes:
+      label: "What was on the screen? / ¿Qué había en la pantalla?"
+      options:
+        - "Camera album picture, with frame / Foto del álbum de la cámara, con marco"
+        - "Camera picture without frame / Foto de la cámara sin marco"
+        - "Game, menu or title screen / Juego, menú o pantalla de título"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What went wrong? / ¿Qué ha fallado?"
+      description: "Misplaced by some pixels, wrong tones in an area, rotated, no grid found, a warning… / Desplazada unos píxeles, tonos mal en una zona, girada, no encuentra la rejilla, un aviso…"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "Result from the app (optional) / Resultado de la app (opcional)"
+      description: "The PNG the app gave you. / El PNG que te ha dado la app."
+  - type: textarea
+    id: truth
+    attributes:
+      label: "Exact picture, if you have it (optional) / Imagen exacta, si la tienes (opcional)"
+      description: |
+        A 160 × 144 (or 128 × 112) PNG of the same screen, e.g. from a cartridge dump, a Game Boy Printer emulator or an emulator screenshot. It lets us measure the accuracy pixel by pixel.
+        Un PNG de 160 × 144 (o 128 × 112) de la misma pantalla, por ejemplo de un volcado del cartucho, un emulador de Game Boy Printer o una captura de emulador. Permite medir el acierto píxel a píxel.
+  - type: input
+    id: phone
+    attributes:
+      label: "Phone and browser (optional) / Móvil y navegador (opcional)"
+      placeholder: "e.g. iPhone 13 / Safari, Pixel 7 / Chrome"
