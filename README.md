@@ -35,7 +35,7 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 ### How to use it
 
 1. Open the picture in the camera's album, with its frame showing. For a screenshot of a game or a menu, just leave it on the screen.
-2. Photograph the screen head-on, filling the frame, and avoid reflections. Backlit screens (GBA SP AGS-101, Game Boy Color/Pocket with an IPS mod, etc.) work best.
+2. Photograph the screen head-on, filling the frame, and avoid reflections. Backlit screens (GBA SP AGS-101, Game Boy Color/Pocket with an IPS mod, etc.) work best. An original Game Boy Color without backlight works too, even with uneven light, but give it plenty of light.
 3. Open https://bignumber4.github.io/revelador-gb/ and load the photo. Use the original photo, not a screenshot or a copy forwarded through a chat app.
 
 **On iPhone,** open it from the link: iOS doesn't run the JavaScript of HTML files saved on the phone. On Android, opening the file in Chrome also works.
@@ -67,7 +67,7 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 ### Cómo se usa
 
 1. Abre la foto en el álbum de la cámara, con su marco. Para un pantallazo de un juego o un menú, basta con tenerlo en pantalla.
-2. Fotografía la pantalla de frente, que ocupe el encuadre, y sin reflejos. Con pantalla retroiluminada (GBA SP AGS-101, Game Boy Color/Pocket con mod IPS, etc.) sale mejor.
+2. Fotografía la pantalla de frente, que ocupe el encuadre, y sin reflejos. Con pantalla retroiluminada (GBA SP AGS-101, Game Boy Color/Pocket con mod IPS, etc.) sale mejor. Una Game Boy Color original, sin luz propia, también funciona aunque la luz no sea uniforme, pero dale bastante luz.
 3. Abre https://bignumber4.github.io/revelador-gb/ y carga la foto. Usa la foto original, no una captura ni una reenviada por una app de mensajería.
 
 **En el iPhone** hay que abrirla desde el enlace: iOS no ejecuta el JavaScript de los archivos HTML guardados en el teléfono. En Android también funciona abriendo el archivo con Chrome.
