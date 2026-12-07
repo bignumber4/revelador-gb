@@ -108,6 +108,12 @@ Si una foto no sale bien, [abre una issue con la plantilla de fotos](https://git
 - [Game Boy Camera Gallery](https://github.com/HerrZatacke/gb-printer-web), to organise and edit your pictures once they're out / para organizar y editar tus fotos una vez extraídas.
 - [Awesome Game Boy Camera and Game Boy Printer projects](https://github.com/Raphael-Boichot/Awesome-Game-Boy-Camera-and-Game-Boy-Printer-projects)
 
+## Development / Desarrollo
+
+`index.html` is generated: edit the files in `src/` and run `node build.js` (Node, no dependencies). That writes the test version, `beta/index.html`, served at https://bignumber4.github.io/revelador-gb/beta/. `node build.js --stable` publishes it as `index.html`, and `node build.js --check` tells whether both pages are up to date. The files in `src/core/` are pieces of one script, joined in the order listed in `src/page.html`.
+
+`index.html` se genera: edita los archivos de `src/` y ejecuta `node build.js` (Node, sin dependencias). Así se escribe la versión de pruebas, `beta/index.html`, que se sirve en https://bignumber4.github.io/revelador-gb/beta/. `node build.js --stable` la publica como `index.html`, y `node build.js --check` dice si las dos páginas están al día. Los archivos de `src/core/` son trozos de un mismo script, que se juntan en el orden de `src/page.html`.
+
 ## License / Licencia
 
 Copyright (C) 2026 bignumber4

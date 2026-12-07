@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<!--
+  Revelador GB: recupera las fotos de la Game Boy Camera a partir de una foto de su pantalla.
+  Revelador GB: recovers Game Boy Camera pictures from a photo of the screen.
+  Copyright (C) 2026  bignumber4
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+  Source code: https://github.com/bignumber4/revelador-gb
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D6D5CF">
+<meta name="description" content="Get your Game Boy Camera pictures out with only the Game Boy and your phone: photograph the screen and recover the original 4-tone pixels. No extra hardware.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Revelador GB: Game Boy Camera photos with only your phone">
+<meta property="og:description" content="Photograph the Game Boy screen and get back the original 4-tone picture, pixel by pixel. No cables, no cartridge reader, no printer emulator.">
+<meta property="og:url" content="https://bignumber4.github.io/revelador-gb/">
+<meta property="og:image" content="https://bignumber4.github.io/revelador-gb/docs/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<title>Revelador de Game Boy Camera</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+<!-- @include styles.css -->
+</style>
+</head>
+<body>
+<main>
+  <section class="nojs" role="note" aria-labelledby="nojs-title">
+    <h1 id="nojs-title">Revelador GB</h1>
+    <p>Esta vista previa no ejecuta la aplicación. Ábrela desde su enlace:<br><span class="alt" lang="en">This preview can't run the app. Open it from its link:</span></p>
+    <p><a href="https://bignumber4.github.io/revelador-gb/">https://bignumber4.github.io/revelador-gb/</a></p>
+    <p class="note">En el iPhone, Safari no abre archivos HTML guardados en el teléfono, pero el enlace sí funciona. En Android también puedes abrir este archivo con Chrome.</p>
+    <p class="note" lang="en">On iPhone, Safari can't open HTML files saved on the phone, but the link works. On Android you can also open this file in Chrome.</p>
+  </section>
+
+  <header class="brand">
+    <div class="brand-top">
+      <canvas id="title" width="10" height="10" role="img" aria-label="Revelador GB"></canvas>
+      <div class="seg lang" id="lang" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="es" lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <p class="lede" data-i18n="lede">Haz una foto a la pantalla de tu Game Boy mientras muestra una imagen de la Game Boy Camera. Te devuelvo la imagen original, píxel a píxel, lista para compartir.</p>
+  </header>
+
+  <section class="bezel" aria-labelledby="in-title">
+    <h2 id="in-title" class="sr" data-i18n="inTitle">Foto de la pantalla</h2>
+    <div class="screen" id="screen">
+      <div class="empty" id="empty">
+        <strong data-i18n="tipsTitle">Para una buena lectura</strong>
+        <ul>
+          <li data-i18n="tip1">Abre la foto en el álbum de la cámara, con su marco.</li>
+          <li data-i18n="tip2">Fotografía la pantalla de frente y que ocupe buena parte del encuadre.</li>
+          <li data-i18n="tip3">Evita reflejos. Con pantalla retroiluminada sale mejor.</li>
+          <li data-i18n="tip4">Usa la foto original del móvil, no una captura ni una reenviada por mensajería.</li>
+        </ul>
+      </div>
+      <canvas id="preview" hidden></canvas>
+      <div class="busy" id="busy" hidden>
+        <span id="busy-text">Buscando la rejilla de píxeles</span>
+        <div class="bar"><i id="busy-bar"></i></div>
+      </div>
+    </div>
+    <div class="bezel-label"><span id="src-info" data-i18n="noPhoto">Sin foto</span><span id="det-info"></span></div>
+    <div class="actions">
+      <label class="btn primary" for="cam" id="cam-label" data-i18n="takePhoto">Hacer foto</label>
+      <label class="btn" for="gal" id="gal-label" data-i18n="openGallery">Abrir galería</label>
+      <input type="file" id="cam" accept="image/*" capture="environment">
+      <input type="file" id="gal" accept="image/*">
+    </div>
+    <p class="note" id="msg" role="status" aria-live="polite" hidden></p>
+  </section>
+
+  <section class="out" id="out" hidden aria-labelledby="out-title">
+    <h2 id="out-title" class="sr" data-i18n="outTitle">Imagen recuperada</h2>
+    <div class="printer" aria-hidden="true"></div>
+    <div class="paper-wrap">
+      <div class="paper" id="paper">
+        <canvas id="result" width="128" height="112" aria-label="Imagen recuperada" data-i18n-label="outTitle"></canvas>
+        <div class="caption"><span id="cap-size">128 × 112 píxeles</span><span id="cap-quality"></span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row" id="view-row">
+        <span class="field-label" id="view-label" data-i18n="whatToSave">Qué guardar</span>
+        <div class="seg" role="group" aria-labelledby="view-label">
+          <button type="button" id="v-photo" aria-pressed="true" data-i18n="viewPhoto">Foto</button>
+          <button type="button" id="v-full" aria-pressed="false" data-i18n="viewFull">Pantalla completa</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="field-label" id="pal-label" data-i18n="colors">Colores</span>
+        <div class="swatches" role="group" aria-labelledby="pal-label" id="swatches"></div>
+      </div>
+
+      <div class="adjust">
+        <div class="dpad" role="group" aria-label="Mover el encuadre un píxel" data-i18n-label="dpadFrame">
+          <button type="button" class="u" data-d="0,-1" aria-label="Mover arriba" data-i18n-label="moveUp">▲</button>
+          <button type="button" class="l" data-d="-1,0" aria-label="Mover a la izquierda" data-i18n-label="moveLeft">◀</button>
+          <span class="c" aria-hidden="true"></span>
+          <button type="button" class="r" data-d="1,0" aria-label="Mover a la derecha" data-i18n-label="moveRight">▶</button>
+          <button type="button" class="d" data-d="0,1" aria-label="Mover abajo" data-i18n-label="moveDown">▼</button>
+        </div>
+        <div>
+          <p data-i18n="nudgeHint">Si ves el marco cortado por un lado, mueve el encuadre un píxel con la cruceta.</p>
+          <div class="row">
+            <button type="button" class="btn" id="rotate" data-i18n="rotate">Girar 90°</button>
+            <label class="check"><input type="checkbox" id="doubt"> <span data-i18n="doubt">Marcar píxeles dudosos</span></label>
+            <label class="check"><input type="checkbox" id="invert"> <span data-i18n="invert">Invertir tonos</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="export" id="export">
+        <button type="button" class="btn primary" id="share" data-i18n="share">Compartir</button>
+        <button type="button" class="btn" id="download" data-i18n="downloadPng">Descargar PNG</button>
+        <select id="scale" class="btn" aria-label="Tamaño del PNG" data-i18n-label="pngSize">
+          <option value="1" data-i18n="scale1">Tamaño original</option>
+          <option value="4" selected data-i18n="scale4">Ampliada ×4</option>
+          <option value="8" data-i18n="scale8">Ampliada ×8</option>
+        </select>
+      </div>
+      <p class="note" id="share-note" data-i18n="shareNote">Para mensajería es mejor la versión ampliada: algunas apps estropean las imágenes muy pequeñas.</p>
+      <button type="button" class="btn quiet" id="open-editor" data-i18n="openEditor">Ajustar las esquinas a mano</button>
+    </div>
+  </section>
+
+  <section class="editor" id="editor" hidden aria-labelledby="ed-title">
+    <h2 id="ed-title" data-i18n="edTitle">Ajuste manual de esquinas</h2>
+    <p class="hint" data-i18n="edHint">Toca cerca de una esquina y arrastra: se mueve con tu dedo sin quedar tapada. La lupa muestra la esquina activa. Coloca cada esquina en el borde exterior de la imagen de 160 × 144.</p>
+    <div class="editor-stage" id="stage">
+      <canvas id="edit"></canvas>
+      <canvas id="loupe" width="132" height="132" hidden></canvas>
+    </div>
+    <div class="adjust" style="margin-top:12px">
+      <div class="dpad" role="group" aria-label="Mover la esquina activa" data-i18n-label="dpadCorner">
+        <button type="button" class="u" data-e="0,-1" aria-label="Esquina arriba" data-i18n-label="cornerUp">▲</button>
+        <button type="button" class="l" data-e="-1,0" aria-label="Esquina a la izquierda" data-i18n-label="cornerLeft">◀</button>
+        <span class="c" aria-hidden="true"></span>
+        <button type="button" class="r" data-e="1,0" aria-label="Esquina a la derecha" data-i18n-label="cornerRight">▶</button>
+        <button type="button" class="d" data-e="0,1" aria-label="Esquina abajo" data-i18n-label="cornerDown">▼</button>
+      </div>
+      <div>
+        <p id="ed-active">Esquina activa: superior izquierda</p>
+        <div class="row">
+          <button type="button" class="btn primary" id="ed-apply" data-i18n="apply">Aplicar</button>
+          <button type="button" class="btn" id="ed-cancel" data-i18n="cancel">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary data-i18n="howTitle">Cómo funciona</summary>
+    <ul>
+      <li data-i18n="how1">Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
+      <li data-i18n="how2">Reconoce el marco del álbum: con él coloca la foto, sabe hacia dónde está girada y dibuja el marco limpio (el número y la marca de posición se leen de la foto). Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.</li>
+      <li data-i18n="how2b">Con juegos y menús busca los cuatro bordes de la pantalla contra el fondo liso que la rodea (el negro de una GBA, el cristal de una Game Boy), así que captura la pantalla entera, también sus bordes oscuros. Si el juego tiene fondo negro y se confunde con ese borde, centra lo que se ve.</li>
+      <li data-i18n="how2c">Si el fondo de un juego es un dibujo que se repite (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.</li>
+      <li data-i18n="how3">Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
+      <li data-i18n="how4">Todo se procesa en tu móvil: la foto no sale del dispositivo.</li>
+      <li data-i18n="how5">Si la pantalla muestra subpíxeles de color muy marcados (GBC sin modificar, algunas IPS), acércate más o desenfoca un poco: el resultado mejora.</li>
+    </ul>
+  </details>
+
+  <footer class="foot">
+    <span data-i18n="license">Software libre con licencia GPL-3.0.</span>
+    <a href="https://github.com/bignumber4/revelador-gb" data-i18n="source">Código fuente en GitHub</a>
+  </footer>
+</main>
+<script>
+<!-- @include i18n.js -->
+</script>
+
+<script id="gbx-core">
+<!-- @include core/00-begin.js -->
+<!-- @include core/01-image.js -->
+<!-- @include core/02-geometry.js -->
+<!-- @include core/03-fft.js -->
+<!-- @include core/04-grid-candidates.js -->
+<!-- @include core/05-grid-fit.js -->
+<!-- @include core/06-tones-kmeans.js -->
+<!-- @include core/07-tuning.js -->
+<!-- @include core/08-tones-gmm.js -->
+<!-- @include core/09-grid-checks.js -->
+<!-- @include core/10-grid-detect.js -->
+<!-- @include core/11-screen-tools.js -->
+<!-- @include core/12-album-frame.js -->
+<!-- @include core/13-placement.js -->
+<!-- @include core/14-reading.js -->
+<!-- @include core/15-api.js -->
+<!-- @include core/16-end.js -->
+</script>
+
+<script id="gbx-worker" type="text/plain">
+<!-- @include worker.js -->
+</script>
+
+<script>
+<!-- @include ui.js -->
+</script>
+</body>
+</html>

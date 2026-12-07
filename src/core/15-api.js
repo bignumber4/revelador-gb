@@ -1,0 +1,109 @@
+  function screenCorners(state) {
+    const { M, S } = state;
+    const q = (s, t) => mapScreen(M, S, s, t);
+    return { screen: [q(0, 0), q(160, 0), q(160, 144), q(0, 144)], photo: [q(16, 16), q(144, 16), q(144, 128), q(16, 128)] };
+  }
+
+  function process(rgba, w, h, opt) {
+    opt = opt || {};
+    const T = { start: now() };
+    const report = opt.progress || (() => {});
+    report('pyramid');
+    const pyr = buildPyramid(rgba, w, h);
+    T.pyramid = now();
+    report('lattice');
+    const det = detectLattice(pyr, opt.detectOpt || {});
+    T.lattice = now();
+    if (!det.ok) return { ok: false, reason: det.reason, timings: T };
+    report('placement');
+    // search region: every 160x144 window (any orientation) that overlaps the detected content must fit
+    const e = det.ext;
+    const ru0 = Math.round(Math.min(e.u0 - 24, e.u1 - 188)), ru1 = Math.round(Math.max(e.u1 + 24, e.u0 + 188));
+    const rv0 = Math.round(Math.min(e.v0 - 24, e.v1 - 188)), rv1 = Math.round(Math.max(e.v1 + 24, e.v0 + 188));
+    const cu = (ru0 + ru1) / 2, cv = (rv0 + rv1) / 2;
+    const nuR = Math.min(380, ru1 - ru0), nvR = Math.min(380, rv1 - rv0);
+    const region = { u0: Math.round(cu - nuR / 2), v0: Math.round(cv - nvR / 2), nu: nuR, nv: nvR };
+    const T8 = det.lock.T, strongT = new Set();
+    for (const t of det.lock.tiles.values()) if (t.oku && t.okv) strongT.add(t.a + ',' + t.b);
+    const coherent = (u, v) => {
+      const a = Math.round(u / T8), b = Math.round(v / T8);
+      for (let db = -1; db <= 1; db++) for (let da = -1; da <= 1; da++) if (strongT.has((a + da) + ',' + (b + db))) return true;
+      return false;
+    };
+    const pl = placeWindow(pyr, det.M, det.pitch, region, { coherent, debug: opt.debug, debugPlace: opt.debugPlace, album: opt.album });
+    T.placement = now();
+    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
+    report('classify');
+    const cls = classifyScreen(state);
+    T.classify = now();
+    state.result = cls;
+    return {
+      ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
+      hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted,
+      corners: screenCorners(state), pitch: det.pitch,
+      // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
+      // too small, blurred or reflective in the photo, and the window and the tones are guesses
+      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, sub: det.sub, ringDensity: pl.ringDensity },
+      timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
+    };
+  }
+
+  // shift the window by whole cells (dx, dy in screen cells) and reclassify
+  function nudge(state, dx, dy) {
+    const S = state.S;
+    const d = screenToLattice({ a: S.a, b: [0, 0] }, dx, dy);
+    state.S = { a: S.a, b: [S.b[0] + d[0], S.b[1] + d[1]], r: S.r };
+    state.album = false; // moved by hand: show the frame as read
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
+  }
+  function setOptions(state, o) {
+    if (o.hasPhoto != null) state.hasPhoto = o.hasPhoto;
+    if (o.inverted != null) state.inverted = o.inverted;
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
+  }
+  // rotate screen orientation by 90 degrees (keeps window center)
+  function rotateScreen(state) {
+    const S = state.S;
+    // new screen (s,t) -> old screen: s_old = t * 160/144 ... use exact quarter turn about the window center
+    const c = screenToLattice(S, 80, 72);
+    const a = [S.a[1], -S.a[0], S.a[3], -S.a[2]]; // rotate axes
+    const b = [c[0] - (a[0] * 80 + a[1] * 72), c[1] - (a[2] * 80 + a[3] * 72)];
+    state.S = { a, b: [Math.round(b[0]), Math.round(b[1])], r: ((S.r || 0) + 1) % 4 };
+    state.album = false;
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
+  }
+
+  // manual mode: user gives 4 image points (TL, TR, BR, BL of the 160x144 screen)
+  function processWithCorners(rgba, w, h, quad, opt, pyrIn) {
+    opt = opt || {};
+    const pyr = pyrIn || buildPyramid(rgba, w, h);
+    let H = hFromQuad(quad);
+    const pitch = Math.hypot(quad[1][0] - quad[0][0], quad[1][1] - quad[0][1]) / 160;
+    // refine the lattice starting from the user's guess (tiles over the whole screen, no growth)
+    const lk = lockLattice(pyr, hMul(H, [1, 0, 80, 0, 1, 72, 0, 0, 1]), { pitch, T: 8, S: 4, startRadius: 10, limitRadius: 11, maxIter: 30, snrMin: 3, poly: true, imgW: w, imgH: h });
+    let M;
+    if (lk.ok && lk.nGood >= 12) {
+      // keep integer registration consistent with the user's quad: shift lattice so that user (80,72) stays near
+      M = lk.M;
+    } else M = { H: hMul(H, [1, 0, 80, 0, 1, 72, 0, 0, 1]), P: null };
+    // lattice coordinates are centered: user screen (s,t) ~ lattice (s-80, t-72)
+    const region = { u0: -80 - 12, v0: -72 - 12, nu: 184, nv: 168 };
+    let S = { a: [1, 0, 0, 1], b: [-80, -72], r: 0 };
+    let hasPhoto = false, inverted = false, album = false;
+    const pl = placeWindow(pyr, M, pitch, region, { rotations: false });
+    if (pl.hasPhoto) {
+      const d = [pl.S.b[0] - S.b[0], pl.S.b[1] - S.b[1]];
+      if (Math.abs(d[0]) <= 6 && Math.abs(d[1]) <= 6) { S = pl.S; hasPhoto = true; inverted = pl.inverted; album = !!pl.album; }
+    }
+    const state = { pyr, M, S, pitch, hasPhoto, inverted, mode: hasPhoto ? 'photo' : 'screen', rotation: 0, region, w, h, album };
+    const cls = classifyScreen(state);
+    state.result = cls;
+    return { ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, hasPhoto, mode: state.mode, inverted, corners: screenCorners(state), pitch, quality: { tiles: lk.nGood || 0, rms: lk.rms || 0, lowConfidence: cls.lowConfidence } };
+  }
+

@@ -1,0 +1,161 @@
+  // ---------------------------------------------------------------- top-level API
+  const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+
+  function classifyScreen(state) {
+    const { pyr, M, S, pitch, hasPhoto } = state;
+    // wider window (whole RGB-stripe periods) when pixels are large enough to avoid blur from neighbours
+    const win = state.sampleWin || (pitch >= 8 ? [0.2, 0.8, 5] : [0.28, 0.72, 4]);
+    const sample = (hs) => sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1], hs });
+    // Across the screen the window can also span the whole pixel: on LCDs with RGB stripes (GBC, backlit mods) a pixel lights
+    // only some of its three stripes, and a narrow window sees more or less of them depending on where it falls (the photo's
+    // slant moves it along the screen). A window as wide as the pixel sees all three wherever it falls, but takes in more
+    // blur from the neighbours. Both are classified: the narrow one is kept while it agrees with the wide one, and the wide
+    // one when they disagree, since then the narrow one is reading the stripes.
+    const wide = TUNE.hWin && !state.sampleWin && pitch >= TUNE.hWinPitch;
+    const wins = wide ? [null, TUNE.hWin] : [null];
+    const runs = [];
+    for (const hs of wins) {
+      const scr = sample(hs), labels = new Uint8Array(160 * 144), conf = new Float32Array(160 * 144);
+      let palette, photo = null;
+      if (hasPhoto) {
+        const prgb = new Float32Array(128 * 112 * 3);
+        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) for (let c = 0; c < 3; c++) prgb[(j * 128 + i) * 3 + c] = scr.rgb[((j + 16) * 160 + i + 16) * 3 + c];
+        const pc = classifyGMM(prgb, 128, 112, { grid: 4, smooth: 1, iters: 12 });
+        palette = pc.centers;
+        // frame: whole-window model seeded with the photo palette (handles uneven light over the frame)
+        const fw = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 8, init: pc.centers });
+        // map full-window clusters to photo levels through the photo region (majority vote)
+        const vote = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) vote[fw.labels[(j + 16) * 160 + i + 16]][pc.labels[j * 128 + i]]++;
+        const map = vote.map((v, k) => { let b = k, bv = -1; v.forEach((c, q) => { if (c > bv) { bv = c; b = q; } }); return bv > 0 ? b : k; });
+        for (let k = 0; k < 160 * 144; k++) { labels[k] = map[fw.labels[k]]; conf[k] = fw.conf[k]; }
+        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) { labels[(j + 16) * 160 + i + 16] = pc.labels[j * 128 + i]; conf[(j + 16) * 160 + i + 16] = pc.conf[j * 128 + i]; }
+        photo = { labels: pc.labels, conf: pc.conf };
+      } else {
+        let full = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 12 });
+        // strongly uneven light (reflective screens): try again starting from the light envelope, keep what fits better
+        const env = lightEnvelope(scr.rgb, 160, 144);
+        let envTry = null;
+        if (env && env.range > TUNE.envRange) {
+          let alt;
+          if (TUNE.envPre) {
+            // colours divided by the envelope; the classifier's own field only follows what is left. Its likelihood is
+            // brought back to the original colours (each cell's density scales by 1 / gain^3) so the two can be compared.
+            const rn = new Float32Array(scr.rgb.length);
+            let lj = 0;
+            for (let i = 0; i < 160 * 144; i++) { for (let ch = 0; ch < 3; ch++) rn[i * 3 + ch] = scr.rgb[i * 3 + ch] / env.gain[i]; lj += 3 * Math.log(env.gain[i]); }
+            alt = classifyGMM(rn, 160, 144, { grid: TUNE.envGrid, smooth: TUNE.envFieldSmooth, iters: 12 });
+            alt.ll -= lj;
+          } else alt = classifyGMM(scr.rgb, 160, 144, { grid: TUNE.envGrid, smooth: TUNE.envFieldSmooth, iters: 12, gainInit: env.gain });
+          envTry = { range: env.range, llA: full.ll, llB: alt.ll };
+          if (alt.ll > full.ll + TUNE.envGain * 160 * 144) full = alt;
+        }
+        labels.set(full.labels); conf.set(full.conf); palette = full.centers;
+        state.envTry = envTry;
+      }
+      runs.push({ scr, labels, conf, palette, photo, hs, envTry: hasPhoto ? null : state.envTry });
+    }
+    let best = runs[0];
+    if (runs.length > 1) {
+      // agreement over the part that is read: the picture when there is one, else the whole screen
+      let same = 0, n = 0;
+      for (let j = 0; j < 144; j++) for (let i = 0; i < 160; i++) {
+        if (hasPhoto && (i < 16 || i >= 144 || j < 16 || j >= 128)) continue;
+        n++; if (runs[0].labels[j * 160 + i] === runs[1].labels[j * 160 + i]) same++;
+      }
+      const agree = same / Math.max(1, n);
+      if (agree < TUNE.hWinAgree) best = runs[1];
+      state.hWin = { chosen: best.hs ? 'wide' : 'narrow', agree };
+    } else state.hWin = null;
+    state.envTry = best.envTry;
+    const { scr, labels, conf, photo } = best;
+    let palette = best.palette;
+    if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
+    if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
+    // album frame recognised at this exact placement: write the frame from its drawing
+    state.frameSnap = state.album ? snapAlbumFrame(labels, conf) : null;
+    // games and menus: spoilt copies of a repeated background tile
+    state.tiles = !hasPhoto && TUNE.tiles ? tileConsensus(labels) : null;
+    const photoLabels = new Uint8Array(128 * 112);
+    for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) photoLabels[j * 128 + i] = labels[(j + 16) * 160 + i + 16];
+    let low = 0, tot = 0;
+    for (let j = 0; j < 144; j++) for (let i = 0; i < 160; i++) {
+      if (hasPhoto && (i < 16 || i >= 144 || j < 16 || j >= 128)) continue;
+      tot++; if (conf[j * 160 + i] < 0.5) low++;
+    }
+    return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot) };
+  }
+
+  // Games draw the screen with 8x8 tiles, and a repeated background (bricks, a pattern) is one tile used many times: every
+  // copy must be identical. A tile that appears only once, in the middle of such a patterned area, and is within a few
+  // pixels of a repeated patterned tile, each of them one tone lighter (what a reflection does), is taken to be a spoilt
+  // copy of it. Left alone: tiles that repeat, tiles next to a plain area or a tile that is just partly off the screen
+  // grid (the ends of frames and lines are unique tiles that look like their neighbours), any difference of two tones
+  // or of a darker tone, and plain tiles (a lone mark on a plain background may be real). The tile grid can be shifted
+  // by the scroll.
+  function tileConsensus(labels) {
+    // (a reflection often spoils a few neighbouring tiles: once some are fixed, they vouch for the others)
+    const total = { phase: null, fixedTiles: 0, fixedPixels: 0 };
+    for (let pass = 0; pass < TUNE.tilePasses; pass++) {
+      const r = tilePass(labels);
+      total.phase = r.phase; total.fixedTiles += r.fixedTiles; total.fixedPixels += r.fixedPixels;
+      if (!r.fixedTiles) break;
+    }
+    return total;
+  }
+  function tilePass(labels) {
+    const key = (tx, ty) => { let k = ''; for (let y = ty; y < ty + 8; y++) for (let x = tx; x < tx + 8; x++) k += labels[y * 160 + x]; return k; };
+    let best = null;
+    for (let oy = 0; oy < 8; oy++) for (let ox = 0; ox < 8; ox++) {
+      const counts = new Map(), tiles = [];
+      for (let ty = oy; ty + 8 <= 144; ty += 8) for (let tx = ox; tx + 8 <= 160; tx += 8) { const k = key(tx, ty); tiles.push({ tx, ty, k }); counts.set(k, (counts.get(k) || 0) + 1); }
+      let rep = 0;
+      for (const c of counts.values()) if (c > 1) rep += c;
+      if (!best || rep > best.rep) best = { rep, ox, oy, counts, tiles };
+    }
+    const bases = [];
+    for (const [k, c] of best.counts) {
+      if (c < TUNE.tileRep) continue;
+      let plain = true;
+      for (let i = 1; i < 64; i++) if (k.charCodeAt(i) !== k.charCodeAt(0)) { plain = false; break; }
+      if (!plain) bases.push(k);
+    }
+    let fixedTiles = 0, fixedPixels = 0;
+    if (!bases.length) return { phase: [best.ox, best.oy], fixedTiles, fixedPixels };
+    const isPlain = (k) => { for (let i = 1; i < 64; i++) if (k.charCodeAt(i) !== k.charCodeAt(0)) return false; return true; };
+    const at = new Map();
+    for (const t of best.tiles) at.set(t.tx + ',' + t.ty, t);
+    for (const t of best.tiles) {
+      if (best.counts.get(t.k) > 1) continue;
+      // in the middle of a patterned area: every neighbour on the screen patterned, most of them repeated tiles
+      let ok = true, rep = 0, nb = 0;
+      for (let dy = -8; dy <= 8 && ok; dy += 8) for (let dx = -8; dx <= 8; dx += 8) {
+        if (!dx && !dy) continue;
+        const x = t.tx + dx, y = t.ty + dy;
+        if (x < 0 || y < 0 || x + 8 > 160 || y + 8 > 144) continue; // beyond the screen
+        const q = at.get(x + ',' + y);
+        if (!q || isPlain(q.k)) { ok = false; break; }
+        nb++;
+        if (best.counts.get(q.k) > 1) rep++;
+      }
+      if (!ok || nb < 3 || rep < 0.6 * nb) continue;
+      let bestD = 99, tie = false, pick = null;
+      for (const b of bases) {
+        let d = 0, oneStep = true;
+        for (let i = 0; i < 64 && d <= TUNE.tileMaxDiff; i++) {
+          const a = t.k.charCodeAt(i), c = b.charCodeAt(i);
+          if (a !== c) { d++; if (c - a !== 1) { oneStep = false; break; } }
+        }
+        if (!oneStep || d > TUNE.tileMaxDiff) continue;
+        if (d < bestD) { bestD = d; pick = b; tie = false; } else if (d === bestD) tie = true;
+      }
+      if (!pick || tie) continue;
+      for (let i = 0; i < 64; i++) {
+        const v = pick.charCodeAt(i) - 48, k = (t.ty + (i >> 3)) * 160 + t.tx + (i & 7);
+        if (labels[k] !== v) { labels[k] = v; fixedPixels++; }
+      }
+      fixedTiles++;
+    }
+    return { phase: [best.ox, best.oy], fixedTiles, fixedPixels };
+  }
+
