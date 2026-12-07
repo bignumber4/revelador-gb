@@ -28,12 +28,13 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 
 - Finds the screen's pixel grid on its own, with no corners to mark, and corrects perspective and lens curvature.
 - Sorts each pixel into one of the 4 tones and gives you the 128 × 112 picture or the full 160 × 144 screen, in the palette you choose.
+- Also takes a full 160 × 144 screenshot of any screen (games, menus, title screens): it finds the four edges of the screen against the plain border around it (the black margin of a GBA, the lens of a Game Boy), dark edges included.
 - Everything runs in the browser: the photo never leaves your phone.
 - A single file, `index.html`, with no dependencies. The interface is in English and Spanish: it follows your phone's language and has an ES/EN switch.
 
 ### How to use it
 
-1. Open the picture in the camera's album, with its frame showing.
+1. Open the picture in the camera's album, with its frame showing. For a screenshot of a game or a menu, just leave it on the screen.
 2. Photograph the screen head-on, filling the frame, and avoid reflections. Backlit screens (GBA SP AGS-101, Game Boy Color/Pocket with an IPS mod, etc.) work best.
 3. Open https://bignumber4.github.io/revelador-gb/ and load the photo. Use the original photo, not a screenshot or a copy forwarded through a chat app.
 
@@ -59,12 +60,13 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 
 - Encuentra sola la rejilla de píxeles de la pantalla, sin marcar esquinas, y corrige la perspectiva y la curvatura de la lente.
 - Clasifica cada píxel en uno de los 4 tonos y devuelve la foto de 128 × 112 o la pantalla completa de 160 × 144, con la paleta que elijas.
+- También hace un pantallazo completo de 160 × 144 de cualquier pantalla (juegos, menús, pantallas de título): encuentra los cuatro bordes de la pantalla contra el fondo liso que la rodea (el margen negro de una GBA, el cristal de una Game Boy), también cuando los bordes son oscuros.
 - Todo se procesa en el navegador: la foto no sale del teléfono.
 - Es un único archivo, `index.html`, sin dependencias. La interfaz está en español e inglés: sigue el idioma del teléfono y tiene un selector ES/EN.
 
 ### Cómo se usa
 
-1. Abre la foto en el álbum de la cámara, con su marco.
+1. Abre la foto en el álbum de la cámara, con su marco. Para un pantallazo de un juego o un menú, basta con tenerlo en pantalla.
 2. Fotografía la pantalla de frente, que ocupe el encuadre, y sin reflejos. Con pantalla retroiluminada (GBA SP AGS-101, Game Boy Color/Pocket con mod IPS, etc.) sale mejor.
 3. Abre https://bignumber4.github.io/revelador-gb/ y carga la foto. Usa la foto original, no una captura ni una reenviada por una app de mensajería.
 
