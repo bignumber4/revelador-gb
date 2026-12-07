@@ -42,9 +42,19 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 
 **On iPhone,** open it from the link: iOS doesn't run the JavaScript of HTML files saved on the phone. On Android, opening the file in Chrome also works.
 
+### Known limits
+
+Game Boy Camera pictures in the album frame are the most reliable case: in the tests they come out identical to the original. Screenshots of games and menus, and the original Game Boy Color, are newer and can still fail:
+
+- **Original Game Boy Color:** there is a lighter column just outside the right edge of the screen, and it can shift a screenshot one column. Move it back with the D-pad. The top row, shaded by the lens, and very dark areas can come out one tone off.
+- **Overexposed backlit screens:** if the light tones burn out to white in the photo, they can't be told apart.
+- **IPS screens without a visible pixel grid,** and photos taken at a strong angle or turned by about 10°: the grid may not be found, or the result may come out misplaced. The app warns you when the grid only covers part of the screen.
+- **Strong reflections or shadows** on a camera picture: whole areas can come out one tone off.
+- **Very small or blurred screens** in the photo (less than about 6 phone pixels per Game Boy pixel): get closer.
+
 ### Feedback welcome
 
-It's an early version. If a photo doesn't come out right, please [open an issue](https://github.com/bignumber4/revelador-gb/issues) and attach the original phone photo and say which console and screen you used: those cases are what help most to improve it.
+If a photo doesn't come out right, please [open an issue with the photo template](https://github.com/bignumber4/revelador-gb/issues/new/choose): attach the original phone photo and say which console and screen you used. If you also have the exact picture (from a cartridge dump, a printer emulator or an emulator), add it: it lets us measure the result pixel by pixel. Those cases are what help most to improve it.
 
 ## Español
 
@@ -76,9 +86,19 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 
 **En el iPhone** hay que abrirla desde el enlace: iOS no ejecuta el JavaScript de los archivos HTML guardados en el teléfono. En Android también funciona abriendo el archivo con Chrome.
 
+### Límites conocidos
+
+Las fotos de la Game Boy Camera con el marco del álbum son el caso más fiable: en las pruebas salen idénticas al original. Los pantallazos de juegos y menús, y la Game Boy Color original, son más recientes y todavía pueden fallar:
+
+- **Game Boy Color original:** justo fuera del borde derecho de la pantalla hay una columna más clara, que puede desplazar un pantallazo una columna. Se recoloca con la cruceta. La fila de arriba, que el cristal sombrea, y las zonas muy oscuras pueden salir un tono desviadas.
+- **Pantallas retroiluminadas sobreexpuestas:** si los tonos claros se queman en blanco en la foto, no se pueden distinguir.
+- **Pantallas IPS sin rejilla de píxeles visible,** y fotos muy de lado o giradas unos 10°: puede no encontrar la rejilla o salir mal colocada. La app avisa cuando la rejilla solo cubre una parte de la pantalla.
+- **Reflejos o sombras fuertes** sobre una foto de la cámara: pueden salir zonas enteras con un tono desviado.
+- **Pantallas muy pequeñas o borrosas** en la foto (menos de unos 6 píxeles del móvil por píxel de Game Boy): acércate más.
+
 ### Se agradecen las pruebas
 
-Es una versión temprana. Si una foto no sale bien, [abre una issue](https://github.com/bignumber4/revelador-gb/issues) adjuntando la foto original del móvil e indicando qué consola y pantalla usaste: esos casos son los que más ayudan a mejorarlo.
+Si una foto no sale bien, [abre una issue con la plantilla de fotos](https://github.com/bignumber4/revelador-gb/issues/new/choose): adjunta la foto original del móvil e indica qué consola y pantalla usaste. Si además tienes la imagen exacta (de un volcado del cartucho, un emulador de impresora o un emulador), añádela: permite medir el resultado píxel a píxel. Esos casos son los que más ayudan a mejorarlo.
 
 ## Community / Comunidad
 
