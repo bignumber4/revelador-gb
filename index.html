@@ -977,6 +977,8 @@
   }
   const _pb = new Float64Array(7), _fd = new Float64Array(2);
   function mapUV(M, u, v) {
+    // S: the lattice is every k-th line of a finer one (an IPS panel's own pixels): (u, v) in Game Boy pixels -> fine lattice
+    if (M.S) { u = M.S.k * u + M.S.ou; v = M.S.k * v + M.S.ov; }
     const u0 = u, v0 = v;
     if (M.P) {
       const P = M.P, nu = (u - P.uc) / P.su, nv = (v - P.vc) / P.sv;
@@ -1336,6 +1338,7 @@
       for (const ax of ['u', 'v']) {
         const ang = [], wt = [];
         for (const t of tiles.values()) {
+          if (!t.m) continue; // tile outside the image
           const mi = t.m[ax + 'i'], me = t.m[ax + 'e'];
           if (mi.snr >= 4 && me.snr >= 4) { ang.push(TWO_PI * (mi.ph - me.ph)); wt.push(Math.min(mi.snr, me.snr)); }
         }
@@ -1753,7 +1756,7 @@
     return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
   }
 
-  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
+  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -2038,6 +2041,53 @@
     return res;
   }
 
+  // k x k block test: is the lattice k times too fine? On an IPS panel that draws each Game Boy pixel as k x k of its own
+  // pixels, the k^2 cells of a block all show the same Game Boy pixel, so as vectors they lie on one line (whatever the
+  // panel's own pattern inside the block): the first principal component holds nearly all their spread, for one phase of
+  // the blocks only. On the right lattice a block holds k^2 different pixels. Cells i span [u0 + i, u0 + i + 1).
+  function blockTest(pyr, M, pitch, u0, v0, n) {
+    const L = grayLevelFor(pyr, pitch, 2.4), g = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) { const xy = mapUV(M, u0 + i + 0.35 + 0.3 * p, v0 + j + 0.35 + 0.3 * q); s += sGray(L, xy[0], xy[1]); }
+      g[j * n + i] = s / 4;
+    }
+    const pc1 = (vecs, d) => {
+      const m = vecs.length, mean = new Float64Array(d), C = new Float64Array(d * d);
+      for (const v of vecs) for (let i = 0; i < d; i++) mean[i] += v[i] / m;
+      for (const v of vecs) for (let i = 0; i < d; i++) { const a = v[i] - mean[i]; for (let j = 0; j < d; j++) C[i * d + j] += a * (v[j] - mean[j]); }
+      let tr = 0;
+      for (let i = 0; i < d; i++) tr += C[i * d + i];
+      if (!(tr > 0)) return 0;
+      let x = new Float64Array(d).fill(1), lam = 0;
+      for (let it = 0; it < 50; it++) {
+        const y = new Float64Array(d);
+        for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) y[i] += C[i * d + j] * x[j];
+        lam = Math.hypot(...y);
+        if (!(lam > 0)) return 0;
+        for (let i = 0; i < d; i++) x[i] = y[i] / lam;
+      }
+      return lam / tr;
+    };
+    let res = null;
+    for (const k of [2, 3, 4]) {
+      const fr = [];
+      for (let pv = 0; pv < k; pv++) for (let pu = 0; pu < k; pu++) {
+        const vecs = [];
+        for (let bj = pv; bj + k <= n; bj += k) for (let bi = pu; bi + k <= n; bi += k) {
+          const v = [];
+          for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) v.push(g[(bj + y) * n + bi + x]);
+          vecs.push(v);
+        }
+        fr.push({ f: pc1(vecs, k * k), pu, pv });
+      }
+      fr.sort((a, b) => b.f - a.f);
+      const med = fr[Math.floor(fr.length / 2)].f;
+      if (fr[0].f >= TUNE.subMin && fr[0].f - med >= TUNE.subSel && (!res || fr[0].f > res.f)) res = { k, pu: fr[0].pu, pv: fr[0].pv, f: fr[0].f, med };
+    }
+    return res;
+  }
+
   // ---------------------------------------------------------------- lattice detection pipeline
   function detectLattice(pyr, opt) {
     opt = opt || {};
@@ -2070,7 +2120,7 @@
           eSup = en ? Math.max(eu, ev) / en : 0;
           score = r.nGood * Math.min(r.meanSnr, 20) * Math.max(0, R2) * Math.max(0, R2) * Math.min(1, eSup / 4);
         }
-        tried.push({ seed: s, pitch: c.pitch, score, nGood: r.nGood || 0, snr: r.meanSnr || 0, R2, eSup, bu: c.bu, bv: c.bv });
+        tried.push({ seed: s, pitch: c.pitch, score, nGood: r.nGood || 0, snr: r.meanSnr || 0, R2, eSup, bu: c.bu, bv: c.bv, _c: c, _r: r });
         // prefer the coarser lattice when it is a parallel super-lattice (x2) with similar evidence (sub-harmonic case)
         const parallel = best ? Math.abs(Math.abs((c.bu[0] * best.c.bu[0] + c.bu[1] * best.c.bu[1]) / (Math.hypot(c.bu[0], c.bu[1]) * Math.hypot(best.c.bu[0], best.c.bu[1]))) - 1) < 0.02 : false;
         const ratio = best ? c.pitch / best.c.pitch : 0;
@@ -2113,6 +2163,29 @@
         }
       }
     }
+    // A screen whose own pixels are finer than the Game Boy's (an IPS panel drawing each Game Boy pixel as k x k of its own)
+    // shows two grids: the panel's, fine and sharp all over, and the Game Boy's, seen only where the picture changes. The
+    // panel's is the better reference for the shape of the screen (locked on the Game Boy's own pitch, the panel's lines
+    // get in the way: 0.3 pixels of error against 0.03), and the Game Boy lattice is every k-th line of it. When a coarser
+    // lattice won, the finer candidates are tested on their own patches (where the picture has detail the test is clear, on
+    // flat areas it is not); if one shows k x k blocks and k of its cells make one of the winner's, the strongest candidate
+    // on that fine grid is locked instead. The block test after the final lock then hands on the Game Boy lattice.
+    if (TUNE.sub && !(harm && harm.doubled)) {
+      const fine = tried.filter((t) => t._r && t._r.ok && t.R2 >= 0.85 && t.nGood >= 8 && t.pitch < best.c.pitch / 1.7).sort((x, y) => y.score - x.score);
+      for (const t of fine.slice(0, 6)) {
+        let sa = 0, sb = 0, sn = 0;
+        for (const q of t._r.tiles.values()) if (q.uU != null && q.vU != null) { sa += q.a; sb += q.b; sn++; }
+        if (!sn) continue;
+        const n = 36, T8 = t._r.T || 8;
+        const bt = blockTest(pyr, t._r.M, t.pitch, Math.round(sa / sn * T8) - n / 2, Math.round(sb / sn * T8) - n / 2, n);
+        // only k >= 3 with a clear phase: halves (k = 2) are also what the RGB stripes of a GBC or the cell lines of an IPS
+        // look like on a patch, and those are handled by the doubling test above
+        if (!bt || bt.k < 3 || bt.f - bt.med < TUNE.subSelPool || Math.abs(best.c.pitch / (bt.k * t.pitch) - 1) > 0.1) continue;
+        const top = fine.find((x) => Math.abs(x.pitch / t.pitch - 1) < 0.05);
+        best = { s: top.seed, c: top._c, r: top._r, score: top.score };
+        break;
+      }
+    }
     const g = lockLattice(pyr, best.r.H, Object.assign({ pitch: best.c.pitch, T: 8, S: 4, startRadius: 2, maxIter: 70, snrMin: 3, poly: opt.poly !== false, calib: null, imgW: W, imgH: Hh }, opt.lockOpt || {}));
     if (!g.ok) return { ok: false, reason: 'grow-failed', tried };
     // pitch in full-res pixels (local, at lattice center)
@@ -2122,6 +2195,25 @@
     const ext = { u0: a0 * T - T / 2, u1: a1 * T + T / 2, v0: b0 * T - T / 2, v1: b1 * T + T / 2 };
     const pc = mapUV(g.M, (ext.u0 + ext.u1) / 2, (ext.v0 + ext.v1) / 2), px = mapUV(g.M, (ext.u0 + ext.u1) / 2 + 1, (ext.v0 + ext.v1) / 2);
     const pitch = Math.hypot(px[0] - pc[0], px[1] - pc[1]);
+    if (TUNE.sub && !(harm && harm.doubled)) {
+      // the block test on the whole fitted grid, at the centre of the screen (also when the fine grid won by itself): its
+      // phase gives where the Game Boy pixels start; then everything is handed on in Game Boy pixels (lattice, extent,
+      // pitch, fitted tiles)
+      const n = 48, u0 = Math.round((ext.u0 + ext.u1) / 2) - n / 2, v0 = Math.round((ext.v0 + ext.v1) / 2) - n / 2;
+      const bt = blockTest(pyr, g.M, pitch, u0, v0, n);
+      if (bt) {
+        const k = bt.k, ou = u0 + bt.pu, ov = v0 + bt.pv;
+        const tiles = new Map();
+        for (const t of g.tiles.values()) {
+          if (!(t.oku && t.okv && t.uU != null && t.vU != null)) continue;
+          const a = Math.round((t.a * T - ou) / k / 8), b = Math.round((t.b * T - ov) / k / 8), key = a + ',' + b;
+          if (!tiles.has(key)) tiles.set(key, { a, b, oku: true, okv: true, uU: 0, vU: 0 });
+        }
+        const lock = Object.assign({}, g, { T: 8, tiles, nGood: tiles.size, rms: g.rms / k });
+        const extK = { u0: (ext.u0 - ou) / k, u1: (ext.u1 - ou) / k, v0: (ext.v0 - ov) / k, v1: (ext.v1 - ov) / k };
+        return { ok: true, M: Object.assign({}, g.M, { S: { k, ou, ov } }), lock, ext: extK, pitch: pitch * k, seedPitch: best.c.pitch, tried, harm, sub: { k, f: bt.f, med: bt.med } };
+      }
+    }
     return { ok: true, M: g.M, lock: g, ext, pitch, seedPitch: best.c.pitch, tried, harm };
   }
 
@@ -2908,7 +3000,7 @@
       corners: screenCorners(state), pitch: det.pitch,
       // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
       // too small, blurred or reflective in the photo, and the window and the tones are guesses
-      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, ringDensity: pl.ringDensity },
+      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, sub: det.sub, ringDensity: pl.ringDensity },
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
   }
@@ -2975,7 +3067,7 @@
   // ---------------------------------------------------------------- exports
   const api = {
     buildPyramid, sGray, sRGB, boxBlur, hApply, hInv, hMul, hFit, hFromQuad, fitAffine,
-    findSeeds, spectralPeaks, latticeCandidates, hFromBasis, lockLattice, measureTile, sampleCells, fitFromConstraints, mapUV, warpUV, classify4, classifyGMM, detectLattice, cellUniformity, placeWindow, alignedEdges, sampleScreen, mapScreen, screenAffine, rotView, process, nudge, setOptions, rotateScreen, processWithCorners, classifyScreen, screenCorners,
+    findSeeds, spectralPeaks, latticeCandidates, hFromBasis, lockLattice, blockTest, measureTile, sampleCells, fitFromConstraints, mapUV, warpUV, classify4, classifyGMM, detectLattice, cellUniformity, placeWindow, alignedEdges, sampleScreen, mapScreen, screenAffine, rotView, process, nudge, setOptions, rotateScreen, processWithCorners, classifyScreen, screenCorners,
     grayLevelFor, rgbLevelFor, matchAlbumFrame, albumTemplate, gridLines, lightEnvelope, tileConsensus,
     tune: (o) => Object.assign(TUNE, o || {}),
   };
