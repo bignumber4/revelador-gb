@@ -436,6 +436,7 @@
       noGridMsg: "No encuentro la rejilla de píxeles. Acércate más, haz la foto de frente y sin reflejos, o marca las esquinas a mano.",
       printing: "Imprimiendo",
       noAlbum: "Pantalla completa (160 × 144), con sus bordes. Si era una foto del álbum, comprueba que el marco se vea entero en la foto.",
+      weakGridMsg: "La rejilla de píxeles solo se ve en una parte de la pantalla, así que la imagen puede salir mal colocada. Acércate más, enfoca bien y evita los reflejos, o marca las esquinas a mano.",
       doubtMsg: "Hay zonas con lectura dudosa (reflejos o poca nitidez). Activa «Marcar píxeles dudosos» para verlas.",
       qClean: "Lectura limpia",
       qGood: "Lectura buena",
@@ -526,6 +527,7 @@
       noGridMsg: "The pixel grid wasn't found. Move closer, shoot head-on without reflections, or mark the corners by hand.",
       printing: "Printing",
       noAlbum: "Full screen (160 × 144), edges included. If it was an album picture, check that the whole frame is in the photo.",
+      weakGridMsg: "The pixel grid only shows in part of the screen, so the picture may be misplaced. Move closer, focus and avoid reflections, or mark the corners by hand.",
       doubtMsg: "Some areas are uncertain (reflections or blur). Turn on “Mark uncertain pixels” to see them.",
       qClean: "Clean read",
       qGood: "Good read",
@@ -1751,7 +1753,7 @@
     return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
   }
 
-  const TUNE = { pool: 0.5, turnMargin: 0.1, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
+  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -2008,6 +2010,34 @@
     return total > 1e-6 ? 1 - within / total : 0;
   }
 
+  // consecutive cells along each axis: unexplained fraction (1 - R^2) of a straight-line fit between the two cells of a pair,
+  // for even and for odd pairs. On a lattice twice too fine (each Game Boy pixel cut in two, e.g. by the RGB stripes of a GBC
+  // LCD) one parity pairs the two halves of the same pixel, which fit almost perfectly, and the other pairs neighbouring
+  // pixels. On the right lattice both parities pair neighbours alike. Cells i span [u0 + i, u0 + i + 1).
+  function pairParity(pyr, M, pitch, u0, v0, n) {
+    const L = grayLevelFor(pyr, pitch, 3.2);
+    const g = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) { const xy = mapUV(M, u0 + i + 0.35 + 0.3 * p, v0 + j + 0.35 + 0.3 * q); s += sGray(L, xy[0], xy[1]); }
+      g[j * n + i] = s / 4;
+    }
+    const res = [];
+    for (let ax = 0; ax < 2; ax++) {
+      const acc = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
+      for (let j = 0; j < n; j++) for (let i = 0; i + 1 < n; i++) {
+        const a = ax === 0 ? g[j * n + i] : g[i * n + j], b = ax === 0 ? g[j * n + i + 1] : g[(i + 1) * n + j], A = acc[i & 1];
+        A[0]++; A[1] += a; A[2] += b; A[3] += a * a; A[4] += b * b; A[5] += a * b;
+      }
+      const U = acc.map((A) => {
+        const m = A[0], va = A[3] / m - (A[1] / m) ** 2, vb = A[4] / m - (A[2] / m) ** 2, c = A[5] / m - (A[1] / m) * (A[2] / m);
+        return va < 1e-6 || vb < 1e-6 ? 1 : Math.max(1e-4, 1 - c * c / (va * vb));
+      });
+      res.push({ lo: Math.min(U[0], U[1]), hi: Math.max(U[0], U[1]), par: U[0] <= U[1] ? 0 : 1 });
+    }
+    return res;
+  }
+
   // ---------------------------------------------------------------- lattice detection pipeline
   function detectLattice(pyr, opt) {
     opt = opt || {};
@@ -2049,6 +2079,40 @@
       if (best && best.score > 25 * 15 * 0.5) break; // confident enough
     }
     if (!best) return { ok: false, reason: 'no-lattice', tried };
+    // a lattice twice too fine (locked on the RGB stripes or the gaps inside each pixel): double it where pairs of cells
+    // are the two halves of one pixel. Game Boy pixels are square, so a square lattice doubles on both axes even when only
+    // one axis shows it; the phase of an axis that does not show it is tried both ways.
+    let harm = null;
+    if (TUNE.harm) {
+      const r = best.r, T8 = r.T || 8, n = 32;
+      let sa = 0, sb = 0, sn = 0;
+      for (const t of r.tiles.values()) if (t.uU != null && t.vU != null) { sa += t.a; sb += t.b; sn++; }
+      if (sn) {
+        const uc = Math.round(sa / sn * T8) - n / 2, vc = Math.round(sb / sn * T8) - n / 2;
+        const pp = pairParity(pyr, r.M, best.c.pitch, uc, vc, n);
+        const dbl = pp.map((p) => p.hi >= TUNE.harmRatio * p.lo && p.lo <= TUNE.harmMax);
+        harm = { pp, dbl, from: best.c.pitch };
+        if (dbl[0] || dbl[1]) {
+          const fu = Math.hypot(best.c.bu[0], best.c.bu[1]), fv = Math.hypot(best.c.bv[0], best.c.bv[1]);
+          const square = Math.abs(Math.log(fu / fv)) < 0.25;
+          const du = dbl[0] || square, dv = dbl[1] || square;
+          const c2 = { bu: du ? [best.c.bu[0] / 2, best.c.bu[1] / 2] : best.c.bu, bv: dv ? [best.c.bv[0] / 2, best.c.bv[1] / 2] : best.c.bv, pitch: best.c.pitch * (du && dv ? 2 : Math.SQRT2), snr: best.c.snr };
+          let alt = null;
+          for (const pu of (du && !dbl[0] ? [0, 1] : [dbl[0] ? pp[0].par : 0])) for (const pv of (dv && !dbl[1] ? [0, 1] : [dbl[1] ? pp[1].par : 0])) {
+            const ou = uc + n / 2 + (du ? pu : 0), ov = vc + n / 2 + (dv ? pv : 0);
+            const H2 = hMul(r.H, [du ? 2 : 1, 0, ou, 0, dv ? 2 : 1, ov, 0, 0, 1]);
+            const rr = lockLattice(pyr, H2, { pitch: c2.pitch, T: 8, S: 4, startRadius: 1, limitRadius: 2, maxIter: 8, poly: false, refineIters: 1, extendRefine: false });
+            if (!rr.ok) continue;
+            let qa = 0, qb = 0, qn = 0;
+            for (const t of rr.tiles.values()) if (t.uU != null && t.vU != null) { qa += t.a; qb += t.b; qn++; }
+            const R2 = cellUniformity(pyr, rr.M, Math.round(qa / qn) * 8, Math.round(qb / qn) * 8, 32, c2.pitch, 0.15, 0.85);
+            const sc = rr.nGood * Math.min(rr.meanSnr, 20) * Math.max(0, R2) * Math.max(0, R2);
+            if (!alt || sc > alt.score) alt = { s: best.s, c: c2, r: rr, score: sc };
+          }
+          if (alt && alt.r.nGood >= 6) { harm.doubled = { from: best.c.pitch, to: c2.pitch, du, dv }; best = alt; }
+        }
+      }
+    }
     const g = lockLattice(pyr, best.r.H, Object.assign({ pitch: best.c.pitch, T: 8, S: 4, startRadius: 2, maxIter: 70, snrMin: 3, poly: opt.poly !== false, calib: null, imgW: W, imgH: Hh }, opt.lockOpt || {}));
     if (!g.ok) return { ok: false, reason: 'grow-failed', tried };
     // pitch in full-res pixels (local, at lattice center)
@@ -2058,7 +2122,7 @@
     const ext = { u0: a0 * T - T / 2, u1: a1 * T + T / 2, v0: b0 * T - T / 2, v1: b1 * T + T / 2 };
     const pc = mapUV(g.M, (ext.u0 + ext.u1) / 2, (ext.v0 + ext.v1) / 2), px = mapUV(g.M, (ext.u0 + ext.u1) / 2 + 1, (ext.v0 + ext.v1) / 2);
     const pitch = Math.hypot(px[0] - pc[0], px[1] - pc[1]);
-    return { ok: true, M: g.M, lock: g, ext, pitch, seedPitch: best.c.pitch, tried };
+    return { ok: true, M: g.M, lock: g, ext, pitch, seedPitch: best.c.pitch, tried, harm };
   }
 
   // ---------------------------------------------------------------- window placement
@@ -2165,17 +2229,19 @@
     opt = opt || {};
     const L = rgbLevelFor(pyr, opt.pitch, opt.minPitch || 6);
     const K = opt.K || 4, lo = opt.lo != null ? opt.lo : 0.28, hi = opt.hi != null ? opt.hi : 0.72;
+    // the horizontal window can differ (opt.hs = [lo, hi, K]): across RGB stripes it spans one whole pixel
+    const loS = opt.hs ? opt.hs[0] : lo, hiS = opt.hs ? opt.hs[1] : hi, KS = opt.hs ? opt.hs[2] : K;
     const rgb = new Float32Array(nw * nh * 3), spread = new Float32Array(nw * nh), tmp = new Float32Array(3);
     for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) {
       let r = 0, g = 0, b = 0, l1 = 0, l2 = 0;
-      for (let q = 0; q < K; q++) for (let p = 0; p < K; p++) {
-        const xy = mapScreen(M, S, i0 + i + lo + (hi - lo) * (p + 0.5) / K, j0 + j + lo + (hi - lo) * (q + 0.5) / K);
+      for (let q = 0; q < K; q++) for (let p = 0; p < KS; p++) {
+        const xy = mapScreen(M, S, i0 + i + loS + (hiS - loS) * (p + 0.5) / KS, j0 + j + lo + (hi - lo) * (q + 0.5) / K);
         sRGB(L, xy[0], xy[1], tmp, 0);
         r += tmp[0]; g += tmp[1]; b += tmp[2];
         const y = 0.299 * tmp[0] + 0.587 * tmp[1] + 0.114 * tmp[2];
         l1 += y; l2 += y * y;
       }
-      const n = K * K, o = (j * nw + i) * 3;
+      const n = K * KS, o = (j * nw + i) * 3;
       rgb[o] = r / n; rgb[o + 1] = g / n; rgb[o + 2] = b / n;
       spread[j * nw + i] = Math.sqrt(Math.max(0, l2 / n - (l1 / n) * (l1 / n)));
     }
@@ -2453,7 +2519,10 @@
     if (rec0 && rec !== rec0 && marginOf(rec) < TUNE.turnMargin) rec = rec0;
     const density = rec.bestP ? rec.bestP.inside / (128 * 112) : 0;
     const rotMargin = marginOf(rec);
-    const hasPhoto = !!rec.bestP && density > 0.06 && rec.bestPh.s > 0;
+    // (a camera picture is dithered inside its 128x112 window and its frame is drawn plainly: a checkered fill that goes on
+    //  just as much around the window, like the bricks of a game, is not a picture)
+    const ringDensity = rec.bestP ? rec.bestP.ring / (160 * 144 - 128 * 112) : 0;
+    const hasPhoto = !!rec.bestP && density > 0.06 && rec.bestPh.s > 0 && ringDensity <= TUNE.ringMax * density;
     const screenWindow = () => {
       // screen-only (games, menus, title screens): assume upright. The window is the 160x144 rectangle whose sides separate
       // the picture from a plain surround (the black border of a GBA, the lens of a Game Boy). Each side is judged cell by
@@ -2630,7 +2699,7 @@
     if (hasPhoto) { X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo'; }
     else { const scr = screenWindow(); r = 0; mode = 'screen'; X = scr.bx; Y = scr.by; }
     const S = screenAffine(region, r, X, Y);
-    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
+    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, ringDensity, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
   }
 
   // ---------------------------------------------------------------- top-level API
@@ -2640,43 +2709,71 @@
     const { pyr, M, S, pitch, hasPhoto } = state;
     // wider window (whole RGB-stripe periods) when pixels are large enough to avoid blur from neighbours
     const win = state.sampleWin || (pitch >= 8 ? [0.2, 0.8, 5] : [0.28, 0.72, 4]);
-    const scr = sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1] });
-    const labels = new Uint8Array(160 * 144), conf = new Float32Array(160 * 144);
-    let palette, photo = null;
-    if (hasPhoto) {
-      const prgb = new Float32Array(128 * 112 * 3);
-      for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) for (let c = 0; c < 3; c++) prgb[(j * 128 + i) * 3 + c] = scr.rgb[((j + 16) * 160 + i + 16) * 3 + c];
-      const pc = classifyGMM(prgb, 128, 112, { grid: 4, smooth: 1, iters: 12 });
-      palette = pc.centers;
-      // frame: whole-window model seeded with the photo palette (handles uneven light over the frame)
-      const fw = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 8, init: pc.centers });
-      // map full-window clusters to photo levels through the photo region (majority vote)
-      const vote = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
-      for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) vote[fw.labels[(j + 16) * 160 + i + 16]][pc.labels[j * 128 + i]]++;
-      const map = vote.map((v, k) => { let b = k, bv = -1; v.forEach((c, q) => { if (c > bv) { bv = c; b = q; } }); return bv > 0 ? b : k; });
-      for (let k = 0; k < 160 * 144; k++) { labels[k] = map[fw.labels[k]]; conf[k] = fw.conf[k]; }
-      for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) { labels[(j + 16) * 160 + i + 16] = pc.labels[j * 128 + i]; conf[(j + 16) * 160 + i + 16] = pc.conf[j * 128 + i]; }
-      photo = { labels: pc.labels, conf: pc.conf };
-    } else {
-      let full = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 12 });
-      // strongly uneven light (reflective screens): try again starting from the light envelope, keep what fits better
-      const env = lightEnvelope(scr.rgb, 160, 144);
-      if (env && env.range > TUNE.envRange) {
-        let alt;
-        if (TUNE.envPre) {
-          // colours divided by the envelope; the classifier's own field only follows what is left. Its likelihood is
-          // brought back to the original colours (each cell's density scales by 1 / gain^3) so the two can be compared.
-          const rn = new Float32Array(scr.rgb.length);
-          let lj = 0;
-          for (let i = 0; i < 160 * 144; i++) { for (let ch = 0; ch < 3; ch++) rn[i * 3 + ch] = scr.rgb[i * 3 + ch] / env.gain[i]; lj += 3 * Math.log(env.gain[i]); }
-          alt = classifyGMM(rn, 160, 144, { grid: TUNE.envGrid, smooth: TUNE.envFieldSmooth, iters: 12 });
-          alt.ll -= lj;
-        } else alt = classifyGMM(scr.rgb, 160, 144, { grid: TUNE.envGrid, smooth: TUNE.envFieldSmooth, iters: 12, gainInit: env.gain });
-        state.envTry = { range: env.range, llA: full.ll, llB: alt.ll };
-        if (alt.ll > full.ll + TUNE.envGain * 160 * 144) full = alt;
+    const sample = (hs) => sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1], hs });
+    // Across the screen the window can also span the whole pixel: on LCDs with RGB stripes (GBC, backlit mods) a pixel lights
+    // only some of its three stripes, and a narrow window sees more or less of them depending on where it falls (the photo's
+    // slant moves it along the screen). A window as wide as the pixel sees all three wherever it falls, but takes in more
+    // blur from the neighbours. Both are classified: the narrow one is kept while it agrees with the wide one, and the wide
+    // one when they disagree, since then the narrow one is reading the stripes.
+    const wide = TUNE.hWin && !state.sampleWin && pitch >= TUNE.hWinPitch;
+    const wins = wide ? [null, TUNE.hWin] : [null];
+    const runs = [];
+    for (const hs of wins) {
+      const scr = sample(hs), labels = new Uint8Array(160 * 144), conf = new Float32Array(160 * 144);
+      let palette, photo = null;
+      if (hasPhoto) {
+        const prgb = new Float32Array(128 * 112 * 3);
+        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) for (let c = 0; c < 3; c++) prgb[(j * 128 + i) * 3 + c] = scr.rgb[((j + 16) * 160 + i + 16) * 3 + c];
+        const pc = classifyGMM(prgb, 128, 112, { grid: 4, smooth: 1, iters: 12 });
+        palette = pc.centers;
+        // frame: whole-window model seeded with the photo palette (handles uneven light over the frame)
+        const fw = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 8, init: pc.centers });
+        // map full-window clusters to photo levels through the photo region (majority vote)
+        const vote = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) vote[fw.labels[(j + 16) * 160 + i + 16]][pc.labels[j * 128 + i]]++;
+        const map = vote.map((v, k) => { let b = k, bv = -1; v.forEach((c, q) => { if (c > bv) { bv = c; b = q; } }); return bv > 0 ? b : k; });
+        for (let k = 0; k < 160 * 144; k++) { labels[k] = map[fw.labels[k]]; conf[k] = fw.conf[k]; }
+        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) { labels[(j + 16) * 160 + i + 16] = pc.labels[j * 128 + i]; conf[(j + 16) * 160 + i + 16] = pc.conf[j * 128 + i]; }
+        photo = { labels: pc.labels, conf: pc.conf };
+      } else {
+        let full = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 12 });
+        // strongly uneven light (reflective screens): try again starting from the light envelope, keep what fits better
+        const env = lightEnvelope(scr.rgb, 160, 144);
+        let envTry = null;
+        if (env && env.range > TUNE.envRange) {
+          let alt;
+          if (TUNE.envPre) {
+            // colours divided by the envelope; the classifier's own field only follows what is left. Its likelihood is
+            // brought back to the original colours (each cell's density scales by 1 / gain^3) so the two can be compared.
+            const rn = new Float32Array(scr.rgb.length);
+            let lj = 0;
+            for (let i = 0; i < 160 * 144; i++) { for (let ch = 0; ch < 3; ch++) rn[i * 3 + ch] = scr.rgb[i * 3 + ch] / env.gain[i]; lj += 3 * Math.log(env.gain[i]); }
+            alt = classifyGMM(rn, 160, 144, { grid: TUNE.envGrid, smooth: TUNE.envFieldSmooth, iters: 12 });
+            alt.ll -= lj;
+          } else alt = classifyGMM(scr.rgb, 160, 144, { grid: TUNE.envGrid, smooth: TUNE.envFieldSmooth, iters: 12, gainInit: env.gain });
+          envTry = { range: env.range, llA: full.ll, llB: alt.ll };
+          if (alt.ll > full.ll + TUNE.envGain * 160 * 144) full = alt;
+        }
+        labels.set(full.labels); conf.set(full.conf); palette = full.centers;
+        state.envTry = envTry;
       }
-      labels.set(full.labels); conf.set(full.conf); palette = full.centers;
+      runs.push({ scr, labels, conf, palette, photo, hs, envTry: hasPhoto ? null : state.envTry });
     }
+    let best = runs[0];
+    if (runs.length > 1) {
+      // agreement over the part that is read: the picture when there is one, else the whole screen
+      let same = 0, n = 0;
+      for (let j = 0; j < 144; j++) for (let i = 0; i < 160; i++) {
+        if (hasPhoto && (i < 16 || i >= 144 || j < 16 || j >= 128)) continue;
+        n++; if (runs[0].labels[j * 160 + i] === runs[1].labels[j * 160 + i]) same++;
+      }
+      const agree = same / Math.max(1, n);
+      if (agree < TUNE.hWinAgree) best = runs[1];
+      state.hWin = { chosen: best.hs ? 'wide' : 'narrow', agree };
+    } else state.hWin = null;
+    state.envTry = best.envTry;
+    const { scr, labels, conf, photo } = best;
+    let palette = best.palette;
     if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
     if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
     // album frame recognised at this exact placement: write the frame from its drawing
@@ -2809,7 +2906,9 @@
       ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
       hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted,
       corners: screenCorners(state), pitch: det.pitch,
-      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, photoDensity: pl.density, rotMargin: pl.rotMargin },
+      // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
+      // too small, blurred or reflective in the photo, and the window and the tones are guesses
+      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, ringDensity: pl.ringDensity },
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
   }
@@ -3114,7 +3213,8 @@ self.onmessage = (e) => {
     renderAll(first);
     if (first) {
       const q = d.quality || {};
-      if (!d.hasPhoto) message('noAlbum', false);
+      if (q.weakGrid) message('weakGridMsg', true);
+      else if (!d.hasPhoto) message('noAlbum', false);
       else if (q.lowConfidence > 0.08) message('doubtMsg', true);
       else message(null);
     }
