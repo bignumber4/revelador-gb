@@ -39,10 +39,18 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 ### How to use it
 
 1. Open the picture in the camera's album, with its frame showing. For a screenshot of a game or a menu, just leave it on the screen.
-2. Photograph the screen head-on, filling the frame, and avoid reflections. Backlit screens (GBA SP AGS-101, Game Boy Color/Pocket with an IPS mod, etc.) work best. An original Game Boy Color without backlight works too, even with uneven light, but give it plenty of light. With a backlit screen, don't let the light tones burn out to white in the photo: two tones that look equally white can't be told apart. If a screenshot comes out one pixel off, move it with the D-pad.
+2. Photograph the screen head-on, so that it fills most of the picture without being cut off.
 3. Open https://bignumber4.github.io/revelador-gb/ and load the photo. Use the original photo, not a screenshot or a copy forwarded through a chat app.
 
 **On iPhone,** open it from the link: iOS doesn't run the JavaScript of HTML files saved on the phone. On Android, opening the file in Chrome also works.
+
+Tips for a better result, if the first try doesn't come out clean:
+
+- If your phone has a 2x zoom, use it from a little further back rather than getting very close: the pixels come out sharper (most phones can't focus very close) and the phone doesn't shade the screen or show up in its reflection.
+- Tap the Game Boy screen in the camera view to focus on it, and hold the phone steady. On iPhone, a long press locks focus and exposure.
+- Avoid reflections. Backlit screens (GBA SP AGS-101, Game Boy Color/Pocket with an IPS mod, etc.) work best. An original Game Boy Color without backlight works too, even with uneven light, but give it plenty of light.
+- With a backlit screen, don't let the light tones burn out to white: two tones that look equally white can't be told apart.
+- If a screenshot comes out one pixel off, move it with the D-pad.
 
 ### Known limits
 
@@ -85,10 +93,18 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 ### Cómo se usa
 
 1. Abre la foto en el álbum de la cámara, con su marco. Para un pantallazo de un juego o un menú, basta con tenerlo en pantalla.
-2. Fotografía la pantalla de frente, que ocupe el encuadre, y sin reflejos. Con pantalla retroiluminada (GBA SP AGS-101, Game Boy Color/Pocket con mod IPS, etc.) sale mejor. Una Game Boy Color original, sin luz propia, también funciona aunque la luz no sea uniforme, pero dale bastante luz. Con pantalla retroiluminada, que los tonos claros no se quemen en blanco en la foto: dos tonos que salen igual de blancos no se pueden distinguir. Si un pantallazo sale desplazado un píxel, muévelo con la cruceta.
+2. Fotografía la pantalla de frente, que ocupe buena parte del encuadre sin cortarla.
 3. Abre https://bignumber4.github.io/revelador-gb/ y carga la foto. Usa la foto original, no una captura ni una reenviada por una app de mensajería.
 
 **En el iPhone** hay que abrirla desde el enlace: iOS no ejecuta el JavaScript de los archivos HTML guardados en el teléfono. En Android también funciona abriendo el archivo con Chrome.
+
+Consejos para mejorar el resultado, si a la primera no sale limpio:
+
+- Si tu móvil tiene zoom 2x, úsalo desde un poco más lejos en vez de acercarte mucho: los píxeles salen más nítidos (la mayoría de los móviles no enfocan muy de cerca) y el móvil no hace sombra ni se refleja en la pantalla.
+- Toca la pantalla de la Game Boy en el visor para enfocarla y sujeta el móvil firme. En el iPhone, si dejas el dedo pulsado, se bloquean el enfoque y la exposición.
+- Evita los reflejos. Con pantalla retroiluminada (GBA SP AGS-101, Game Boy Color/Pocket con mod IPS, etc.) sale mejor. Una Game Boy Color original, sin luz propia, también funciona aunque la luz no sea uniforme, pero dale bastante luz.
+- Con pantalla retroiluminada, que los tonos claros no se quemen en blanco: dos tonos que salen igual de blancos no se pueden distinguir.
+- Si un pantallazo sale desplazado un píxel, muévelo con la cruceta.
 
 ### Límites conocidos
 
