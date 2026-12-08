@@ -30,6 +30,7 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 - Sorts each pixel into one of the 4 tones and gives you the 128 × 112 picture or the full 160 × 144 screen, in the palette you choose.
 - Also takes a full 160 × 144 screenshot of any screen (games, menus, title screens): it finds the four edges of the screen against the plain border around it (the black margin of a GBA, the lens of a Game Boy), dark edges included. On repeating backgrounds (bricks, tiles), pixels lightened by a reflection are fixed from the other copies of the same 8 × 8 tile.
 - On a Game Boy Color, the camera can catch the red, green and blue stripes inside each pixel. Then it reads every pixel across its whole width, so a photo taken at a slant still gets the right tones.
+- On a Game Boy Color without its own light, the light usually falls off across the screen. With an album picture, it measures that light on the frame, whose drawing is known, and takes it out before reading the tones. The frame also tells it whether it is reading the pixels off their centres.
 - On IPS screens with the pixel grid turned off, it follows the panel's own pixels, which are finer (on a GBA SP IPS each Game Boy pixel is 3 × 3 of them), to get the shape of the screen right and find the album frame.
 - If the pixel grid only shows in part of the screen (the screen is too small or blurred in the photo), it warns you that the result may be misplaced.
 - Everything runs in the browser: the photo never leaves your phone.
@@ -50,7 +51,7 @@ Game Boy Camera pictures in the album frame are the most reliable case: in the t
 - **Original Game Boy Color:** there is a lighter column just outside the right edge of the screen, and it can shift a screenshot one column. Move it back with the D-pad. The top row, shaded by the lens, and very dark areas can come out one tone off.
 - **Overexposed backlit screens:** if the light tones burn out to white in the photo, they can't be told apart.
 - **IPS screens where no grid at all shows** (neither the Game Boy's nor the panel's own pixels), and photos taken at a strong angle or turned by about 10°: the grid may not be found, or the result may come out misplaced. The app warns you when the grid only covers part of the screen.
-- **Strong reflections or shadows** on a camera picture: whole areas can come out one tone off.
+- **Reflections or shadows on part of a camera picture:** light that falls off across the whole screen is measured on the album frame and taken out, but a reflection or a shadow that only touches the picture can turn whole areas one tone off.
 - **Very small or blurred screens** in the photo (less than about 6 phone pixels per Game Boy pixel): get closer.
 
 ### Feedback welcome
@@ -75,6 +76,7 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 - Clasifica cada píxel en uno de los 4 tonos y devuelve la foto de 128 × 112 o la pantalla completa de 160 × 144, con la paleta que elijas.
 - También hace un pantallazo completo de 160 × 144 de cualquier pantalla (juegos, menús, pantallas de título): encuentra los cuatro bordes de la pantalla contra el fondo liso que la rodea (el margen negro de una GBA, el cristal de una Game Boy), también cuando los bordes son oscuros. En fondos que se repiten (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.
 - En una Game Boy Color, la cámara puede captar las franjas roja, verde y azul de cada píxel. Entonces lee cada píxel a lo ancho entero, y una foto hecha algo de lado también saca bien los tonos.
+- En una Game Boy Color sin luz propia, la luz suele caer de un lado a otro de la pantalla. Con una foto del álbum, la mide en el marco, cuyo dibujo se conoce, y la descuenta antes de leer los tonos. El marco también le dice si está leyendo los píxeles descentrados.
 - En pantallas IPS con la rejilla de píxeles apagada, se guía por los píxeles propios del panel, que son más finos (en una IPS de GBA SP cada píxel de Game Boy son 3 × 3 de ellos), para sacar bien la forma de la pantalla y encontrar el marco del álbum.
 - Si la rejilla de píxeles solo se ve en una parte de la pantalla (pantalla muy pequeña o borrosa en la foto), te avisa de que el resultado puede salir mal colocado.
 - Todo se procesa en el navegador: la foto no sale del teléfono.
@@ -95,7 +97,7 @@ Las fotos de la Game Boy Camera con el marco del álbum son el caso más fiable:
 - **Game Boy Color original:** justo fuera del borde derecho de la pantalla hay una columna más clara, que puede desplazar un pantallazo una columna. Se recoloca con la cruceta. La fila de arriba, que el cristal sombrea, y las zonas muy oscuras pueden salir un tono desviadas.
 - **Pantallas retroiluminadas sobreexpuestas:** si los tonos claros se queman en blanco en la foto, no se pueden distinguir.
 - **Pantallas IPS en las que no se ve ninguna rejilla** (ni la de la Game Boy ni la de los píxeles del propio panel), y fotos muy de lado o giradas unos 10°: puede no encontrar la rejilla o salir mal colocada. La app avisa cuando la rejilla solo cubre una parte de la pantalla.
-- **Reflejos o sombras fuertes** sobre una foto de la cámara: pueden salir zonas enteras con un tono desviado.
+- **Reflejos o sombras sobre una parte de la foto de la cámara:** la luz que cae de un lado a otro de la pantalla se mide en el marco del álbum y se descuenta, pero un reflejo o una sombra que solo toca la foto puede dejar zonas enteras con un tono desviado.
 - **Pantallas muy pequeñas o borrosas** en la foto (menos de unos 6 píxeles del móvil por píxel de Game Boy): acércate más.
 
 ### Se agradecen las pruebas
