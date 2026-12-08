@@ -2,9 +2,12 @@
   const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
   function classifyScreen(state) {
-    const { pyr, M, S, pitch, hasPhoto } = state;
+    const { pyr, M, pitch, hasPhoto } = state;
     // wider window (whole RGB-stripe periods) when pixels are large enough to avoid blur from neighbours
     const win = state.sampleWin || (pitch >= 8 ? [0.2, 0.8, 5] : [0.28, 0.72, 4]);
+    // album picture under very uneven light: the frame also says whether the cells are read off their centres (once)
+    if (hasPhoto && state.album && TUNE.frameLight && TUNE.framePhase && !state.framePhase) state.framePhase = framePhase(state, win);
+    const S = state.S;
     const sample = (hs) => sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1], hs });
     // Across the screen the window can also span the whole pixel: on LCDs with RGB stripes (GBC, backlit mods) a pixel lights
     // only some of its three stripes, and a narrow window sees more or less of them depending on where it falls (the photo's
@@ -18,12 +21,20 @@
       const scr = sample(hs), labels = new Uint8Array(160 * 144), conf = new Float32Array(160 * 144);
       let palette, photo = null;
       if (hasPhoto) {
+        // Album frame recognised at this placement and the light over it very uneven (a reflective screen lit from one
+        // side, as on a Game Boy Color without its own light): the light is measured on the frame, whose drawing is
+        // known, and the colours of the whole window are divided by it before reading. The reading starts from the
+        // shades' colours seen on the frame: on its own, the picture's model takes light falling off as darker shades.
+        const fl = state.album && TUNE.frameLight ? frameLight(scr.rgb, state.inverted) : null;
+        const lit = !!(fl && fl.used);
+        const src = lit ? fl.rgb : scr.rgb;
+        state.frameLight = fl ? { spread: fl.spread, used: lit } : null;
         const prgb = new Float32Array(128 * 112 * 3);
-        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) for (let c = 0; c < 3; c++) prgb[(j * 128 + i) * 3 + c] = scr.rgb[((j + 16) * 160 + i + 16) * 3 + c];
-        const pc = classifyGMM(prgb, 128, 112, { grid: 4, smooth: 1, iters: 12 });
+        for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) for (let c = 0; c < 3; c++) prgb[(j * 128 + i) * 3 + c] = src[((j + 16) * 160 + i + 16) * 3 + c];
+        const pc = classifyGMM(prgb, 128, 112, lit ? { grid: 4, smooth: 1, iters: 12, init: fl.init } : { grid: 4, smooth: 1, iters: 12 });
         palette = pc.centers;
         // frame: whole-window model seeded with the photo palette (handles uneven light over the frame)
-        const fw = classifyGMM(scr.rgb, 160, 144, { grid: 5, smooth: 1, iters: 8, init: pc.centers });
+        const fw = classifyGMM(src, 160, 144, { grid: 5, smooth: 1, iters: 8, init: pc.centers });
         // map full-window clusters to photo levels through the photo region (majority vote)
         const vote = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
         for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) vote[fw.labels[(j + 16) * 160 + i + 16]][pc.labels[j * 128 + i]]++;
@@ -53,7 +64,7 @@
         labels.set(full.labels); conf.set(full.conf); palette = full.centers;
         state.envTry = envTry;
       }
-      runs.push({ scr, labels, conf, palette, photo, hs, envTry: hasPhoto ? null : state.envTry });
+      runs.push({ scr, labels, conf, palette, photo, hs, envTry: hasPhoto ? null : state.envTry, frameLight: hasPhoto ? state.frameLight : null });
     }
     let best = runs[0];
     if (runs.length > 1) {
@@ -68,6 +79,7 @@
       state.hWin = { chosen: best.hs ? 'wide' : 'narrow', agree };
     } else state.hWin = null;
     state.envTry = best.envTry;
+    state.frameLight = best.frameLight;
     const { scr, labels, conf, photo } = best;
     let palette = best.palette;
     if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
@@ -84,6 +96,41 @@
       tot++; if (conf[j * 160 + i] < 0.5) low++;
     }
     return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot) };
+  }
+
+  // Album picture under very uneven light (see frameLight): the frame's drawing also tells whether the cells are read a
+  // little off their centres. On the striped pixels of a Game Boy Color the grid's phase can come out a third of a pixel
+  // or more off, and then each cell takes in part of its neighbour, which turns isolated grey pixels into white. Only the
+  // frame is read again, shifted along u (0.2 and 0.4 pixels each way, then 0.1 either side of the best) and then along
+  // v from there; the light measured on the frame read as it was is kept, and the shift with the frame cells nearest to
+  // their shades is applied to the window (state.S) if clearly better than none.
+  function framePhase(state, win) {
+    const { pyr, M, pitch } = state, S0 = state.S, inv = state.inverted;
+    const opt = { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1] };
+    const sampleFrame = (du, dv) => {
+      const S = { a: S0.a, b: [S0.b[0] + du, S0.b[1] + dv], r: S0.r }, rgb = new Float32Array(160 * 144 * 3);
+      for (const [i0, j0, nw, nh] of [[0, 0, 160, 16], [0, 128, 160, 16], [0, 16, 16, 112], [144, 16, 16, 112]]) {
+        const part = sampleScreen(pyr, M, S, i0, j0, nw, nh, opt).rgb;
+        for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) for (let ch = 0; ch < 3; ch++) rgb[((j0 + j) * 160 + i0 + i) * 3 + ch] = part[(j * nw + i) * 3 + ch];
+      }
+      return rgb;
+    };
+    const rgb0 = sampleFrame(0, 0), fl = frameLight(rgb0, inv);
+    if (!fl || !fl.used) return { used: false };
+    const res = (du, dv) => frameResidual(du || dv ? sampleFrame(du, dv) : rgb0, inv, fl.field);
+    const r0 = res(0, 0);
+    const along = (fixed, axisU) => {
+      const at = (d) => (axisU ? res(d, fixed) : res(fixed, d));
+      let best = 0, rb = axisU ? r0 : at(0);
+      for (const d of [-0.4, -0.2, 0.2, 0.4]) { const r = at(d); if (r < rb) { rb = r; best = d; } }
+      const b0 = best;
+      for (const d of [b0 - 0.1, b0 + 0.1]) { const r = at(d); if (r < rb) { rb = r; best = d; } }
+      return [Math.round(best * 10) / 10, rb];
+    };
+    const [du] = along(0, true), [dv, rv] = along(du, false);
+    const used = (du !== 0 || dv !== 0) && rv < TUNE.framePhaseGain * r0 && r0 - rv > TUNE.framePhaseMin;
+    if (used) state.S = { a: S0.a, b: [S0.b[0] + du, S0.b[1] + dv], r: S0.r };
+    return { used, du, dv, before: r0, after: rv };
   }
 
   // Games draw the screen with 8x8 tiles, and a repeated background (bricks, a pattern) is one tile used many times: every

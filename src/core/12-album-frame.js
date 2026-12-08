@@ -54,6 +54,131 @@
     }
     return { snapped: true, agree: same / n, marker };
   }
+  // Light over an album picture, measured on its frame, whose drawing is known. First, quickly, how much it varies: the
+  // median brightness of the frame's white cells in each part of a 3 x 3 split of the window, brightest over dimmest
+  // (1.0-1.6 on backlit screens; 3.5-5.4 on a Game Boy Color without its own light). Only when that spread passes
+  // TUNE.frameLight is the light fitted: a gain and an offset that vary smoothly over the 160 x 144 window (bilinear
+  // spline on 8 x 8 nodes with a smoothness penalty; inside the picture, where the frame says nothing, they carry on
+  // smoothly from it) and the colour of each shade, fitted together and robustly (scratches and glare on the frame weigh
+  // little). Shades are in brightness order as seen: an inverted palette turns the drawing's shades round. Returns the
+  // window's colours divided by that light and the shades' colours to start the reading from, used only if the frame's
+  // white, light grey and black are clearly apart, as in the drawing. The frame has few dark grey cells, so that shade
+  // starts halfway between light grey and black.
+  function frameLight(rgb, inverted) {
+    const T = albumTemplate(), Gn = 8, nn = Gn * Gn, m = 2 * nn, lam = 1, iters = 12;
+    const Y = (v) => 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2];
+    const white = inverted ? 3 : 0, parts = [[], [], [], [], [], [], [], [], []];
+    for (let i = 0; i < 160 * 144; i++) {
+      if (T.level[i] !== white) continue;
+      const x = i % 160, y = (i / 160) | 0;
+      parts[Math.min(2, Math.floor(y / 48)) * 3 + Math.min(2, Math.floor(x * 3 / 160))].push(0.299 * rgb[i * 3] + 0.587 * rgb[i * 3 + 1] + 0.114 * rgb[i * 3 + 2]);
+    }
+    const meds = parts.filter((v) => v.length >= 10).map((v) => { v.sort((a, b) => a - b); return v[v.length >> 1]; });
+    const spread = meds.length >= 2 ? Math.max(...meds) / Math.max(1, Math.min(...meds)) : 1;
+    if (!(spread > TUNE.frameLight)) return { spread, used: false };
+    const nodes = (x, y) => {
+      const fx0 = Math.min(Gn - 1.000001, (x + 0.5) / 160 * (Gn - 1)), fy0 = Math.min(Gn - 1.000001, (y + 0.5) / 144 * (Gn - 1));
+      const xi = Math.floor(fx0), yi = Math.floor(fy0), fx = fx0 - xi, fy = fy0 - yi, q = yi * Gn + xi;
+      return { q: [q, q + 1, q + Gn, q + Gn + 1], w: [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy] };
+    };
+    const cells = [];
+    for (let i = 0; i < 160 * 144; i++) {
+      if (T.level[i] < 0) continue;
+      cells.push({ i, k: inverted ? 3 - T.level[i] : T.level[i], nd: nodes(i % 160, (i / 160) | 0), rw: 1 });
+    }
+    let gN = new Float64Array(nn).fill(1), oN = new Float64Array(nn);
+    const at = (nd) => { let g = 0, o = 0; for (let a = 0; a < 4; a++) { g += nd.w[a] * gN[nd.q[a]]; o += nd.w[a] * oN[nd.q[a]]; } return [Math.max(0.05, g), o]; };
+    let mu = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], wsum = [0, 0, 0, 0];
+    for (let it = 0; it < iters; it++) {
+      // each shade's colour from the frame cells corrected by the current light
+      const s = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      wsum = [0, 0, 0, 0];
+      for (const c of cells) {
+        const [g, o] = at(c.nd);
+        wsum[c.k] += c.rw;
+        for (let ch = 0; ch < 3; ch++) s[c.k][ch] += c.rw * (rgb[c.i * 3 + ch] - o) / g;
+      }
+      mu = s.map((v, k) => (wsum[k] > 0 ? v.map((x) => x / wsum[k]) : mu[k]));
+      // the light from the shades' colours: rgb ~ g mu + o in every channel
+      const N = new Array(m * m).fill(0), r = new Array(m).fill(0);
+      for (const c of cells) {
+        const u = mu[c.k], y0 = rgb[c.i * 3], y1 = rgb[c.i * 3 + 1], y2 = rgb[c.i * 3 + 2];
+        const smm = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], sm = u[0] + u[1] + u[2];
+        const smy = u[0] * y0 + u[1] * y1 + u[2] * y2, sy = y0 + y1 + y2;
+        for (let a = 0; a < 4; a++) {
+          const p = c.nd.q[a], wp = c.rw * c.nd.w[a];
+          r[p] += wp * smy; r[nn + p] += wp * sy;
+          for (let b = 0; b < 4; b++) {
+            const q = c.nd.q[b], ww = wp * c.nd.w[b];
+            N[p * m + q] += ww * smm; N[p * m + nn + q] += ww * sm; N[(nn + p) * m + q] += ww * sm; N[(nn + p) * m + nn + q] += ww * 3;
+          }
+        }
+      }
+      const lvl = (mu[0][0] + mu[0][1] + mu[0][2]) / 3, per = cells.length / nn;
+      const lg = lam * per * lvl * lvl * 0.05, lo = lam * per * 0.05;
+      for (let yy = 0; yy < Gn; yy++) for (let xx = 0; xx < Gn; xx++) {
+        const a = yy * Gn + xx;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          if (xx + dx >= Gn || yy + dy >= Gn) continue;
+          const b = (yy + dy) * Gn + xx + dx;
+          N[a * m + a] += lg; N[b * m + b] += lg; N[a * m + b] -= lg; N[b * m + a] -= lg;
+          N[(nn + a) * m + nn + a] += lo; N[(nn + b) * m + nn + b] += lo; N[(nn + a) * m + nn + b] -= lo; N[(nn + b) * m + nn + a] -= lo;
+        }
+        N[a * m + a] += 1e-3 * lg; r[a] += 1e-3 * lg; N[(nn + a) * m + nn + a] += 1e-3 * lo;
+      }
+      const sol = solveLin(N, r, m);
+      if (!sol) return null;
+      for (let q = 0; q < nn; q++) { gN[q] = sol[q]; oN[q] = sol[nn + q]; }
+      // robust weights against the median residual
+      const res = cells.map((c) => {
+        const [g, o] = at(c.nd);
+        let e = 0;
+        for (let ch = 0; ch < 3; ch++) e += (rgb[c.i * 3 + ch] - (g * mu[c.k][ch] + o)) ** 2;
+        return Math.sqrt(e / 3);
+      });
+      const med = res.slice().sort((a, b) => a - b)[res.length >> 1] || 1;
+      cells.forEach((c, k) => { const z = res[k] / (4 * med); c.rw = z < 1 ? (1 - z * z) ** 2 : 0; });
+    }
+    // the whole window's colours divided by the light (mean gain 1, so the colours stay near those seen)
+    const gain = new Float32Array(160 * 144), off = new Float32Array(160 * 144);
+    let mg = 0;
+    for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) { const [g, o] = at(nodes(x, y)); gain[y * 160 + x] = g; off[y * 160 + x] = o; mg += g; }
+    mg /= 160 * 144;
+    const out = new Float32Array(rgb.length);
+    for (let i = 0; i < 160 * 144; i++) {
+      const g = gain[i] / mg;
+      for (let ch = 0; ch < 3; ch++) out[i * 3 + ch] = (rgb[i * 3 + ch] - off[i]) / g;
+    }
+    const init = mu.map((v) => v.map((x) => x * mg));
+    init[2] = init[1].map((x, ch) => (x + init[3][ch]) / 2);
+    const y0 = Y(mu[0]), y1 = Y(mu[1]), y3 = Y(mu[3]), span = y0 - y3, gap = TUNE.frameLightGap * span;
+    const ok = span > 0 && y0 - y1 > gap && y1 - y3 > gap && wsum[0] >= 50 && wsum[1] >= 50 && wsum[3] >= 50;
+    return { rgb: out, init, spread, used: ok, field: { gain, off } };
+  }
+  // How far the frame cells are from their shades under a light already measured (field, from frameLight), as a share
+  // of white to black (median): smallest when the cells are read at their centres. The shades' colours are taken again
+  // from these cells.
+  function frameResidual(rgb, inverted, field) {
+    const T = albumTemplate(), s = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], n = [0, 0, 0, 0];
+    for (let i = 0; i < 160 * 144; i++) {
+      if (T.level[i] < 0) continue;
+      const k = inverted ? 3 - T.level[i] : T.level[i];
+      n[k]++;
+      for (let ch = 0; ch < 3; ch++) s[k][ch] += (rgb[i * 3 + ch] - field.off[i]) / Math.max(0.05, field.gain[i]);
+    }
+    const mu = s.map((v, k) => v.map((x) => x / Math.max(1, n[k])));
+    const res = [];
+    for (let i = 0; i < 160 * 144; i++) {
+      if (T.level[i] < 0) continue;
+      const k = inverted ? 3 - T.level[i] : T.level[i], g = Math.max(0.05, field.gain[i]);
+      let e = 0;
+      for (let ch = 0; ch < 3; ch++) e += (rgb[i * 3 + ch] - (g * mu[k][ch] + field.off[i])) ** 2;
+      res.push(Math.sqrt(e / 3));
+    }
+    res.sort((a, b) => a - b);
+    const Y = (v) => 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2];
+    return res[res.length >> 1] / Math.max(1, Math.abs(Y(mu[0]) - Y(mu[3])));
+  }
   // the template as it lies in the unrotated cell grid when the screen is seen with view rotation r (see rotView)
   function rotTemplate(T, r) {
     const tw = r & 1 ? 144 : 160, th = r & 1 ? 160 : 144;
