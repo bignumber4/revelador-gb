@@ -24,6 +24,10 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 | Printer emulation | Microcontroller + link cable + computer |
 | **Revelador GB** | **The Game Boy you already have + a phone** |
 
+### How it works / Cómo funciona
+
+![How it works: phone photo, zoom on the LCD, pixel grid locked onto the screen, average colour of each cell, the 4 tones, and the recovered 160 × 144 picture](docs/how-it-works.png)
+
 ### What it does
 
 - Finds the screen's pixel grid on its own, with no corners to mark, and corrects perspective and lens curvature.
