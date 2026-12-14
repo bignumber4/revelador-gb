@@ -8,6 +8,8 @@ Sin cables, sin lector de cartuchos, sin emulador de Game Boy Printer, sin micro
 
 ### ▶ Try it / Pruébalo: **https://bignumber4.github.io/revelador-gb/**
 
+A hobby project, still being tested: see [what to expect](#what-to-expect). · Un proyecto personal, todavía en pruebas: mira [qué esperar](#qué-esperar).
+
 ![A phone photo of a Game Boy Advance SP screen showing a Game Boy Camera picture, and the 160 × 144 picture recovered from it](docs/before-after.png)
 
 [English](#english) · [Español](#español)
@@ -27,6 +29,23 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 ### How it works / Cómo funciona
 
 ![How it works: phone photo, zoom on the LCD, pixel grid locked onto the screen, average colour of each cell, the 4 tones, and the recovered 160 × 144 picture](docs/how-it-works.png)
+
+### What to expect
+
+Revelador GB has been tested on a handful of consoles, almost all with the same phone (an iPhone). This is how it does so far:
+
+| Console and screen | What to expect | Real photos tested |
+|---|---|---|
+| IPS mod with the pixel grid on (e.g. GBA SP) | ✅ The most reliable case | Several, from one console |
+| IPS with the pixel grid off, where the panel's own pixels show | ✅ Works, takes a few seconds longer | 3, GBA SP |
+| Original GBA with an IPS kit with no grid option | ✅ Works well | 3 |
+| IPS where only the vertical lines between pixels show | ⚠️ Works with a warning; one side of the picture can drift | 3, GBA SP |
+| GBA SP with its original front light (AGS-001) | ⚠️ New: worked in the 3 photos tested | 3 |
+| Original Game Boy Color, no backlight | ⚠️ Works with plenty of even light; reflections and shadows cause errors | About 10 |
+| Original Game Boy (DMG) and Game Boy Pocket | ❓ Hardly tested: only a few photos from the internet, too small or overexposed | – |
+| ModRetro Chromatic and other screens where no pixel grid shows | ❌ Doesn't work yet | – |
+
+**Camera pictures in the album frame are the best case.** In the 12 real photos where the exact original was available to compare with, between 91.5 % and 99.8 % of the pixels came out right: the picture looks the same, but some pixels can be one tone off. If every pixel must be exact, a cartridge dump is still the safest way. Screenshots of games and menus are newer and less tested.
 
 ### What it does
 
@@ -68,6 +87,29 @@ Game Boy Camera pictures in the album frame are the most reliable case: in the t
 - **Reflections or shadows on part of a camera picture:** light that falls off across the whole screen is measured on the album frame and taken out, but a reflection or a shadow that only touches the picture can turn whole areas one tone off.
 - **Very small or blurred screens** in the photo (less than about 6 phone pixels per Game Boy pixel): get closer.
 
+### FAQ
+
+**Do I need to turn on the pixel grid (pixel dividers) of my IPS screen?**
+No. It works with the grid on or off, but with it on it's the most reliable case.
+
+**Does it work on an unmodded console?**
+On an original Game Boy Color, yes, with plenty of even light. On a GBA SP with its front light, it worked in the few photos tested so far. The original Game Boy and the Game Boy Pocket have hardly been tested yet.
+
+**Is the result pixel-perfect?**
+Not always. Camera pictures in the album frame come out very close to the original, but a reflection, a shadow or a blurry photo can turn some pixels or areas one tone off.
+
+**Does it work with Game Boy Color games in colour?**
+No. It reads the 4 tones of the original Game Boy. Original Game Boy games shown with a colour palette on a Game Boy Color have been tested and work.
+
+**Is my photo uploaded anywhere?**
+No. Everything runs in your browser and the photo never leaves your phone.
+
+**Who made it?**
+The idea and the testing are by bignumber4: checking how it works and where it fails, photo after photo. The algorithm was written by Claude, Anthropic's AI, which refined it with every round of tests.
+
+**Will my console or my photo get fixed?**
+It's a hobby project with no schedule, so I can't promise when, or whether, a given case will work. But a photo that fails is the most useful thing you can send: every new kind of screen so far has needed changes, and each change is checked against all the earlier photos so that nothing that worked gets worse.
+
 ### Feedback welcome
 
 If a photo doesn't come out right, please [open an issue with the photo template](https://github.com/bignumber4/revelador-gb/issues/new/choose): attach the original phone photo and say which console and screen you used. If you also have the exact picture (from a cartridge dump, a printer emulator or an emulator), add it: it lets us measure the result pixel by pixel. Those cases are what help most to improve it.
@@ -83,6 +125,23 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 | Volcado del cartucho | Lector/grabador de cartuchos + ordenador |
 | Emulación de impresora | Microcontrolador + cable link + ordenador |
 | **Revelador GB** | **La Game Boy que ya tienes + un móvil** |
+
+### Qué esperar
+
+Revelador GB se ha probado en unas pocas consolas, casi siempre con el mismo móvil (un iPhone). Así funciona por ahora:
+
+| Consola y pantalla | Qué esperar | Fotos reales probadas |
+|---|---|---|
+| Mod IPS con la rejilla de píxeles activada (p. ej. GBA SP) | ✅ El caso más fiable | Varias, de una consola |
+| IPS con la rejilla apagada, en la que se ven los píxeles del propio panel | ✅ Funciona, tarda unos segundos más | 3, GBA SP |
+| GBA original con un kit IPS sin opción de rejilla | ✅ Funciona bien | 3 |
+| IPS en la que solo se ven las líneas verticales entre píxeles | ⚠️ Funciona con aviso; un lado de la imagen puede desviarse | 3, GBA SP |
+| GBA SP con su luz frontal de serie (AGS-001) | ⚠️ Nuevo: ha funcionado en las 3 fotos probadas | 3 |
+| Game Boy Color original, sin luz propia | ⚠️ Funciona con bastante luz y uniforme; los reflejos y las sombras dan errores | Unas 10 |
+| Game Boy original (DMG) y Game Boy Pocket | ❓ Casi sin probar: solo unas pocas fotos de internet, muy pequeñas o sobreexpuestas | – |
+| ModRetro Chromatic y otras pantallas en las que no se ve rejilla de píxeles | ❌ Todavía no funciona | – |
+
+**Las fotos de la cámara con el marco del álbum son el mejor caso.** En las 12 fotos reales en las que se tenía el original exacto para comparar, salieron bien entre el 91,5 % y el 99,8 % de los píxeles: la imagen se ve igual, pero algunos píxeles pueden salir un tono desviados. Si necesitas que cada píxel sea exacto, el volcado del cartucho sigue siendo lo más seguro. Los pantallazos de juegos y menús son más recientes y están menos probados.
 
 ### Qué hace
 
@@ -123,6 +182,29 @@ Las fotos de la Game Boy Camera con el marco del álbum son el caso más fiable:
 - **Pantallas IPS en las que solo se ven las líneas verticales entre píxeles:** la rejilla es débil y la lectura puede desviarse en un lado de la foto. La app te avisa.
 - **Reflejos o sombras sobre una parte de la foto de la cámara:** la luz que cae de un lado a otro de la pantalla se mide en el marco del álbum y se descuenta, pero un reflejo o una sombra que solo toca la foto puede dejar zonas enteras con un tono desviado.
 - **Pantallas muy pequeñas o borrosas** en la foto (menos de unos 6 píxeles del móvil por píxel de Game Boy): acércate más.
+
+### Preguntas frecuentes
+
+**¿Tengo que activar la rejilla de píxeles de mi pantalla IPS?**
+No. Funciona con la rejilla activada o apagada, aunque activada es el caso más fiable.
+
+**¿Funciona en una consola sin modificar?**
+En una Game Boy Color original, sí, con bastante luz y uniforme. En una GBA SP con su luz frontal ha funcionado en las pocas fotos probadas hasta ahora. La Game Boy original y la Game Boy Pocket todavía están casi sin probar.
+
+**¿El resultado es exacto píxel a píxel?**
+No siempre. Las fotos de la cámara con el marco del álbum salen muy parecidas al original, pero un reflejo, una sombra o una foto borrosa pueden dejar algunos píxeles o zonas un tono desviados.
+
+**¿Funciona con los juegos en color de Game Boy Color?**
+No. Lee los 4 tonos de la Game Boy original. Los juegos de la Game Boy original mostrados con una paleta de color en una Game Boy Color sí se han probado y funcionan.
+
+**¿Se sube mi foto a algún sitio?**
+No. Todo se procesa en el navegador y la foto no sale del teléfono.
+
+**¿Quién lo ha hecho?**
+La idea y las pruebas son de bignumber4: comprobar cómo funciona y dónde falla, foto a foto. El algoritmo lo ha escrito Claude, la IA de Anthropic, que lo ha ido afinando con cada tanda de pruebas.
+
+**¿Se va a arreglar mi consola o mi foto?**
+Es un proyecto personal y sin calendario, así que no puedo prometer cuándo, ni si, funcionará un caso concreto. Pero una foto que falla es lo más útil que puedes enviar: cada tipo de pantalla nuevo ha necesitado cambios hasta ahora, y cada cambio se comprueba con todas las fotos anteriores para que no empeore nada de lo que ya funcionaba.
 
 ### Se agradecen las pruebas
 
