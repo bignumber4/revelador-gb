@@ -1,16 +1,16 @@
 # Revelador GB
 
 **Get your Game Boy Camera pictures out with nothing but the Game Boy and your phone.**
-No cables, no cartridge reader, no Game Boy Printer emulator, no microcontroller. Take a photo of the screen and get back the original 4-tone picture, pixel by pixel.
+No cables, no cartridge reader, no Game Boy Printer emulator, no microcontroller. Take a photo of the screen and it rebuilds the 4-tone picture, pixel by pixel. With a good photo it comes out very close to the original, though not always exact.
 
 **Saca las fotos de tu Game Boy Camera solo con la Game Boy y el móvil.**
-Sin cables, sin lector de cartuchos, sin emulador de Game Boy Printer, sin microcontroladores. Haces una foto a la pantalla y recuperas la imagen original de 4 tonos, píxel a píxel.
+Sin cables, sin lector de cartuchos, sin emulador de Game Boy Printer, sin microcontroladores. Haces una foto a la pantalla y reconstruye la imagen de 4 tonos, píxel a píxel. Con una buena foto sale muy parecida a la original, aunque no siempre exacta.
 
 ### ▶ Try it / Pruébalo: **https://bignumber4.github.io/revelador-gb/**
 
 A hobby project, still being tested: see [what to expect](#what-to-expect). · Un proyecto personal, todavía en pruebas: mira [qué esperar](#qué-esperar).
 
-![A phone photo of a Game Boy Advance SP screen showing a Game Boy Camera picture, and the 160 × 144 picture recovered from it](docs/before-after.png)
+![A phone photo of a Game Boy Advance SP screen showing a Game Boy Camera picture, and the 160 × 144 picture the app rebuilt from it](docs/before-after.png)
 
 [English](#english) · [Español](#español)
 
@@ -18,21 +18,21 @@ A hobby project, still being tested: see [what to expect](#what-to-expect). · U
 
 ### Why
 
-Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge reader to dump the save, or a microcontroller pretending to be a Game Boy Printer, plus a cable for the link port. Revelador GB only needs what you already have in your pocket.
+Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge reader to dump the save, or a microcontroller pretending to be a Game Boy Printer, plus a cable for the link port. Revelador GB only needs what you already have in your pocket. The trade-off: it reads the picture from a photo, so the result is only as good as the photo.
 
-| | What you need |
-|---|---|
-| Cartridge dump | Cartridge reader/flasher + computer |
-| Printer emulation | Microcontroller + link cable + computer |
-| **Revelador GB** | **The Game Boy you already have + a phone** |
+| | What you need | What you get |
+|---|---|---|
+| Cartridge dump | Cartridge reader/flasher + computer | An exact copy of the pictures |
+| Printer emulation | Microcontroller + link cable + computer | An exact copy of each printed picture |
+| **Revelador GB** | **The Game Boy you already have + a phone** | **A reconstruction from a photo: very close, not always exact** |
 
 ### How it works / Cómo funciona
 
-![How it works: phone photo, zoom on the LCD, pixel grid locked onto the screen, average colour of each cell, the 4 tones, and the recovered 160 × 144 picture](docs/how-it-works.png)
+![How it works: phone photo, zoom on the LCD, pixel grid locked onto the screen, average colour of each cell, the 4 tones, and the rebuilt 160 × 144 picture](docs/how-it-works.png)
 
 ### What to expect
 
-Revelador GB has been tested on a handful of consoles, almost all with the same phone (an iPhone). This is how it does so far:
+So far Revelador GB has been tested by its author, on a handful of consoles and almost always with the same phone (an iPhone), plus a few photos found on the internet. Photos from other people, phones and consoles are still missing. This is how it does so far:
 
 | Console and screen | What to expect | Real photos tested |
 |---|---|---|
@@ -118,17 +118,17 @@ If a photo doesn't come out right, please [open an issue with the photo template
 
 ### Por qué
 
-Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de cartuchos para volcar la partida, o un microcontrolador que se hace pasar por la Game Boy Printer, más un cable para el puerto link. Revelador GB solo necesita lo que ya llevas en el bolsillo.
+Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de cartuchos para volcar la partida, o un microcontrolador que se hace pasar por la Game Boy Printer, más un cable para el puerto link. Revelador GB solo necesita lo que ya llevas en el bolsillo. A cambio, lee la imagen de una foto, así que el resultado depende de lo buena que sea la foto.
 
-| | Qué necesitas |
-|---|---|
-| Volcado del cartucho | Lector/grabador de cartuchos + ordenador |
-| Emulación de impresora | Microcontrolador + cable link + ordenador |
-| **Revelador GB** | **La Game Boy que ya tienes + un móvil** |
+| | Qué necesitas | Qué obtienes |
+|---|---|---|
+| Volcado del cartucho | Lector/grabador de cartuchos + ordenador | Una copia exacta de las fotos |
+| Emulación de impresora | Microcontrolador + cable link + ordenador | Una copia exacta de cada foto impresa |
+| **Revelador GB** | **La Game Boy que ya tienes + un móvil** | **Una reconstrucción a partir de una foto: muy parecida, no siempre exacta** |
 
 ### Qué esperar
 
-Revelador GB se ha probado en unas pocas consolas, casi siempre con el mismo móvil (un iPhone). Así funciona por ahora:
+Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y casi siempre con el mismo móvil (un iPhone), además de unas pocas fotos sacadas de internet. Faltan fotos de otras personas, otros móviles y otras consolas. Así funciona por ahora:
 
 | Consola y pantalla | Qué esperar | Fotos reales probadas |
 |---|---|---|
