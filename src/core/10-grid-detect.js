@@ -6,30 +6,35 @@
     const seeds = findSeeds(pyr, opt.maxSeeds || 6);
     const tried = [];
     let best = null;
+    // a candidate locked on a small patch around the seed and scored: tiles locked, edge contrast, how uniform the cells
+    // are, and whether pixel boundaries lie on lattice lines (rejects diagonal/checkerboard lattices)
+    const evaluate = (c0, s) => {
+      // spectral pitch estimates can be a few % off (perspective, blur): retry slightly rescaled lattices
+      let c = c0, r = null;
+      for (const sc of [1, 0.95, 1.05, 0.9, 1.1]) {
+        const cc = sc === 1 ? c0 : { bu: [c0.bu[0] / sc, c0.bu[1] / sc], bv: [c0.bv[0] / sc, c0.bv[1] / sc], pitch: c0.pitch * sc, snr: c0.snr };
+        const rr = lockLattice(pyr, hFromBasis(cc.bu, cc.bv, s.x, s.y), { pitch: cc.pitch, T: 8, S: 4, startRadius: 1, limitRadius: 2, maxIter: 8, poly: false, refineIters: 1, extendRefine: false });
+        if (!r || (rr.nGood || 0) > (r.nGood || 0)) { r = rr; c = cc; }
+        if ((rr.nGood || 0) >= 6) break;
+      }
+      let score = 0, R2 = 0, eSup = 0;
+      if (r.ok) {
+        // center of the locked patch
+        let sa = 0, sb = 0, sn = 0;
+        for (const t of r.tiles.values()) if (t.uU != null && t.vU != null) { sa += t.a; sb += t.b; sn++; }
+        R2 = cellUniformity(pyr, r.M, Math.round(sa / sn) * 8, Math.round(sb / sn) * 8, 32, c.pitch, 0.15, 0.85);
+        let eu = 0, ev = 0, en = 0;
+        for (const t of r.tiles.values()) if (t.uU != null && t.vU != null && t.m) { eu += t.m.ue.snr; ev += t.m.ve.snr; en++; }
+        eSup = en ? Math.max(eu, ev) / en : 0;
+        score = r.nGood * Math.min(r.meanSnr, 20) * Math.max(0, R2) * Math.max(0, R2) * Math.min(1, eSup / 4);
+      }
+      return { c, r, score, R2, eSup };
+    };
     for (const s of seeds) {
       const pk = (spectralPeaks(pyr, s.x, s.y, pmax) || []).filter(p => { const q = 1 / Math.hypot(p.fx, p.fy); return q >= pmin * 0.45 && q <= pmax * 2.2; });
       const cands = latticeCandidates(pk).filter(c => c.pitch >= pmin && c.pitch <= pmax);
       for (const c0 of cands) {
-        // spectral pitch estimates can be a few % off (perspective, blur): retry slightly rescaled lattices
-        let c = c0, r = null;
-        for (const sc of [1, 0.95, 1.05, 0.9, 1.1]) {
-          const cc = sc === 1 ? c0 : { bu: [c0.bu[0] / sc, c0.bu[1] / sc], bv: [c0.bv[0] / sc, c0.bv[1] / sc], pitch: c0.pitch * sc, snr: c0.snr };
-          const rr = lockLattice(pyr, hFromBasis(cc.bu, cc.bv, s.x, s.y), { pitch: cc.pitch, T: 8, S: 4, startRadius: 1, limitRadius: 2, maxIter: 8, poly: false, refineIters: 1, extendRefine: false });
-          if (!r || (rr.nGood || 0) > (r.nGood || 0)) { r = rr; c = cc; }
-          if ((rr.nGood || 0) >= 6) break;
-        }
-        let score = 0, R2 = 0, eSup = 0;
-        if (r.ok) {
-          // center of the locked patch
-          let sa = 0, sb = 0, sn = 0;
-          for (const t of r.tiles.values()) if (t.uU != null && t.vU != null) { sa += t.a; sb += t.b; sn++; }
-          R2 = cellUniformity(pyr, r.M, Math.round(sa / sn) * 8, Math.round(sb / sn) * 8, 32, c.pitch, 0.15, 0.85);
-          // edge support: pixel boundaries must lie on lattice lines (rejects diagonal/checkerboard lattices)
-          let eu = 0, ev = 0, en = 0;
-          for (const t of r.tiles.values()) if (t.uU != null && t.vU != null && t.m) { eu += t.m.ue.snr; ev += t.m.ve.snr; en++; }
-          eSup = en ? Math.max(eu, ev) / en : 0;
-          score = r.nGood * Math.min(r.meanSnr, 20) * Math.max(0, R2) * Math.max(0, R2) * Math.min(1, eSup / 4);
-        }
+        const { c, r, score, R2, eSup } = evaluate(c0, s);
         tried.push({ seed: s, pitch: c.pitch, score, nGood: r.nGood || 0, snr: r.meanSnr || 0, R2, eSup, bu: c.bu, bv: c.bv, _c: c, _r: r });
         // prefer the coarser lattice when it is a parallel super-lattice (x2) with similar evidence (sub-harmonic case)
         const parallel = best ? Math.abs(Math.abs((c.bu[0] * best.c.bu[0] + c.bu[1] * best.c.bu[1]) / (Math.hypot(c.bu[0], c.bu[1]) * Math.hypot(best.c.bu[0], best.c.bu[1]))) - 1) < 0.02 : false;
@@ -96,21 +101,68 @@
         break;
       }
     }
-    const g = lockLattice(pyr, best.r.H, Object.assign({ pitch: best.c.pitch, T: 8, S: 4, startRadius: 2, maxIter: 70, snrMin: 3, poly: opt.poly !== false, calib: null, imgW: W, imgH: Hh }, opt.lockOpt || {}));
+    const fullLock = (b) => lockLattice(pyr, b.r.H, Object.assign({ pitch: b.c.pitch, T: 8, S: 4, startRadius: 2, maxIter: 70, snrMin: 3, poly: opt.poly !== false, calib: null, imgW: W, imgH: Hh }, opt.lockOpt || {}));
+    // extent of a locked lattice and its step along u and along v at the centre of it
+    const shape = (g) => {
+      let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+      for (const t of g.tiles.values()) if (t.oku && t.okv && t.uU != null && t.vU != null) { a0 = Math.min(a0, t.a); a1 = Math.max(a1, t.a); b0 = Math.min(b0, t.b); b1 = Math.max(b1, t.b); }
+      const T = g.T, ext = { u0: a0 * T - T / 2, u1: a1 * T + T / 2, v0: b0 * T - T / 2, v1: b1 * T + T / 2 };
+      const cu = (ext.u0 + ext.u1) / 2, cv = (ext.v0 + ext.v1) / 2, pc = mapUV(g.M, cu, cv), pu = mapUV(g.M, cu + 1, cv), pv = mapUV(g.M, cu, cv + 1);
+      return { ext, su: Math.hypot(pu[0] - pc[0], pu[1] - pc[1]), sv: Math.hypot(pv[0] - pc[0], pv[1] - pc[1]) };
+    };
+    let g = fullLock(best), sh = g.ok ? shape(g) : null;
+    // Game Boy pixels are square, and a photo taken roughly head-on keeps them nearly so: at the centre of the screen
+    // the two steps of the lattice differ by 0-4 % in every photo of the bench that comes out right. A lattice clearly
+    // longer along one axis (or one that does not grow over the screen) can have that axis on something else: the
+    // horizontal lines of the front light of a GBA SP, 0.8 pixels apart and much stronger than the rows of pixels, or,
+    // on an IPS that only shows vertical lines between pixels, a step guessed along the axis without lines. Then each
+    // axis of the starting lattice in turn takes the other's step, and the square one that locks best is locked over
+    // the screen; it is kept if it did not grow before, or if it comes out square where the first one did not (in a
+    // photo taken at a slant, both settle on the same slanted lattice and the first one stays).
+    let square = null;
+    if (TUNE.square && (!g.ok || Math.abs(Math.log(sh.su / sh.sv)) > TUNE.square)) {
+      const fu = Math.hypot(best.c.bu[0], best.c.bu[1]), fv = Math.hypot(best.c.bv[0], best.c.bv[1]);
+      // which axis had the shorter step: the locked lattice's if it grew, else the starting one's
+      const vShorter = sh ? sh.sv < sh.su : fv > fu;
+      square = { from: sh ? [sh.su, sh.sv] : [1 / fu, 1 / fv] };
+      let alt = null;
+      for (const [ku, kv] of [[1, fu / fv], [fv / fu, 1]]) {
+        if (Math.abs(Math.log(ku * kv)) < 1e-9) continue;
+        const bu = [best.c.bu[0] * ku, best.c.bu[1] * ku], bv = [best.c.bv[0] * kv, best.c.bv[1] * kv];
+        const e = evaluate({ bu, bv, pitch: 1 / Math.hypot(bu[0], bu[1]), snr: best.c.snr }, best.s);
+        // lines finer than the pixels: the axis that changed was the one with the shorter step
+        if (e.r.ok && e.r.nGood >= 6 && e.score > 0 && (!alt || e.score > alt.score)) alt = { s: best.s, c: e.c, r: e.r, score: e.score, lines: ku === 1 ? vShorter : !vShorter };
+      }
+      if (alt) {
+        const g2 = fullLock(alt), sh2 = g2.ok ? shape(g2) : null;
+        if (g2.ok && (!g.ok || Math.abs(Math.log(sh2.su / sh2.sv)) <= TUNE.square)) {
+          best = alt; g = g2; sh = sh2;
+          square.to = [sh2.su, sh2.sv]; square.lines = alt.lines;
+        }
+      }
+    }
     if (!g.ok) return { ok: false, reason: 'grow-failed', tried };
     // pitch in full-res pixels (local, at lattice center)
-    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
-    for (const t of g.tiles.values()) if (t.oku && t.okv && t.uU != null && t.vU != null) { a0 = Math.min(a0, t.a); a1 = Math.max(a1, t.a); b0 = Math.min(b0, t.b); b1 = Math.max(b1, t.b); }
-    const T = g.T;
-    const ext = { u0: a0 * T - T / 2, u1: a1 * T + T / 2, v0: b0 * T - T / 2, v1: b1 * T + T / 2 };
+    const T = g.T, ext = sh.ext;
     const pc = mapUV(g.M, (ext.u0 + ext.u1) / 2, (ext.v0 + ext.v1) / 2), px = mapUV(g.M, (ext.u0 + ext.u1) / 2 + 1, (ext.v0 + ext.v1) / 2);
     const pitch = Math.hypot(px[0] - pc[0], px[1] - pc[1]);
     if (TUNE.sub && !(harm && harm.doubled)) {
       // the block test on the whole fitted grid, at the centre of the screen (also when the fine grid won by itself): its
       // phase gives where the Game Boy pixels start; then everything is handed on in Game Boy pixels (lattice, extent,
       // pitch, fitted tiles)
-      const n = 48, u0 = Math.round((ext.u0 + ext.u1) / 2) - n / 2, v0 = Math.round((ext.v0 + ext.v1) / 2) - n / 2;
-      const bt = blockTest(pyr, g.M, pitch, u0, v0, n);
+      // at the centre first; where the picture is flat there (a white area says nothing), at eight patches around it, and
+      // then only for k = 3 or 4 (2 x 2 blocks also turn up in drawings made of thick lines) and only if a screen of
+      // Game Boy pixels k times the lattice's step fits in the photo (the lines of a GBA SP's front light beat with the
+      // rows every 4 rows, which also looks like 4 x 4 blocks)
+      const n = 48, cu = Math.round((ext.u0 + ext.u1) / 2), cv = Math.round((ext.v0 + ext.v1) / 2), wu = ext.u1 - ext.u0, wv = ext.v1 - ext.v0;
+      const fits = (k) => 144 * k * pitch <= 1.05 * Math.min(W, Hh) && 160 * k * pitch <= 1.05 * Math.max(W, Hh);
+      let bt = null, u0 = cu - n / 2, v0 = cv - n / 2;
+      for (const [fx, fy] of [[0, 0], [-0.25, 0], [0.25, 0], [0, -0.25], [0, 0.25], [-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) {
+        if ((fx || fy) && !fits(3)) break;
+        const pu = Math.round(cu + fx * wu) - n / 2, pv = Math.round(cv + fy * wv) - n / 2;
+        const b = blockTest(pyr, g.M, pitch, pu, pv, n);
+        if (b && (fx === 0 && fy === 0 || (b.k >= 3 && fits(b.k)))) { bt = b; u0 = pu; v0 = pv; break; }
+      }
       if (bt) {
         const k = bt.k, ou = u0 + bt.pu, ov = v0 + bt.pv;
         const tiles = new Map();
@@ -121,9 +173,9 @@
         }
         const lock = Object.assign({}, g, { T: 8, tiles, nGood: tiles.size, rms: g.rms / k });
         const extK = { u0: (ext.u0 - ou) / k, u1: (ext.u1 - ou) / k, v0: (ext.v0 - ov) / k, v1: (ext.v1 - ov) / k };
-        return { ok: true, M: Object.assign({}, g.M, { S: { k, ou, ov } }), lock, ext: extK, pitch: pitch * k, seedPitch: best.c.pitch, tried, harm, sub: { k, f: bt.f, med: bt.med } };
+        return { ok: true, M: Object.assign({}, g.M, { S: { k, ou, ov } }), lock, ext: extK, pitch: pitch * k, seedPitch: best.c.pitch, tried, harm, square, sub: { k, f: bt.f, med: bt.med } };
       }
     }
-    return { ok: true, M: g.M, lock: g, ext, pitch, seedPitch: best.c.pitch, tried, harm };
+    return { ok: true, M: g.M, lock: g, ext, pitch, seedPitch: best.c.pitch, tried, harm, square };
   }
 

@@ -32,7 +32,10 @@
     };
     const pl = placeWindow(pyr, det.M, det.pitch, region, { coherent, debug: opt.debug, debugPlace: opt.debugPlace, album: opt.album });
     T.placement = now();
-    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
+    // lines finer than the pixels all over the screen (the front light of a GBA SP, see detectLattice): each cell is read
+    // over most of one line period, so that every cell takes in about the same amount of line
+    const sampleWin = opt.sampleWin || (det.square && det.square.lines ? TUNE.linesWin : undefined);
+    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin, album: !!pl.album };
     report('classify');
     const cls = classifyScreen(state);
     T.classify = now();
@@ -43,7 +46,7 @@
       corners: screenCorners(state), pitch: det.pitch,
       // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
       // too small, blurred or reflective in the photo, and the window and the tones are guesses
-      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, sub: det.sub, ringDensity: pl.ringDensity, frameLight: state.frameLight, framePhase: state.framePhase },
+      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, frameLight: state.frameLight, framePhase: state.framePhase },
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
   }
