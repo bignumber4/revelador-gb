@@ -6,7 +6,7 @@
   const I18N = {
     es: {
       docTitle: "Revelador de Game Boy Camera",
-      lede: "Haz una foto a la pantalla de tu Game Boy mientras muestra una imagen de la Game Boy Camera. Te devuelvo la imagen original, píxel a píxel, lista para compartir.",
+      lede: "Haz una foto a la pantalla de tu Game Boy mientras muestra una imagen de la Game Boy Camera. La reconstruyo píxel a píxel, lista para compartir: con una buena foto sale muy parecida a la original, aunque no siempre exacta.",
       inTitle: "Foto de la pantalla",
       tipsTitle: "Para una buena lectura",
       tip1: "Abre la foto en el álbum de la cámara, con su marco.",
@@ -97,7 +97,7 @@
     },
     en: {
       docTitle: "Revelador GB: Game Boy Camera photo recovery",
-      lede: "Take a photo of your Game Boy screen while it shows a Game Boy Camera picture. You get the original image back, pixel by pixel, ready to share.",
+      lede: "Take a photo of your Game Boy screen while it shows a Game Boy Camera picture. It's rebuilt pixel by pixel, ready to share: with a good photo it comes out very close to the original, though not always exact.",
       inTitle: "Photo of the screen",
       tipsTitle: "For a clean read",
       tip1: "Open the picture in the camera's album, with its frame.",
