@@ -22,9 +22,10 @@
       let palette, photo = null;
       if (hasPhoto) {
         // Album frame recognised at this placement and the light over it very uneven (a reflective screen lit from one
-        // side, as on a Game Boy Color without its own light): the light is measured on the frame, whose drawing is
-        // known, and the colours of the whole window are divided by it before reading. The reading starts from the
-        // shades' colours seen on the frame: on its own, the picture's model takes light falling off as darker shades.
+        // side, as on a Game Boy Color without its own light): the light is measured on the frame, on the cells whose
+        // shade the sketch gives, and the colours of the whole window are divided by it before reading. The reading
+        // starts from the shades' colours seen on the frame: on its own, the picture's model takes light falling off as
+        // darker shades.
         const fl = state.album && TUNE.frameLight ? frameLight(scr.rgb, state.inverted) : null;
         const lit = !!(fl && fl.used);
         const src = lit ? fl.rgb : scr.rgb;
@@ -84,7 +85,7 @@
     let palette = best.palette;
     if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
     if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
-    // album frame recognised at this exact placement: write the frame from its drawing
+    // album frame recognised at this exact placement: write the cells of its sketch
     state.frameSnap = state.album ? snapAlbumFrame(labels, conf) : null;
     // games and menus: spoilt copies of a repeated background tile
     state.tiles = !hasPhoto && TUNE.tiles ? tileConsensus(labels) : null;
@@ -98,7 +99,7 @@
     return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot) };
   }
 
-  // Album picture under very uneven light (see frameLight): the frame's drawing also tells whether the cells are read a
+  // Album picture under very uneven light (see frameLight): the frame's sketch also tells whether the cells are read a
   // little off their centres. On the striped pixels of a Game Boy Color the grid's phase can come out a third of a pixel
   // or more off, and then each cell takes in part of its neighbour, which turns isolated grey pixels into white. Only the
   // frame is read again, shifted along u (0.2 and 0.4 pixels each way, then 0.1 either side of the best) and then along

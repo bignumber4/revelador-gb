@@ -27,4 +27,5 @@ Web-app de un solo archivo que recupera las fotos de la Game Boy Camera a partir
 
 - Un arreglo pensado para un tipo de pantalla debe activarse solo cuando se mide la causa que corrige, no con un umbral general que también afecte a las demás.
 - Los umbrales van en `TUNE` (07-tuning.js).
-- Cuando se ve el marco del álbum, su diseño es conocido: sirve como referencia objetiva para elegir entre alternativas.
+- Cuando se ve el marco del álbum, sus formas grandes son conocidas por el esquema de rectángulos de `12-album-frame.js`: sirven como referencia objetiva para elegir entre alternativas.
+- No metas en el código el dibujo del marco ni otros gráficos de Nintendo copiados píxel a píxel: del marco solo se guarda ese esquema (bandas y agujeros, sin la «A» ni los detalles de la tira).

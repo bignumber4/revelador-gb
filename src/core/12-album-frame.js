@@ -1,36 +1,46 @@
   // ---------------------------------------------------------------- album frame
-  // Album pictures are shown inside a fixed film-strip frame: number at the top left, strip and "A" icon at the bottom.
-  // The frame is not symmetric, so matching it fixes the screen window and its orientation exactly, even when the picture
-  // has little dither (bright, flat areas) and the dither evidence alone is ambiguous. A negative match means the palette
-  // is inverted. Data, for the frame cells (the 160x144 screen minus the 128x112 picture) row by row: the shade of each
-  // cell, 2 bits (0 = white .. 3 = black), and whether that shade is fixed, 1 bit. Not fixed: the picture number and a few
-  // corner cells. The position marker in the strip moves with the picture number and is found on each reading.
-  const ALBUM_LEVELS = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAADwAAAAAAAAAAAAAAP///////////////////////////8AAAP/wAAA8AAAAAAAAAAAAAAD////////////////////////////AAAD/8AAAPAAAAAAAAAAAAAAA////////////////////////////wAAA//VAADwAAAAAAAAAAAAAAP///////////////////////////9UAAP/1QAA8AAAAAAAAAAAAAAD////////////////////////////VAAD/9UAAPAAAAAAAAAAAAAAA////////////////////////////1QAA//VAADwAAAAAAAAAAAAAAP///////////////////////////9UAAP/1QAA8AAAAAAAAAAAAAAD////////////////////////////VAAD//UAA/AAAAAAAAAAAAAAA////////////////////////////9QAD//////wAAAAAAAAAAAAAAP///////////////////P/////////////////8AAAAAAAAAAAAAAD//////////////////////////////////////AAAAAAAAAAAAAAA//////////////////////////////////////wAAAAAAAAAAAAAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1qoA/1UAA//YBYD/VAAD/+KqYP9UAAP/mQWY/1QAA/+h/Xj///////////////////////////////////////////9UAAP/k8ds////////////////////////////////////////////VAAD/5PHbP///////////////////////////////////////////1QAAFCT/2xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAABQl8dv///////////////////////////////////////////////8QJfHbzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMFCQBW////////////////////////////////////////////////wQlqtvdXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXVxUZ0F73V1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dVWyr391dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXVVy5vfdXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1Vd//3////////////////////////////////////////////////RV2/n8zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzEFX1f////////////////////////////////////////////////8BFX9UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFUKBVVQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVVCg==';
-  const ALBUM_FIXED = '//////////////////////////////////////////////////////////////////////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf/////////f////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////v/////////////////////////7//////////////////////////n/////////////////////////93/////////////////////////////////////////////////////////////////////////////////////////////////////////9//////////////////////////z/////////////////////////+L///////////////////////8DzP9//////////////////////x/M=';
+  // Album pictures are shown inside a fixed film-strip frame: a white band along the top, sprocket holes down both sides,
+  // and a strip and an icon along the bottom. The frame is not symmetric, so matching it fixes the screen window and its
+  // orientation exactly, even when the picture has little dither (bright, flat areas) and the dither evidence alone is
+  // ambiguous. A negative match means the palette is inverted. Only a sketch of the frame is kept: where its large plain
+  // shapes lie on the 160x144 screen, as rectangles of one shade (0 = white, 1 = light grey, 3 = black). What it leaves
+  // out (the picture number, the edge rows of each hole, the icon at the bottom left and the dashes and frames of the
+  // strip along the bottom) is read from the photo.
   const ALBUM_MIN = 0.45, ALBUM_MARGIN = 0.12; // match strength, and lead over any other orientation or offset
   let albumCache = null;
+  function albumSketch() {
+    const level = new Int8Array(160 * 144).fill(-1);
+    const fill = (x, y, w, h, s) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) level[j * 160 + i] = s; };
+    fill(0, 0, 160, 3, 0); // white band along the top
+    fill(0, 3, 160, 125, 3); // black around the picture
+    fill(16, 16, 128, 112, -1); // the picture
+    fill(16, 3, 45, 13, -1); // the picture number
+    for (const x of [3, 146]) {
+      // a white tab under the band at each corner, with a light grey band on its left
+      fill(x, 3, 11, 8, 0); fill(x, 6, 3, 5, 1); fill(x, 11, 11, 1, -1);
+      // sprocket holes, 11 x 12 cells every 24 rows: light grey along the top and the left, white inside (their first,
+      // fifth and last rows, with the rounded corners, are left out)
+      for (let y = 24; y < 128; y += 24) { fill(x, y, 11, 12, -1); fill(x, y + 1, 11, 3, 1); fill(x, y + 5, 3, 6, 1); fill(x + 3, y + 5, 8, 6, 0); }
+    }
+    fill(0, 124, 14, 20, -1); // the icon at the bottom left
+    fill(0, 128, 160, 16, -1); // the strip along the bottom: only its plain bands (its dashes and frames are left out)
+    fill(14, 128, 132, 3, 3); fill(14, 131, 132, 1, 1); fill(14, 132, 132, 1, 3); fill(14, 134, 132, 1, 3);
+    fill(14, 139, 132, 1, 3); fill(14, 141, 132, 1, 3); fill(14, 142, 132, 2, 0);
+    return level;
+  }
   function albumTemplate() {
     if (albumCache) return albumCache;
-    const dec = (b64) => (typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary'));
-    const lb = dec(ALBUM_LEVELS), mb = dec(ALBUM_FIXED);
-    const level = new Int8Array(160 * 144).fill(-1), val = new Float64Array(160 * 144), use = new Uint8Array(160 * 144);
+    const level = albumSketch(), val = new Float64Array(160 * 144), use = new Uint8Array(160 * 144);
     const LUMA = [1, 0.67, 0.33, 0.05];
-    let k = 0;
-    for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) {
-      if (x >= 16 && x < 144 && y >= 16 && y < 128) continue;
-      const lv = (lb.charCodeAt(k >> 2) >> (6 - 2 * (k & 3))) & 3, fixed = (mb.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1;
-      k++;
-      if (!fixed) continue;
-      const i = y * 160 + x;
-      level[i] = lv; use[i] = 1; val[i] = LUMA[lv];
-    }
+    for (let i = 0; i < 160 * 144; i++) if (level[i] >= 0) { use[i] = 1; val[i] = LUMA[level[i]]; }
     albumCache = { level, val, use, spectra: new Map() };
     return albumCache;
   }
-  // Rewrite the frame of an album picture from the known drawing: thin lines and low-contrast edges are where reading
-  // fails, and the drawing never changes. Kept as read: the picture number and the position marker of the strip, a 5x6
-  // block 4 columns further for each picture, found as the block that differs most from the strip's regular pattern.
-  // Only done when the reading already matches the drawing in most cells (another frame design is left as read).
+  // Rewrite the cells of the sketch in the frame of an album picture: thin lines and low-contrast edges are where reading
+  // fails, and those shapes never change. Kept as read: everything the sketch leaves out, and the position marker of the
+  // strip, a 5x6 block 4 columns further for each picture (its dark grey border crosses two of the strip's black bands),
+  // found as the block that differs most from the sketch. Only done when the reading already matches the sketch in most
+  // cells (another frame design is left as read).
   function snapAlbumFrame(labels, conf) {
     const T = albumTemplate();
     // agreement in light (0, 1) versus dark (2, 3): uneven lighting swaps neighbouring shades, another design does not match
@@ -54,15 +64,15 @@
     }
     return { snapped: true, agree: same / n, marker };
   }
-  // Light over an album picture, measured on its frame, whose drawing is known. First, quickly, how much it varies: the
+  // Light over an album picture, measured on the cells of its frame given by the sketch. First, how much it varies: the
   // median brightness of the frame's white cells in each part of a 3 x 3 split of the window, brightest over dimmest
   // (1.0-1.6 on backlit screens; 3.5-5.4 on a Game Boy Color without its own light). Only when that spread passes
   // TUNE.frameLight is the light fitted: a gain and an offset that vary smoothly over the 160 x 144 window (bilinear
   // spline on 8 x 8 nodes with a smoothness penalty; inside the picture, where the frame says nothing, they carry on
   // smoothly from it) and the colour of each shade, fitted together and robustly (scratches and glare on the frame weigh
-  // little). Shades are in brightness order as seen: an inverted palette turns the drawing's shades round. Returns the
+  // little). Shades are in brightness order as seen: an inverted palette turns the sketch's shades round. Returns the
   // window's colours divided by that light and the shades' colours to start the reading from, used only if the frame's
-  // white, light grey and black are clearly apart, as in the drawing. The frame has few dark grey cells, so that shade
+  // white, light grey and black are clearly apart, as they should be. The sketch has no dark grey cells, so that shade
   // starts halfway between light grey and black.
   function frameLight(rgb, inverted) {
     const T = albumTemplate(), Gn = 8, nn = Gn * Gn, m = 2 * nn, lam = 1, iters = 12;
