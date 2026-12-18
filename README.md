@@ -230,4 +230,4 @@ This program is free software, released under the GNU General Public License, ve
 
 Es software libre, publicado bajo la Licencia Pública General de GNU, versión 3 o (a tu elección) cualquier versión posterior. Consulta [LICENSE](LICENSE).
 
-The example photo in `docs/` shows the author, who agreed to its use. / La foto de ejemplo de `docs/` es del autor, que autoriza su uso.
+The example photos in `docs/` were taken by the author, who agreed to their use. / Las fotos de ejemplo de `docs/` son del autor, que autoriza su uso.
