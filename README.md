@@ -32,7 +32,7 @@ Getting pictures off a Game Boy Camera usually means extra hardware: a cartridge
 
 ### What to expect
 
-So far Revelador GB has been tested by its author, on a handful of consoles and almost always with the same phone (an iPhone), plus a few photos found on the internet. Photos from other people, phones and consoles are still missing. This is how it does so far:
+So far Revelador GB has been tested by its author, on a handful of consoles and almost always with the same phone (an iPhone), plus a few photos found on the internet. The only photos from someone else that can be compared with a reference are 14 from the test set of another project, all from one GBA SP with front light and one phone. This is how it does so far:
 
 | Console and screen | What to expect | Real photos tested |
 |---|---|---|
@@ -40,7 +40,7 @@ So far Revelador GB has been tested by its author, on a handful of consoles and 
 | IPS with the pixel grid off, where the panel's own pixels show | ✅ Works, takes a few seconds longer | 3, GBA SP |
 | Original GBA with an IPS kit with no grid option | ✅ Works well | 3 |
 | IPS where only the vertical lines between pixels show | ⚠️ Works with a warning; one side of the picture can drift | 3, GBA SP |
-| GBA SP with its original front light (AGS-001) | ⚠️ New: worked in the 3 photos tested | 3 |
+| GBA SP with its original front light (AGS-001) | ⚠️ Unreliable: right in our 3 photos, but of 14 test photos by another person (another phone, the picture shown with Frame 02) only 3 came out right | 3 + 14 by another person |
 | Original Game Boy Color, no backlight | ⚠️ Works with plenty of even light; reflections and shadows cause errors | About 10 |
 | Original Game Boy (DMG) and Game Boy Pocket | ❓ Hardly tested: only a few photos from the internet, too small or overexposed | – |
 | ModRetro Chromatic and other screens where no pixel grid shows | ❌ Doesn't work yet | – |
@@ -82,6 +82,8 @@ Game Boy Camera pictures in the album frame are the most reliable case: in the t
 
 - **Original Game Boy Color:** there is a lighter column just outside the right edge of the screen, and it can shift a screenshot one column. Move it back with the D-pad. The top row, shaded by the lens, and very dark areas can come out one tone off.
 - **Overexposed backlit screens:** if the light tones burn out to white in the photo, they can't be told apart.
+- **GBA SP with front light (AGS-001):** in 11 of the 14 test photos of another project (9 shots, 5 of them also cropped by hand; another phone), the result came out wrong: wrong grid, picture in the wrong place or misread. For that console, [The Game Boy Camera Picture Extractor](https://github.com/tjcouch1/game-boy-camera-picture-extractor) by tjcouch1 is more accurate, if you show the picture with its Frame 02 and the Game Boy Color palette it asks for.
+- **Pictures shown with a frame other than the album's film strip:** the picture can come out shifted a row or a few columns.
 - **IPS screens where no grid at all shows** (neither the Game Boy's nor the panel's own pixels), and photos taken at a strong angle or turned by about 10°: the grid may not be found, or the result may come out misplaced. The app warns you when the grid only covers part of the screen.
 - **IPS screens where only the vertical lines between pixels show:** the grid is weak, and the reading can drift on one side of the picture. The app warns you.
 - **Reflections or shadows on part of a camera picture:** light that falls off across the whole screen is measured on the album frame and taken out, but a reflection or a shadow that only touches the picture can turn whole areas one tone off.
@@ -93,7 +95,7 @@ Game Boy Camera pictures in the album frame are the most reliable case: in the t
 No. It works with the grid on or off, but with it on it's the most reliable case.
 
 **Does it work on an unmodded console?**
-On an original Game Boy Color, yes, with plenty of even light. On a GBA SP with its front light, it worked in the few photos tested so far. The original Game Boy and the Game Boy Pocket have hardly been tested yet.
+On an original Game Boy Color, yes, with plenty of even light. On a GBA SP with its front light, it worked in our 3 photos but failed in most of 14 photos taken by another person with another phone, so it isn't reliable yet. The original Game Boy and the Game Boy Pocket have hardly been tested yet.
 
 **Is the result pixel-perfect?**
 Not always. Camera pictures in the album frame come out very close to the original, but a reflection, a shadow or a blurry photo can turn some pixels or areas one tone off.
@@ -128,7 +130,7 @@ Sacar las fotos de una Game Boy Camera suele exigir hardware extra: un lector de
 
 ### Qué esperar
 
-Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y casi siempre con el mismo móvil (un iPhone), además de unas pocas fotos sacadas de internet. Faltan fotos de otras personas, otros móviles y otras consolas. Así funciona por ahora:
+Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y casi siempre con el mismo móvil (un iPhone), además de unas pocas fotos sacadas de internet. Las únicas fotos de otra persona que se pueden comparar con una referencia son 14 del banco de pruebas de otro proyecto, todas de una misma GBA SP con luz frontal y un mismo móvil. Así funciona por ahora:
 
 | Consola y pantalla | Qué esperar | Fotos reales probadas |
 |---|---|---|
@@ -136,7 +138,7 @@ Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y casi s
 | IPS con la rejilla apagada, en la que se ven los píxeles del propio panel | ✅ Funciona, tarda unos segundos más | 3, GBA SP |
 | GBA original con un kit IPS sin opción de rejilla | ✅ Funciona bien | 3 |
 | IPS en la que solo se ven las líneas verticales entre píxeles | ⚠️ Funciona con aviso; un lado de la imagen puede desviarse | 3, GBA SP |
-| GBA SP con su luz frontal de serie (AGS-001) | ⚠️ Nuevo: ha funcionado en las 3 fotos probadas | 3 |
+| GBA SP con su luz frontal de serie (AGS-001) | ⚠️ Poco fiable: bien en nuestras 3 fotos, pero de 14 fotos de prueba de otra persona (otro móvil, la foto mostrada con el Frame 02) solo salieron bien 3 | 3 + 14 de otra persona |
 | Game Boy Color original, sin luz propia | ⚠️ Funciona con bastante luz y uniforme; los reflejos y las sombras dan errores | Unas 10 |
 | Game Boy original (DMG) y Game Boy Pocket | ❓ Casi sin probar: solo unas pocas fotos de internet, muy pequeñas o sobreexpuestas | – |
 | ModRetro Chromatic y otras pantallas en las que no se ve rejilla de píxeles | ❌ Todavía no funciona | – |
@@ -178,6 +180,8 @@ Las fotos de la Game Boy Camera con el marco del álbum son el caso más fiable:
 
 - **Game Boy Color original:** justo fuera del borde derecho de la pantalla hay una columna más clara, que puede desplazar un pantallazo una columna. Se recoloca con la cruceta. La fila de arriba, que el cristal sombrea, y las zonas muy oscuras pueden salir un tono desviadas.
 - **Pantallas retroiluminadas sobreexpuestas:** si los tonos claros se queman en blanco en la foto, no se pueden distinguir.
+- **GBA SP con luz frontal (AGS-001):** en 11 de las 14 fotos de prueba de otro proyecto (9 tomas, 5 de ellas también recortadas a mano; otro móvil), el resultado salió mal: rejilla equivocada, foto fuera de su sitio o mal leída. Para esa consola es más precisa [The Game Boy Camera Picture Extractor](https://github.com/tjcouch1/game-boy-camera-picture-extractor), de tjcouch1, si muestras la foto con su Frame 02 y la paleta de la Game Boy Color que pide.
+- **Fotos mostradas con un marco que no es la tira del álbum:** la foto puede salir desplazada una fila o unas columnas.
 - **Pantallas IPS en las que no se ve ninguna rejilla** (ni la de la Game Boy ni la de los píxeles del propio panel), y fotos muy de lado o giradas unos 10°: puede no encontrar la rejilla o salir mal colocada. La app avisa cuando la rejilla solo cubre una parte de la pantalla.
 - **Pantallas IPS en las que solo se ven las líneas verticales entre píxeles:** la rejilla es débil y la lectura puede desviarse en un lado de la foto. La app te avisa.
 - **Reflejos o sombras sobre una parte de la foto de la cámara:** la luz que cae de un lado a otro de la pantalla se mide en el marco del álbum y se descuenta, pero un reflejo o una sombra que solo toca la foto puede dejar zonas enteras con un tono desviado.
@@ -189,7 +193,7 @@ Las fotos de la Game Boy Camera con el marco del álbum son el caso más fiable:
 No. Funciona con la rejilla activada o apagada, aunque activada es el caso más fiable.
 
 **¿Funciona en una consola sin modificar?**
-En una Game Boy Color original, sí, con bastante luz y uniforme. En una GBA SP con su luz frontal ha funcionado en las pocas fotos probadas hasta ahora. La Game Boy original y la Game Boy Pocket todavía están casi sin probar.
+En una Game Boy Color original, sí, con bastante luz y uniforme. En una GBA SP con su luz frontal ha funcionado en nuestras 3 fotos, pero ha fallado en la mayoría de 14 fotos de otra persona, hechas con otro móvil, así que todavía no es fiable. La Game Boy original y la Game Boy Pocket todavía están casi sin probar.
 
 **¿El resultado es exacto píxel a píxel?**
 No siempre. Las fotos de la cámara con el marco del álbum salen muy parecidas al original, pero un reflejo, una sombra o una foto borrosa pueden dejar algunos píxeles o zonas un tono desviados.
@@ -215,6 +219,7 @@ Si una foto no sale bien, [abre una issue con la plantilla de fotos](https://git
 - [Game Boy Camera Club (Discord)](https://gameboycamera.club/)
 - [Game Boy Camera Gallery](https://github.com/HerrZatacke/gb-printer-web), to organise and edit your pictures once they're out / para organizar y editar tus fotos una vez extraídas.
 - [Awesome Game Boy Camera and Game Boy Printer projects](https://github.com/Raphael-Boichot/Awesome-Game-Boy-Camera-and-Game-Boy-Printer-projects)
+- [The Game Boy Camera Picture Extractor](https://github.com/tjcouch1/game-boy-camera-picture-extractor) by tjcouch1, a similar app made for the GBA SP AGS-001 with the picture shown in its Frame 02. Its test photos (MIT licence) are now part of our test set. / una app parecida, hecha para la GBA SP AGS-001 con la foto mostrada en su Frame 02. Sus fotos de prueba (licencia MIT) forman parte ahora de nuestro banco de pruebas.
 
 ## Development / Desarrollo
 
