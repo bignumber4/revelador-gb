@@ -45,7 +45,7 @@ So far Revelador GB has been tested by its author, on a handful of consoles and 
 | Original Game Boy (DMG) and Game Boy Pocket | ❓ Hardly tested: only a few photos from the internet, too small or overexposed | – |
 | ModRetro Chromatic and other screens where no pixel grid shows | ❌ Doesn't work yet | – |
 
-**Camera pictures in the album frame are the best case.** In the 10 real photos that can be compared with a reference we can trust (close-up photos of the screen taken with a camera, in which every pixel can be seen, or the original file), between 91.5 % and 100 % of the pixels came out right: 98.1–100 % on IPS screens (6 photos) and 91.5–99.3 % on the original Game Boy Color without backlight (4). The picture looks the same, but some pixels can be one tone off. If every pixel must be exact, a cartridge dump is still the safest way. Screenshots of games and menus are newer and less tested.
+**Camera pictures in the album frame are the best case.** In the 12 real photos that can be compared with a reference we can trust (close-up photos of the screen taken with a camera, in which every pixel can be seen, or the original file), between 91.5 % and 100 % of the pixels came out right: 98.1–100 % on IPS screens (8 photos) and 91.5–99.3 % on the original Game Boy Color without backlight (4). The picture looks the same, but some pixels can be one tone off. If every pixel must be exact, a cartridge dump is still the safest way. Screenshots of games and menus are newer and less tested.
 
 ### What it does
 
@@ -141,7 +141,7 @@ Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y casi s
 | Game Boy original (DMG) y Game Boy Pocket | ❓ Casi sin probar: solo unas pocas fotos de internet, muy pequeñas o sobreexpuestas | – |
 | ModRetro Chromatic y otras pantallas en las que no se ve rejilla de píxeles | ❌ Todavía no funciona | – |
 
-**Las fotos de la cámara con el marco del álbum son el mejor caso.** En las 10 fotos reales que se pueden comparar con una referencia de fiar (fotos de la pantalla hechas de cerca con una cámara, en las que se ve cada píxel, o el archivo original), salieron bien entre el 91,5 % y el 100 % de los píxeles: del 98,1 al 100 % en pantallas IPS (6 fotos) y del 91,5 al 99,3 % en la Game Boy Color original sin luz (4). La imagen se ve igual, pero algunos píxeles pueden salir un tono desviados. Si necesitas que cada píxel sea exacto, el volcado del cartucho sigue siendo lo más seguro. Los pantallazos de juegos y menús son más recientes y están menos probados.
+**Las fotos de la cámara con el marco del álbum son el mejor caso.** En las 12 fotos reales que se pueden comparar con una referencia de fiar (fotos de la pantalla hechas de cerca con una cámara, en las que se ve cada píxel, o el archivo original), salieron bien entre el 91,5 % y el 100 % de los píxeles: del 98,1 al 100 % en pantallas IPS (8 fotos) y del 91,5 al 99,3 % en la Game Boy Color original sin luz (4). La imagen se ve igual, pero algunos píxeles pueden salir un tono desviados. Si necesitas que cada píxel sea exacto, el volcado del cartucho sigue siendo lo más seguro. Los pantallazos de juegos y menús son más recientes y están menos probados.
 
 ### Qué hace
 
