@@ -236,10 +236,19 @@
       const glLines = glSorted.filter((v) => v > Math.max(2, 4 * glNoise));
       const glRef = Math.max(4, glLines.length ? glLines[glLines.length >> 1] : 4) + glNoise;
       const glMean = (x, y, bw, bh) => { const c = boxSum(SP, w, h, x, y, bw, bh); return c < 0.5 * bw * bh ? null : boxSum(GL, w, h, x, y, bw, bh) / c; };
+      // (a phone that sharpens hard draws a halo along a strong step, and the halo looks like a pixel line in the first line
+      //  outside a screen that ends in black rows. With TUNE.side.halo, when that first line outside is as plain as the
+      //  surround beyond it, and so holds no screen pixels, its lines only count if the next line out shows them too)
       const gridAt = (ox, oy) => {
-        const pairs = [[[ox, oy, 160, 1], [ox, oy - 1, 160, 1]], [[ox, oy + 143, 160, 1], [ox, oy + 144, 160, 1]], [[ox, oy, 1, 144], [ox - 1, oy, 1, 144]], [[ox + 159, oy, 1, 144], [ox + 160, oy, 1, 144]]];
-        return pairs.map(([a, b]) => {
-          const gi = glMean(...a), go = glMean(...b);
+        const pairs = [[[ox, oy, 160, 1], [ox, oy - 1, 160, 1], [ox, oy - 2, 160, 1]], [[ox, oy + 143, 160, 1], [ox, oy + 144, 160, 1], [ox, oy + 145, 160, 1]], [[ox, oy, 1, 144], [ox - 1, oy, 1, 144], [ox - 2, oy, 1, 144]], [[ox + 159, oy, 1, 144], [ox + 160, oy, 1, 144], [ox + 161, oy, 1, 144]]];
+        return pairs.map(([a, b, b2], t) => {
+          const gi = glMean(...a), go1 = glMean(...b);
+          let go = go1;
+          if (SIDE.halo && go1 != null) {
+            const sur = surroundOf(t, ...a), ln = lineOf(...b), go2 = glMean(...b2);
+            const plainOut = sur && ln && ln.sd < Math.max(SIDE.tau, 2 * sur.noise) && Math.abs(ln.mu - sur.mu) < Math.max(SIDE.plainAbs, SIDE.plainRel * sur.mu, sur.noise);
+            if (plainOut && go2 != null) go = Math.min(go1, go2);
+          }
           if (gi == null || go == null) return 0;
           // lines just outside the window: screen pixels left out. Lines on the edge line itself only count as a bonus,
           // with weight gridIn: dark pixels show no lines, so an edge line of black pixels is not evidence against it.

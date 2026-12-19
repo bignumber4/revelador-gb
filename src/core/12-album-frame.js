@@ -267,7 +267,9 @@
       for (const R of res) { const b = sign > 0 ? R.hi : R.lo; if (!top || sign * b.c > top.c) top = { c: sign * b.c, r: R.r, u: b.u, v: b.v, R }; }
       let second = -1;
       for (const R of res) for (let v = 0; v < R.Hh; v++) for (let u = 0; u < R.W; u++) {
-        if (R === top.R && Math.abs(u - top.u) <= 2 && Math.abs(v - top.v) <= 2) continue;
+        // (a soft photo widens the peak: offsets of a few cells along the frame's long bands still correlate well, so they
+        //  belong to the same match, TUNE.albumLobe)
+        if (R === top.R && Math.abs(u - top.u) <= TUNE.albumLobe && Math.abs(v - top.v) <= TUNE.albumLobe) continue;
         const c = sign * R.ncc[v * R.W + u];
         if (c > second) second = c;
       }
