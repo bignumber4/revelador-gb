@@ -133,12 +133,31 @@
         // lines finer than the pixels: the axis that changed was the one with the shorter step
         if (e.r.ok && e.r.nGood >= 6 && e.score > 0 && (!alt || e.score > alt.score)) alt = { s: best.s, c: e.c, r: e.r, score: e.score, lines: ku === 1 ? vShorter : !vShorter };
       }
-      if (alt) {
-        const g2 = fullLock(alt), sh2 = g2.ok ? shape(g2) : null;
-        if (g2.ok && (!g.ok || Math.abs(Math.log(sh2.su / sh2.sv)) <= TUNE.square)) {
-          best = alt; g = g2; sh = sh2;
-          square.to = [sh2.su, sh2.sv]; square.lines = alt.lines;
-        }
+      const alts = alt ? [alt] : [];
+      // Locking can also move one axis off the starting step onto the pixels while the other stays on the front light's
+      // lines, and then neither starting step is the pixels' own (and around the starting point the right one may lock
+      // on a few tiles only). So, when the first lattice grew with its shorter step about 0.8 of the longer one (the
+      // lines' spacing, give or take the slant: TUNE.squareLines), its shorter axis also takes the longer one's step
+      // there, at its centre, and the square lattice that grows over most of the screen is kept.
+      const ratio = sh ? Math.min(sh.su, sh.sv) / Math.max(sh.su, sh.sv) : 0;
+      if (TUNE.squareLines && sh && ratio >= TUNE.squareLines[0] && ratio <= TUNE.squareLines[1]) {
+        const cu = (sh.ext.u0 + sh.ext.u1) / 2, cv = (sh.ext.v0 + sh.ext.v1) / 2, pc = mapUV(g.M, cu, cv), pu = mapUV(g.M, cu + 1, cv), pv = mapUV(g.M, cu, cv + 1);
+        const vTakes = sh.sv < sh.su, ka = vTakes ? 1 : sh.sv / sh.su, kb = vTakes ? sh.su / sh.sv : 1;
+        const A = [(pu[0] - pc[0]) * ka, (pu[1] - pc[1]) * ka], B = [(pv[0] - pc[0]) * kb, (pv[1] - pc[1]) * kb], det = A[0] * B[1] - A[1] * B[0];
+        if (Math.abs(det) > 1e-9) alts.push({ s: { x: pc[0], y: pc[1] }, c: { bu: [B[1] / det, -B[0] / det], bv: [-A[1] / det, A[0] / det], pitch: Math.hypot(A[0], A[1]), snr: best.c.snr },
+          r: { H: [A[0], B[0], pc[0], A[1], B[1], pc[1], 0, 0, 1] }, score: 0, lines: vTakes ? vShorter : !vShorter });
+      }
+      // (both square on about the same step: the same lattice, and the first one stays)
+      let pick = null;
+      for (const al of alts) {
+        const g2 = fullLock(al), sh2 = g2.ok ? shape(g2) : null;
+        if (!g2.ok || (g.ok && Math.abs(Math.log(sh2.su / sh2.sv)) > TUNE.square)) continue;
+        if (pick && Math.abs(Math.log(sh2.su / pick.sh2.su)) < 0.02) continue;
+        if (!pick || g2.nGood > pick.g2.nGood) pick = { al, g2, sh2 };
+      }
+      if (pick) {
+        best = pick.al; g = pick.g2; sh = pick.sh2;
+        square.to = [sh.su, sh.sv]; square.lines = pick.al.lines;
       }
     }
     if (!g.ok) return { ok: false, reason: 'grow-failed', tried };

@@ -292,12 +292,30 @@
       if (opt.debug) console.log('screen-mode', JSON.stringify({ nu, nv, bestS: +bestS.toFixed(2), bx, by, edge: +edge.toFixed(2) }));
       if (opt.debugPlace) opt.debugPlace({ w, h, u0, v0, Lm, actL: am, bx, by, bestS, acx, acy, aTot, edge,
         at: (ox, oy) => ({ sides: sidesAt(ox, oy), out: outsideAt(ox, oy), plain: plainAt(ox, oy), grid: gridAt(ox, oy), act: aTot > 0 ? boxSum(SA, w, h, ox, oy, 160, 144) / aTot : 0 }) });
-      return { bx, by, edge };
+      return { bx, by, edge, sides: sidesAt(bx, by) };
     };
-    let r = rec.r, X, Y, mode;
-    if (hasPhoto) { X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo'; }
-    else { const scr = screenWindow(); r = 0; mode = 'screen'; X = scr.bx; Y = scr.by; }
+    let r = rec.r, X, Y, mode, edges = null;
+    if (hasPhoto) {
+      X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo';
+      // A camera picture without the album frame is placed by its dither, which fixes x + y modulo 2 (the refinement
+      // above only tries offsets that keep it). On a screen that smears each lit pixel into its neighbour, as the
+      // front-lit GBA SP (AGS-001) does, the dither read off the cells moves by a pixel and that parity comes out wrong:
+      // the window lands an odd number of cells off. The screen's own edges say where the 160x144 window is: an axis whose
+      // two sides are both clearly seen at the best screen window takes its position from them, if together they flip
+      // that parity (what the dither cannot see) and move the window less than most of the frame's width (a dark frame on
+      // the black border of a GBA hides the screen's edge, and then the picture's own edges, 16 cells in, look like it).
+      // An axis with one side unclear keeps the dither's (a smeared side is unclear where it truly lies: the cell outside
+      // it is lit).
+      if (TUNE.photoEdges && r === 0) {
+        const scr = screenWindow(), sd = scr.sides, T = TUNE.side.trust;
+        const clear = (a, b) => a != null && b != null && a >= T && b >= T;
+        const dx = clear(sd[2], sd[3]) ? scr.bx - X : 0, dy = clear(sd[0], sd[1]) ? scr.by - Y : 0;
+        const used = ((dx + dy) & 1) === 1 && Math.max(Math.abs(dx), Math.abs(dy)) <= TUNE.side.shiftMax;
+        edges = { bx: scr.bx, by: scr.by, sides: sd.map((v) => (v == null ? null : +v.toFixed(3))), dx, dy, used };
+        if (used) { X += dx; Y += dy; }
+      }
+    } else { const scr = screenWindow(); r = 0; mode = 'screen'; X = scr.bx; Y = scr.by; }
     const S = screenAffine(region, r, X, Y);
-    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, ringDensity, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
+    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, ringDensity, edges, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
   }
 

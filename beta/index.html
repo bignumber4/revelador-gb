@@ -1758,7 +1758,7 @@
     return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
   }
 
-  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
+  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, squareLines: [0.7, 0.86], linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, photoEdges: true, side: { trust: 0.4, shiftMax: 12, far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -2225,12 +2225,31 @@
         // lines finer than the pixels: the axis that changed was the one with the shorter step
         if (e.r.ok && e.r.nGood >= 6 && e.score > 0 && (!alt || e.score > alt.score)) alt = { s: best.s, c: e.c, r: e.r, score: e.score, lines: ku === 1 ? vShorter : !vShorter };
       }
-      if (alt) {
-        const g2 = fullLock(alt), sh2 = g2.ok ? shape(g2) : null;
-        if (g2.ok && (!g.ok || Math.abs(Math.log(sh2.su / sh2.sv)) <= TUNE.square)) {
-          best = alt; g = g2; sh = sh2;
-          square.to = [sh2.su, sh2.sv]; square.lines = alt.lines;
-        }
+      const alts = alt ? [alt] : [];
+      // Locking can also move one axis off the starting step onto the pixels while the other stays on the front light's
+      // lines, and then neither starting step is the pixels' own (and around the starting point the right one may lock
+      // on a few tiles only). So, when the first lattice grew with its shorter step about 0.8 of the longer one (the
+      // lines' spacing, give or take the slant: TUNE.squareLines), its shorter axis also takes the longer one's step
+      // there, at its centre, and the square lattice that grows over most of the screen is kept.
+      const ratio = sh ? Math.min(sh.su, sh.sv) / Math.max(sh.su, sh.sv) : 0;
+      if (TUNE.squareLines && sh && ratio >= TUNE.squareLines[0] && ratio <= TUNE.squareLines[1]) {
+        const cu = (sh.ext.u0 + sh.ext.u1) / 2, cv = (sh.ext.v0 + sh.ext.v1) / 2, pc = mapUV(g.M, cu, cv), pu = mapUV(g.M, cu + 1, cv), pv = mapUV(g.M, cu, cv + 1);
+        const vTakes = sh.sv < sh.su, ka = vTakes ? 1 : sh.sv / sh.su, kb = vTakes ? sh.su / sh.sv : 1;
+        const A = [(pu[0] - pc[0]) * ka, (pu[1] - pc[1]) * ka], B = [(pv[0] - pc[0]) * kb, (pv[1] - pc[1]) * kb], det = A[0] * B[1] - A[1] * B[0];
+        if (Math.abs(det) > 1e-9) alts.push({ s: { x: pc[0], y: pc[1] }, c: { bu: [B[1] / det, -B[0] / det], bv: [-A[1] / det, A[0] / det], pitch: Math.hypot(A[0], A[1]), snr: best.c.snr },
+          r: { H: [A[0], B[0], pc[0], A[1], B[1], pc[1], 0, 0, 1] }, score: 0, lines: vTakes ? vShorter : !vShorter });
+      }
+      // (both square on about the same step: the same lattice, and the first one stays)
+      let pick = null;
+      for (const al of alts) {
+        const g2 = fullLock(al), sh2 = g2.ok ? shape(g2) : null;
+        if (!g2.ok || (g.ok && Math.abs(Math.log(sh2.su / sh2.sv)) > TUNE.square)) continue;
+        if (pick && Math.abs(Math.log(sh2.su / pick.sh2.su)) < 0.02) continue;
+        if (!pick || g2.nGood > pick.g2.nGood) pick = { al, g2, sh2 };
+      }
+      if (pick) {
+        best = pick.al; g = pick.g2; sh = pick.sh2;
+        square.to = [sh.su, sh.sv]; square.lines = pick.al.lines;
       }
     }
     if (!g.ok) return { ok: false, reason: 'grow-failed', tried };
@@ -2974,13 +2993,31 @@
       if (opt.debug) console.log('screen-mode', JSON.stringify({ nu, nv, bestS: +bestS.toFixed(2), bx, by, edge: +edge.toFixed(2) }));
       if (opt.debugPlace) opt.debugPlace({ w, h, u0, v0, Lm, actL: am, bx, by, bestS, acx, acy, aTot, edge,
         at: (ox, oy) => ({ sides: sidesAt(ox, oy), out: outsideAt(ox, oy), plain: plainAt(ox, oy), grid: gridAt(ox, oy), act: aTot > 0 ? boxSum(SA, w, h, ox, oy, 160, 144) / aTot : 0 }) });
-      return { bx, by, edge };
+      return { bx, by, edge, sides: sidesAt(bx, by) };
     };
-    let r = rec.r, X, Y, mode;
-    if (hasPhoto) { X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo'; }
-    else { const scr = screenWindow(); r = 0; mode = 'screen'; X = scr.bx; Y = scr.by; }
+    let r = rec.r, X, Y, mode, edges = null;
+    if (hasPhoto) {
+      X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo';
+      // A camera picture without the album frame is placed by its dither, which fixes x + y modulo 2 (the refinement
+      // above only tries offsets that keep it). On a screen that smears each lit pixel into its neighbour, as the
+      // front-lit GBA SP (AGS-001) does, the dither read off the cells moves by a pixel and that parity comes out wrong:
+      // the window lands an odd number of cells off. The screen's own edges say where the 160x144 window is: an axis whose
+      // two sides are both clearly seen at the best screen window takes its position from them, if together they flip
+      // that parity (what the dither cannot see) and move the window less than most of the frame's width (a dark frame on
+      // the black border of a GBA hides the screen's edge, and then the picture's own edges, 16 cells in, look like it).
+      // An axis with one side unclear keeps the dither's (a smeared side is unclear where it truly lies: the cell outside
+      // it is lit).
+      if (TUNE.photoEdges && r === 0) {
+        const scr = screenWindow(), sd = scr.sides, T = TUNE.side.trust;
+        const clear = (a, b) => a != null && b != null && a >= T && b >= T;
+        const dx = clear(sd[2], sd[3]) ? scr.bx - X : 0, dy = clear(sd[0], sd[1]) ? scr.by - Y : 0;
+        const used = ((dx + dy) & 1) === 1 && Math.max(Math.abs(dx), Math.abs(dy)) <= TUNE.side.shiftMax;
+        edges = { bx: scr.bx, by: scr.by, sides: sd.map((v) => (v == null ? null : +v.toFixed(3))), dx, dy, used };
+        if (used) { X += dx; Y += dy; }
+      }
+    } else { const scr = screenWindow(); r = 0; mode = 'screen'; X = scr.bx; Y = scr.by; }
     const S = screenAffine(region, r, X, Y);
-    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, ringDensity, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
+    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, ringDensity, edges, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
   }
 
   // ---------------------------------------------------------------- top-level API
@@ -3240,7 +3277,7 @@
       corners: screenCorners(state), pitch: det.pitch,
       // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
       // too small, blurred or reflective in the photo, and the window and the tones are guesses
-      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, frameLight: state.frameLight, framePhase: state.framePhase },
+      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges, frameLight: state.frameLight, framePhase: state.framePhase },
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
   }
@@ -3874,4 +3911,4 @@ self.onmessage = (e) => {
 </script>
 </body>
 </html>
-<!-- Built from src/ by build.js: edit src/, not this file. sha256 7e62d11360d8dbeacef2dc1271207541130460a49ddcf71c45cbae8d44b7b698 -->
+<!-- Built from src/ by build.js: edit src/, not this file. sha256 085e1029f6c10ee7ad3fb9c7a5831161d06129eac36a49a55448748ec748eb51 -->
