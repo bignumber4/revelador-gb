@@ -122,6 +122,10 @@
   .retake .note { margin-top: 0; margin-bottom: 8px; }
   .retake ul { margin: 6px 0 12px; padding-left: 1.2em; }
   .retake li { margin: 3px 0; }
+  /* messages sit on the dark console: light text */
+  .bezel .note, .bezel .retake { color: #C9CCD4; }
+  .bezel .note.warn { color: #F2B36B; }
+  .bezel .retake strong { color: #E6E8EE; }
 
   /* printer + paper */
   .out { margin-top: 26px; }
@@ -4173,4 +4177,4 @@ self.onmessage = (e) => {
 </script>
 </body>
 </html>
-<!-- Built from src/ by build.js: edit src/, not this file. sha256 14135a8e81524f7d8514a732bed1b4d7171a55b60c47078906ad2442150cc24a -->
+<!-- Built from src/ by build.js: edit src/, not this file. sha256 64e242e2cb3a4f44d6411b3da4448d8df585e3f159385b92094cbae4b01c745a -->
