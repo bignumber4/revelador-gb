@@ -14,7 +14,7 @@
     report('lattice');
     const det = detectLattice(pyr, opt.detectOpt || {});
     T.lattice = now();
-    if (!det.ok) return { ok: false, reason: det.reason, timings: T };
+    if (!det.ok) return fromScreenQuad(rgba, w, h, opt, pyr, null, T) || { ok: false, reason: det.reason, timings: T };
     report('placement');
     // search region: every 160x144 window (any orientation) that overlaps the detected content must fit
     const e = det.ext;
@@ -40,6 +40,11 @@
     const cls = classifyScreen(state);
     T.classify = now();
     state.result = cls;
+    // without the album frame nothing confirms the grid: check its pitch against the size of the lit screen
+    if (!state.album) {
+      const alt = fromScreenQuad(rgba, w, h, opt, pyr, { pitch: det.pitch, tiles: det.lock.nGood, rms: det.lock.rms }, T);
+      if (alt) return alt;
+    }
     return {
       ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
       hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted,
@@ -49,6 +54,30 @@
       quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges, frameLight: state.frameLight, framePhase: state.framePhase },
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
+  }
+
+  // Read again from the corners of the screen found by its outline (findScreenQuad), when there is no grid or when the
+  // grid's pitch does not fit the size of the screen (a grid of subpixels or LCD dots, or of the whole console). The new
+  // reading is kept only if its grid locks well (TUNE.screenQuad); quality.screenEdges tells the interface that the
+  // picture was placed from the screen's edges.
+  function fromScreenQuad(rgba, w, h, opt, pyr, grid, T) {
+    const o = TUNE.screenQuad;
+    if (!o) return null;
+    const sq = findScreenQuad(rgba, w, h);
+    if (!sq) return null;
+    if (grid) {
+      const rel = grid.pitch / sq.pitch;
+      if (rel >= o.pitchLo && rel <= o.pitchHi) return null;
+    }
+    const alt = processWithCorners(rgba, w, h, sq.corners, opt, pyr);
+    const q = alt.quality;
+    const good = grid ? (q.tiles >= o.altTiles && q.rms <= o.altRms) || (q.tiles > grid.tiles && q.rms <= o.altRmsVsGrid * grid.rms) : q.tiles >= o.noGridTiles;
+    if (!good) return null;
+    q.weakGrid = q.tiles < TUNE.weakTiles;
+    q.screenEdges = { gridPitch: grid ? grid.pitch : null, quadPitch: sq.pitch, gba: sq.gba };
+    alt.rotation = 0;
+    alt.timings = { total: now() - T.start };
+    return alt;
   }
 
   // shift the window by whole cells (dx, dy in screen cells) and reclassify

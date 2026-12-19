@@ -88,6 +88,17 @@
       <input type="file" id="gal" accept="image/*">
     </div>
     <p class="note" id="msg" role="status" aria-live="polite" hidden></p>
+    <div class="retake" id="retake" role="status" aria-live="polite" hidden>
+      <p class="note warn" id="retake-why"></p>
+      <strong data-i18n="retakeTitle">Para repetir la foto</strong>
+      <ul>
+        <li data-i18n="retake1">Acércate: que la pantalla ocupe al menos medio encuadre.</li>
+        <li data-i18n="retake2">Ponte de frente, con el móvil paralelo a la pantalla.</li>
+        <li data-i18n="retake3">Evita los reflejos: inclina un poco la consola o apaga la luz de encima.</li>
+        <li data-i18n="retake4">Enfoca tocando la pantalla de la consola en el visor.</li>
+      </ul>
+      <label class="btn primary" for="cam" data-i18n="retakeBtn">Repetir la foto</label>
+    </div>
   </section>
 
   <section class="out" id="out" hidden aria-labelledby="out-title">

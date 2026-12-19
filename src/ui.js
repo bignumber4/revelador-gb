@@ -126,11 +126,19 @@
     m.hidden = !key; m.textContent = key ? t(key, arg) : ''; m.classList.toggle('warn', !!warn);
   }
   function setDet(key) { S.detKey = key || ''; $('det-info').textContent = key ? t(key) : ''; }
+  // a reading that should be retaken: why, and how to take a better photo
+  function retake(key) {
+    S.retake = key || null;
+    $('retake').hidden = !key;
+    $('retake-why').textContent = key ? t(key) : '';
+    if (key) message(null);
+  }
 
   // ---------------------------------------------------------------- loading
   async function loadFile(file) {
     if (!file) return;
     message(null);
+    retake(null);
     $('out').hidden = true; $('editor').hidden = true;
     setBusy(true, 'opening', 5);
     let bmp = null;
@@ -176,7 +184,7 @@
       setBusy(false);
       S.res = null;
       setDet('noGrid');
-      message('noGridMsg', true);
+      retake('noGridMsg');
       openEditor();
       return;
     }
@@ -189,7 +197,9 @@
     renderAll(first);
     if (first) {
       const q = d.quality || {};
-      if (q.weakGrid) message('weakGridMsg', true);
+      retake(null);
+      if (q.screenEdges) retake('edgesMsg');
+      else if (q.weakGrid) retake('weakGridMsg');
       else if (!d.hasPhoto) message('noAlbum', false);
       else if (q.lowConfidence > 0.08) message('doubtMsg', true);
       else message(null);
@@ -506,6 +516,7 @@
     $('src-info').textContent = S.srcText || t('noPhoto');
     $('det-info').textContent = S.detKey ? t(S.detKey) : '';
     if (S.msg) message(S.msg.key, S.msg.warn, S.msg.arg);
+    if (S.retake) retake(S.retake);
     if (S.busyKey) $('busy-text').textContent = t(S.busyKey);
     exportNote(S.noteKey, S.noteWarn);
     renderDownloadLabel();
