@@ -117,6 +117,14 @@
 
   .note { margin-top: 12px; font-size: .92rem; color: var(--ink-soft); }
   .note.warn { color: var(--warn); }
+  .retake { margin-top: 12px; font-size: .92rem; color: var(--ink-soft); }
+  .retake .note { margin-top: 0; margin-bottom: 8px; }
+  .retake ul { margin: 6px 0 12px; padding-left: 1.2em; }
+  .retake li { margin: 3px 0; }
+  /* messages sit on the dark console: light text */
+  .bezel .note, .bezel .retake { color: #C9CCD4; }
+  .bezel .note.warn { color: #F2B36B; }
+  .bezel .retake strong { color: #E6E8EE; }
 
   /* printer + paper */
   .out { margin-top: 26px; }
@@ -247,6 +255,17 @@
       <input type="file" id="gal" accept="image/*">
     </div>
     <p class="note" id="msg" role="status" aria-live="polite" hidden></p>
+    <div class="retake" id="retake" role="status" aria-live="polite" hidden>
+      <p class="note warn" id="retake-why"></p>
+      <strong data-i18n="retakeTitle">Para repetir la foto</strong>
+      <ul>
+        <li data-i18n="retake1">Acércate: que la pantalla ocupe al menos medio encuadre.</li>
+        <li data-i18n="retake2">Ponte de frente, con el móvil paralelo a la pantalla.</li>
+        <li data-i18n="retake3">Evita los reflejos: inclina un poco la consola o apaga la luz de encima.</li>
+        <li data-i18n="retake4">Enfoca tocando la pantalla de la consola en el visor.</li>
+      </ul>
+      <label class="btn primary" for="cam" data-i18n="retakeBtn">Repetir la foto</label>
+    </div>
   </section>
 
   <section class="out" id="out" hidden aria-labelledby="out-title">
@@ -334,7 +353,7 @@
     <summary data-i18n="howTitle">Cómo funciona</summary>
     <ul>
       <li data-i18n="how1">Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.</li>
-      <li data-i18n="how2">Reconoce el marco del álbum: con él coloca la foto, sabe hacia dónde está girada y dibuja el marco limpio (el número y la marca de posición se leen de la foto). Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.</li>
+      <li data-i18n="how2">Reconoce el marco del álbum por sus formas grandes (las bandas y los agujeros de la película): con ellas coloca la foto, sabe hacia dónde está girada y limpia esas partes del marco; los detalles se leen de la foto. Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.</li>
       <li data-i18n="how2b">Con juegos y menús busca los cuatro bordes de la pantalla contra el fondo liso que la rodea (el negro de una GBA, el cristal de una Game Boy), así que captura la pantalla entera, también sus bordes oscuros. Si el juego tiene fondo negro y se confunde con ese borde, centra lo que se ve.</li>
       <li data-i18n="how2c">Si el fondo de un juego es un dibujo que se repite (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.</li>
       <li data-i18n="how3">Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.</li>
@@ -417,7 +436,7 @@
       cancel: "Cancelar",
       howTitle: "Cómo funciona",
       how1: "Busca la rejilla de píxeles de la pantalla por su periodicidad, así que no hace falta marcar esquinas. Corrige la perspectiva y la curvatura de la lente.",
-      how2: "Reconoce el marco del álbum: con él coloca la foto, sabe hacia dónde está girada y dibuja el marco limpio (el número y la marca de posición se leen de la foto). Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.",
+      how2: "Reconoce el marco del álbum por sus formas grandes (las bandas y los agujeros de la película): con ellas coloca la foto, sabe hacia dónde está girada y limpia esas partes del marco; los detalles se leen de la foto. Si no hay marco, se guía por el tramado de 4 × 4 de la Game Boy Camera.",
       how2b: "Con juegos y menús busca los cuatro bordes de la pantalla contra el fondo liso que la rodea (el negro de una GBA, el cristal de una Game Boy), así que captura la pantalla entera, también sus bordes oscuros. Si el juego tiene fondo negro y se confunde con ese borde, centra lo que se ve.",
       how2c: "Si el fondo de un juego es un dibujo que se repite (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.",
       how3: "Lee cada píxel en su centro y lo clasifica en uno de los 4 tonos, compensando la iluminación desigual. Funciona con cualquier paleta.",
@@ -436,6 +455,13 @@
       noGridMsg: "No encuentro la rejilla de píxeles. Acércate más, haz la foto de frente y sin reflejos, o marca las esquinas a mano.",
       printing: "Imprimiendo",
       noAlbum: "Pantalla completa (160 × 144), con sus bordes. Si era una foto del álbum, comprueba que el marco se vea entero en la foto.",
+      edgesMsg: "No he encontrado bien la rejilla de píxeles y he colocado la imagen por los bordes de la pantalla: es una lectura aproximada, puede salir algo desplazada o con tonos cambiados. Puedes moverla con la cruceta o repetir la foto.",
+      retakeTitle: "Para repetir la foto",
+      retake1: "Acércate: que la pantalla ocupe al menos medio encuadre.",
+      retake2: "Ponte de frente, con el móvil paralelo a la pantalla.",
+      retake3: "Evita los reflejos: inclina un poco la consola o apaga la luz de encima.",
+      retake4: "Enfoca tocando la pantalla de la consola en el visor.",
+      retakeBtn: "Repetir la foto",
       weakGridMsg: "La rejilla de píxeles solo se ve en una parte de la pantalla, así que la imagen puede salir mal colocada. Acércate más, enfoca bien y evita los reflejos, o marca las esquinas a mano.",
       doubtMsg: "Hay zonas con lectura dudosa (reflejos o poca nitidez). Activa «Marcar píxeles dudosos» para verlas.",
       qClean: "Lectura limpia",
@@ -508,7 +534,7 @@
       cancel: "Cancel",
       howTitle: "How it works",
       how1: "It finds the screen's pixel grid from its repeating pattern, so there are no corners to mark. It corrects perspective and lens curvature.",
-      how2: "It recognizes the album frame: it uses it to place the picture, tell which way up it is and draw the frame cleanly (the picture number and the position marker are read from the photo). Without a frame, it uses the 4 × 4 dither pattern of the Game Boy Camera.",
+      how2: "It recognizes the album frame by its large shapes (the bands and the film's sprocket holes): it uses them to place the picture, tell which way up it is and clean up those parts of the frame; the details are read from the photo. Without a frame, it uses the 4 × 4 dither pattern of the Game Boy Camera.",
       how2b: "With games and menus it looks for the four edges of the screen against the plain surround (the black border of a GBA, the lens of a Game Boy), so it captures the whole screen, dark edges included. If the game has a black background that blends into that border, it centres what it can see.",
       how2c: "If a game's background is a repeating pattern (bricks, tiles), pixels lightened by a reflection are fixed from the other copies of the same 8 × 8 block.",
       how3: "It reads each pixel at its center and sorts it into one of the 4 tones, compensating for uneven lighting. It works with any palette.",
@@ -527,6 +553,13 @@
       noGridMsg: "The pixel grid wasn't found. Move closer, shoot head-on without reflections, or mark the corners by hand.",
       printing: "Printing",
       noAlbum: "Full screen (160 × 144), edges included. If it was an album picture, check that the whole frame is in the photo.",
+      edgesMsg: "The pixel grid wasn't found well, so the picture was placed from the edges of the screen: it is an approximate reading and may be a little off or have some tones wrong. You can move it with the d-pad or retake the photo.",
+      retakeTitle: "To retake the photo",
+      retake1: "Move closer: let the screen fill at least half the frame.",
+      retake2: "Face it head-on, with the phone parallel to the screen.",
+      retake3: "Avoid reflections: tilt the console a little or turn off the light above.",
+      retake4: "Focus by tapping the console's screen in the viewfinder.",
+      retakeBtn: "Retake the photo",
       weakGridMsg: "The pixel grid only shows in part of the screen, so the picture may be misplaced. Move closer, focus and avoid reflections, or mark the corners by hand.",
       doubtMsg: "Some areas are uncertain (reflections or blur). Turn on “Mark uncertain pixels” to see them.",
       qClean: "Clean read",
@@ -1756,7 +1789,7 @@
     return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
   }
 
-  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, side: { far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
+  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, squareLines: [0.7, 0.86], linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, photoEdges: true, screenQuad: { maxDim: 640, close: 0.006, pctLo: 0.15, pctHi: 0.95, pctStep: 0.05, minFrac: 0.02, maxFrac: 0.9, ring: 1.07, gbaRatio: 1.3, pitchLo: 0.7, pitchHi: 1.4, altTiles: 150, altRms: 0.15, altRmsVsGrid: 1.1, noGridTiles: 60 }, side: { trust: 0.4, shiftMax: 12, far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -2223,12 +2256,31 @@
         // lines finer than the pixels: the axis that changed was the one with the shorter step
         if (e.r.ok && e.r.nGood >= 6 && e.score > 0 && (!alt || e.score > alt.score)) alt = { s: best.s, c: e.c, r: e.r, score: e.score, lines: ku === 1 ? vShorter : !vShorter };
       }
-      if (alt) {
-        const g2 = fullLock(alt), sh2 = g2.ok ? shape(g2) : null;
-        if (g2.ok && (!g.ok || Math.abs(Math.log(sh2.su / sh2.sv)) <= TUNE.square)) {
-          best = alt; g = g2; sh = sh2;
-          square.to = [sh2.su, sh2.sv]; square.lines = alt.lines;
-        }
+      const alts = alt ? [alt] : [];
+      // Locking can also move one axis off the starting step onto the pixels while the other stays on the front light's
+      // lines, and then neither starting step is the pixels' own (and around the starting point the right one may lock
+      // on a few tiles only). So, when the first lattice grew with its shorter step about 0.8 of the longer one (the
+      // lines' spacing, give or take the slant: TUNE.squareLines), its shorter axis also takes the longer one's step
+      // there, at its centre, and the square lattice that grows over most of the screen is kept.
+      const ratio = sh ? Math.min(sh.su, sh.sv) / Math.max(sh.su, sh.sv) : 0;
+      if (TUNE.squareLines && sh && ratio >= TUNE.squareLines[0] && ratio <= TUNE.squareLines[1]) {
+        const cu = (sh.ext.u0 + sh.ext.u1) / 2, cv = (sh.ext.v0 + sh.ext.v1) / 2, pc = mapUV(g.M, cu, cv), pu = mapUV(g.M, cu + 1, cv), pv = mapUV(g.M, cu, cv + 1);
+        const vTakes = sh.sv < sh.su, ka = vTakes ? 1 : sh.sv / sh.su, kb = vTakes ? sh.su / sh.sv : 1;
+        const A = [(pu[0] - pc[0]) * ka, (pu[1] - pc[1]) * ka], B = [(pv[0] - pc[0]) * kb, (pv[1] - pc[1]) * kb], det = A[0] * B[1] - A[1] * B[0];
+        if (Math.abs(det) > 1e-9) alts.push({ s: { x: pc[0], y: pc[1] }, c: { bu: [B[1] / det, -B[0] / det], bv: [-A[1] / det, A[0] / det], pitch: Math.hypot(A[0], A[1]), snr: best.c.snr },
+          r: { H: [A[0], B[0], pc[0], A[1], B[1], pc[1], 0, 0, 1] }, score: 0, lines: vTakes ? vShorter : !vShorter });
+      }
+      // (both square on about the same step: the same lattice, and the first one stays)
+      let pick = null;
+      for (const al of alts) {
+        const g2 = fullLock(al), sh2 = g2.ok ? shape(g2) : null;
+        if (!g2.ok || (g.ok && Math.abs(Math.log(sh2.su / sh2.sv)) > TUNE.square)) continue;
+        if (pick && Math.abs(Math.log(sh2.su / pick.sh2.su)) < 0.02) continue;
+        if (!pick || g2.nGood > pick.g2.nGood) pick = { al, g2, sh2 };
+      }
+      if (pick) {
+        best = pick.al; g = pick.g2; sh = pick.sh2;
+        square.to = [sh.su, sh.sv]; square.lines = pick.al.lines;
       }
     }
     if (!g.ok) return { ok: false, reason: 'grow-failed', tried };
@@ -2392,39 +2444,242 @@
     return { rgb, spread, nw, nh };
   }
 
+
+  // ---------------------------------------------------------------- screen found by its outline
+  // The pixel grid can lock on the wrong scale (subpixels, LCD dots, the whole console) or not at all. The lit screen is
+  // usually a bright quadrilateral on a darker bezel, and its size says how big a Game Boy pixel must be. findScreenQuad
+  // looks for it on a small grey copy, at several brightness thresholds, without the grid; process() uses it only to check
+  // the grid's pitch and, when they disagree or there is no grid, to read again from its corners (processWithCorners).
+  function quadGrey(rgba, w, h, maxDim) {
+    const f = Math.max(1, Math.ceil(Math.max(w, h) / maxDim));
+    const W = Math.floor(w / f), H = Math.floor(h / f), L = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let s = 0;
+      for (let j = 0; j < f; j++) {
+        let p = ((y * f + j) * w + x * f) * 4;
+        for (let i = 0; i < f; i++, p += 4) s += 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+      }
+      L[y * W + x] = s / (f * f);
+    }
+    return { L, W, H, f };
+  }
+  // binary dilation (val = 1) or erosion (val = 0) with a square of side 2r + 1, separable
+  function quadMorph(B, W, H, r, val) {
+    const T = new Uint8Array(W * H), O = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+      let cnt = 0;
+      const row = y * W;
+      for (let x = -r; x < W; x++) {
+        const xa = x + r; if (xa < W && B[row + xa] === val) cnt++;
+        const xr = x - r - 1; if (xr >= 0 && B[row + xr] === val) cnt--;
+        if (x >= 0) T[row + x] = cnt > 0 ? val : 1 - val;
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let cnt = 0;
+      for (let y = -r; y < H; y++) {
+        const ya = y + r; if (ya < H && T[ya * W + x] === val) cnt++;
+        const yr = y - r - 1; if (yr >= 0 && T[yr * W + x] === val) cnt--;
+        if (y >= 0) O[y * W + x] = cnt > 0 ? val : 1 - val;
+      }
+    }
+    return O;
+  }
+  // dark areas not connected to the image border (black parts of the picture) become part of the screen
+  function quadFillHoles(B, W, H) {
+    const seen = new Uint8Array(W * H), st = [];
+    const push = (i) => { if (!seen[i] && !B[i]) { seen[i] = 1; st.push(i); } };
+    for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+    for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+    while (st.length) {
+      const i = st.pop(), x = i % W, y = (i - x) / W;
+      if (x > 0) push(i - 1); if (x < W - 1) push(i + 1); if (y > 0) push(i - W); if (y < H - 1) push(i + W);
+    }
+    const O = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) O[i] = B[i] || !seen[i] ? 1 : 0;
+    return O;
+  }
+  function quadComponents(B, W, H) {
+    const lab = new Int32Array(W * H).fill(-1), comps = [];
+    for (let s = 0; s < W * H; s++) {
+      if (!B[s] || lab[s] >= 0) continue;
+      const st = [s], pts = [];
+      lab[s] = comps.length;
+      while (st.length) {
+        const i = st.pop(), x = i % W, y = (i - x) / W;
+        pts.push([x, y]);
+        if (x > 0 && B[i - 1] && lab[i - 1] < 0) { lab[i - 1] = comps.length; st.push(i - 1); }
+        if (x < W - 1 && B[i + 1] && lab[i + 1] < 0) { lab[i + 1] = comps.length; st.push(i + 1); }
+        if (y > 0 && B[i - W] && lab[i - W] < 0) { lab[i - W] = comps.length; st.push(i - W); }
+        if (y < H - 1 && B[i + W] && lab[i + W] < 0) { lab[i + W] = comps.length; st.push(i + W); }
+      }
+      comps.push(pts);
+    }
+    return comps;
+  }
+  function quadHull(points) {
+    const P = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const p of P) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    up.pop(); lo.pop();
+    return lo.concat(up);
+  }
+  function quadArea(Q) { let a = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
+  function quadLineX(p1, p2, p3, p4) {
+    const d = (p1[0] - p2[0]) * (p3[1] - p4[1]) - (p1[1] - p2[1]) * (p3[0] - p4[0]);
+    if (Math.abs(d) < 1e-9) return null;
+    const a = p1[0] * p2[1] - p1[1] * p2[0], b = p3[0] * p4[1] - p3[1] * p4[0];
+    return [(a * (p3[0] - p4[0]) - (p1[0] - p2[0]) * b) / d, (a * (p3[1] - p4[1]) - (p1[1] - p2[1]) * b) / d];
+  }
+  // enclosing quadrilateral of a convex polygon: keep replacing the edge whose removal adds the least area
+  function hullToQuad(Hp) {
+    const P = Hp.slice(), sgn = Math.sign(quadArea(P)) || 1;
+    while (P.length > 4) {
+      const n = P.length;
+      let best = -1, bestCost = Infinity, bestX = null;
+      for (let i = 0; i < n; i++) {
+        const X = quadLineX(P[(i - 1 + n) % n], P[i], P[(i + 1) % n], P[(i + 2) % n]);
+        if (!X) continue;
+        const tri = sgn * quadArea([P[i], X, P[(i + 1) % n]]);
+        if (tri < -1e-9) continue;
+        if (tri < bestCost) { bestCost = tri; best = i; bestX = X; }
+      }
+      if (best < 0) return null;
+      if (best === n - 1) { P.splice(best, 1); P.splice(0, 1, bestX); } else P.splice(best, 2, bestX);
+    }
+    return P;
+  }
+  function orderTLTRBRBL(Q) {
+    const c = Q.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]);
+    const ang = Q.map((p) => [Math.atan2(p[1] - c[1], p[0] - c[0]), p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    let k = 0, m = Infinity;
+    ang.forEach((p, i) => { if (p[0] + p[1] < m) { m = p[0] + p[1]; k = i; } });
+    return [0, 1, 2, 3].map((i) => ang[(k + i) % 4]);
+  }
+  function quadMean(L, W, H, P) {
+    const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+    const x0 = Math.max(0, Math.floor(Math.min(...xs))), x1 = Math.min(W - 1, Math.ceil(Math.max(...xs)));
+    const y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(H - 1, Math.ceil(Math.max(...ys)));
+    const inside = (x, y) => {
+      let sg = 0;
+      for (let i = 0; i < 4; i++) {
+        const a = P[i], b = P[(i + 1) % 4], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+        if (c !== 0) { if (sg === 0) sg = Math.sign(c); else if (Math.sign(c) !== sg) return false; }
+      }
+      return true;
+    };
+    let s = 0, n = 0;
+    for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) if (inside(x, y)) { s += L[y * W + x]; n++; }
+    return n ? s / n : NaN;
+  }
+  function quadScale(P, k) { const c = P.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]); return P.map((p) => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]); }
+  function quadOtsu(L) {
+    const hist = new Float64Array(256);
+    for (const v of L) hist[Math.max(0, Math.min(255, v | 0))]++;
+    const n = L.length;
+    let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let wB = 0, sB = 0, best = 0, t = 128;
+    for (let i = 0; i < 256; i++) {
+      wB += hist[i]; if (!wB) continue;
+      const wF = n - wB; if (!wF) break;
+      sB += i * hist[i];
+      const v = wB * wF * (sB / wB - (sum - sB) / wF) ** 2;
+      if (v > best) { best = v; t = i; }
+    }
+    return t;
+  }
+  // best bright quadrilateral: corners TL, TR, BR, BL in photo pixels; ratio = width / height (about 1.11 for a Game Boy
+  // screen, 1.5 when the whole lit LCD of a GBA shows around it)
+  function findScreenQuad(rgba, w, h) {
+    const o = TUNE.screenQuad;
+    const { L, W, H, f } = quadGrey(rgba, w, h, o.maxDim);
+    const sorted = Float32Array.from(L).sort();
+    const ts = [quadOtsu(L)];
+    for (let q = o.pctLo; q < o.pctHi + 1e-9; q += o.pctStep) ts.push(sorted[Math.floor(q * (sorted.length - 1))]);
+    const r = Math.max(2, Math.round(o.close * Math.max(W, H)));
+    const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    let best = null;
+    for (const t of ts) {
+      let B = new Uint8Array(W * H);
+      for (let i = 0; i < W * H; i++) B[i] = L[i] > t ? 1 : 0;
+      B = quadFillHoles(quadMorph(quadMorph(B, W, H, r, 1), W, H, r, 0), W, H);
+      for (const pts of quadComponents(B, W, H)) {
+        const fr = pts.length / (W * H);
+        if (fr < o.minFrac || fr > o.maxFrac) continue;
+        const q4 = hullToQuad(quadHull(pts));
+        if (!q4) continue;
+        const P = orderTLTRBRBL(q4);
+        const solidity = pts.length / Math.abs(quadArea(P));
+        const ratio = (len(P[0], P[1]) + len(P[3], P[2])) / (len(P[0], P[3]) + len(P[1], P[2]));
+        const inner = quadMean(L, W, H, quadScale(P, 0.9));
+        const m1 = quadMean(L, W, H, P), m2 = quadMean(L, W, H, quadScale(P, o.ring));
+        const out = (m2 * o.ring * o.ring - m1) / (o.ring * o.ring - 1); // the ring just outside
+        const contrast = (inner - out) / (inner + out + 1);
+        const score = Math.pow(solidity, 3) * Math.max(0, contrast) * Math.exp(-3 * Math.abs(Math.log(ratio / (160 / 144)))) * Math.pow(fr, 0.25);
+        if (!(score > 0) || (best && score <= best.score)) continue;
+        best = { P: P.map((p) => [p[0] * f + f / 2, p[1] * f + f / 2]), ratio, solidity, contrast, fr, score };
+      }
+    }
+    if (!best) return null;
+    // a GBA shows the 160 x 144 screen in the middle of its 240 x 160 LCD, which can glow around it
+    let P = best.P;
+    const gba = best.ratio > o.gbaRatio;
+    if (gba) {
+      const at = (u, v) => {
+        const top = [P[0][0] + (P[1][0] - P[0][0]) * u, P[0][1] + (P[1][1] - P[0][1]) * u];
+        const bot = [P[3][0] + (P[2][0] - P[3][0]) * u, P[3][1] + (P[2][1] - P[3][1]) * u];
+        return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v];
+      };
+      P = [at(40 / 240, 8 / 160), at(200 / 240, 8 / 160), at(200 / 240, 152 / 160), at(40 / 240, 152 / 160)];
+    }
+    const pitch = (len(P[0], P[1]) + len(P[3], P[2])) / 2 / 160;
+    return { corners: P, pitch, gba, ratio: best.ratio, solidity: best.solidity, contrast: best.contrast, frac: best.fr };
+  }
   // ---------------------------------------------------------------- album frame
-  // Album pictures are shown inside a fixed film-strip frame: number at the top left, strip and "A" icon at the bottom.
-  // The frame is not symmetric, so matching it fixes the screen window and its orientation exactly, even when the picture
-  // has little dither (bright, flat areas) and the dither evidence alone is ambiguous. A negative match means the palette
-  // is inverted. Data, for the frame cells (the 160x144 screen minus the 128x112 picture) row by row: the shade of each
-  // cell, 2 bits (0 = white .. 3 = black), and whether that shade is fixed, 1 bit. Not fixed: the picture number and a few
-  // corner cells. The position marker in the strip moves with the picture number and is found on each reading.
-  const ALBUM_LEVELS = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AAADwAAAAAAAAAAAAAAP///////////////////////////8AAAP/wAAA8AAAAAAAAAAAAAAD////////////////////////////AAAD/8AAAPAAAAAAAAAAAAAAA////////////////////////////wAAA//VAADwAAAAAAAAAAAAAAP///////////////////////////9UAAP/1QAA8AAAAAAAAAAAAAAD////////////////////////////VAAD/9UAAPAAAAAAAAAAAAAAA////////////////////////////1QAA//VAADwAAAAAAAAAAAAAAP///////////////////////////9UAAP/1QAA8AAAAAAAAAAAAAAD////////////////////////////VAAD//UAA/AAAAAAAAAAAAAAA////////////////////////////9QAD//////wAAAAAAAAAAAAAAP///////////////////P/////////////////8AAAAAAAAAAAAAAD//////////////////////////////////////AAAAAAAAAAAAAAA//////////////////////////////////////wAAAAAAAAAAAAAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1UAA/1UAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//VAAD/VAAD/9UAAP9UAAP/1QAA/1QAA//1AAP/1AAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////VVV//VVV//1VVV/1VVV//VVVX/VVVX/9VVVf9VVVf/1qoA/1UAA//YBYD/VAAD/+KqYP9UAAP/mQWY/1QAA/+h/Xj///////////////////////////////////////////9UAAP/k8ds////////////////////////////////////////////VAAD/5PHbP///////////////////////////////////////////1QAAFCT/2xVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAABQl8dv///////////////////////////////////////////////8QJfHbzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMFCQBW////////////////////////////////////////////////wQlqtvdXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXVxUZ0F73V1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dVWyr391dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXVVy5vfdXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1Vd//3////////////////////////////////////////////////RV2/n8zMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzEFX1f////////////////////////////////////////////////8BFX9UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFUKBVVQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVVCg==';
-  const ALBUM_FIXED = '//////////////////////////////////////////////////////////////////////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf/////////f////////wAAAAAAB///////////////////AAAAAAAH//////////////////8AAAAAAAf//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////v/////////////////////////7//////////////////////////n/////////////////////////93/////////////////////////////////////////////////////////////////////////////////////////////////////////9//////////////////////////z/////////////////////////+L///////////////////////8DzP9//////////////////////x/M=';
+  // Album pictures are shown inside a fixed film-strip frame: a white band along the top, sprocket holes down both sides,
+  // and a strip and an icon along the bottom. The frame is not symmetric, so matching it fixes the screen window and its
+  // orientation exactly, even when the picture has little dither (bright, flat areas) and the dither evidence alone is
+  // ambiguous. A negative match means the palette is inverted. Only a sketch of the frame is kept: where its large plain
+  // shapes lie on the 160x144 screen, as rectangles of one shade (0 = white, 1 = light grey, 3 = black). What it leaves
+  // out (the picture number, the edge rows of each hole, the icon at the bottom left and the dashes and frames of the
+  // strip along the bottom) is read from the photo.
   const ALBUM_MIN = 0.45, ALBUM_MARGIN = 0.12; // match strength, and lead over any other orientation or offset
   let albumCache = null;
+  function albumSketch() {
+    const level = new Int8Array(160 * 144).fill(-1);
+    const fill = (x, y, w, h, s) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) level[j * 160 + i] = s; };
+    fill(0, 0, 160, 3, 0); // white band along the top
+    fill(0, 3, 160, 125, 3); // black around the picture
+    fill(16, 16, 128, 112, -1); // the picture
+    fill(16, 3, 45, 13, -1); // the picture number
+    for (const x of [3, 146]) {
+      // a white tab under the band at each corner, with a light grey band on its left
+      fill(x, 3, 11, 8, 0); fill(x, 6, 3, 5, 1); fill(x, 11, 11, 1, -1);
+      // sprocket holes, 11 x 12 cells every 24 rows: light grey along the top and the left, white inside (their first,
+      // fifth and last rows, with the rounded corners, are left out)
+      for (let y = 24; y < 128; y += 24) { fill(x, y, 11, 12, -1); fill(x, y + 1, 11, 3, 1); fill(x, y + 5, 3, 6, 1); fill(x + 3, y + 5, 8, 6, 0); }
+    }
+    fill(0, 124, 14, 20, -1); // the icon at the bottom left
+    fill(0, 128, 160, 16, -1); // the strip along the bottom: only its plain bands (its dashes and frames are left out)
+    fill(14, 128, 132, 3, 3); fill(14, 131, 132, 1, 1); fill(14, 132, 132, 1, 3); fill(14, 134, 132, 1, 3);
+    fill(14, 139, 132, 1, 3); fill(14, 141, 132, 1, 3); fill(14, 142, 132, 2, 0);
+    return level;
+  }
   function albumTemplate() {
     if (albumCache) return albumCache;
-    const dec = (b64) => (typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary'));
-    const lb = dec(ALBUM_LEVELS), mb = dec(ALBUM_FIXED);
-    const level = new Int8Array(160 * 144).fill(-1), val = new Float64Array(160 * 144), use = new Uint8Array(160 * 144);
+    const level = albumSketch(), val = new Float64Array(160 * 144), use = new Uint8Array(160 * 144);
     const LUMA = [1, 0.67, 0.33, 0.05];
-    let k = 0;
-    for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) {
-      if (x >= 16 && x < 144 && y >= 16 && y < 128) continue;
-      const lv = (lb.charCodeAt(k >> 2) >> (6 - 2 * (k & 3))) & 3, fixed = (mb.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1;
-      k++;
-      if (!fixed) continue;
-      const i = y * 160 + x;
-      level[i] = lv; use[i] = 1; val[i] = LUMA[lv];
-    }
+    for (let i = 0; i < 160 * 144; i++) if (level[i] >= 0) { use[i] = 1; val[i] = LUMA[level[i]]; }
     albumCache = { level, val, use, spectra: new Map() };
     return albumCache;
   }
-  // Rewrite the frame of an album picture from the known drawing: thin lines and low-contrast edges are where reading
-  // fails, and the drawing never changes. Kept as read: the picture number and the position marker of the strip, a 5x6
-  // block 4 columns further for each picture, found as the block that differs most from the strip's regular pattern.
-  // Only done when the reading already matches the drawing in most cells (another frame design is left as read).
+  // Rewrite the cells of the sketch in the frame of an album picture: thin lines and low-contrast edges are where reading
+  // fails, and those shapes never change. Kept as read: everything the sketch leaves out, and the position marker of the
+  // strip, a 5x6 block 4 columns further for each picture (its dark grey border crosses two of the strip's black bands),
+  // found as the block that differs most from the sketch. Only done when the reading already matches the sketch in most
+  // cells (another frame design is left as read).
   function snapAlbumFrame(labels, conf) {
     const T = albumTemplate();
     // agreement in light (0, 1) versus dark (2, 3): uneven lighting swaps neighbouring shades, another design does not match
@@ -2448,15 +2703,15 @@
     }
     return { snapped: true, agree: same / n, marker };
   }
-  // Light over an album picture, measured on its frame, whose drawing is known. First, quickly, how much it varies: the
+  // Light over an album picture, measured on the cells of its frame given by the sketch. First, how much it varies: the
   // median brightness of the frame's white cells in each part of a 3 x 3 split of the window, brightest over dimmest
   // (1.0-1.6 on backlit screens; 3.5-5.4 on a Game Boy Color without its own light). Only when that spread passes
   // TUNE.frameLight is the light fitted: a gain and an offset that vary smoothly over the 160 x 144 window (bilinear
   // spline on 8 x 8 nodes with a smoothness penalty; inside the picture, where the frame says nothing, they carry on
   // smoothly from it) and the colour of each shade, fitted together and robustly (scratches and glare on the frame weigh
-  // little). Shades are in brightness order as seen: an inverted palette turns the drawing's shades round. Returns the
+  // little). Shades are in brightness order as seen: an inverted palette turns the sketch's shades round. Returns the
   // window's colours divided by that light and the shades' colours to start the reading from, used only if the frame's
-  // white, light grey and black are clearly apart, as in the drawing. The frame has few dark grey cells, so that shade
+  // white, light grey and black are clearly apart, as they should be. The sketch has no dark grey cells, so that shade
   // starts halfway between light grey and black.
   function frameLight(rgb, inverted) {
     const T = albumTemplate(), Gn = 8, nn = Gn * Gn, m = 2 * nn, lam = 1, iters = 12;
@@ -2962,13 +3217,31 @@
       if (opt.debug) console.log('screen-mode', JSON.stringify({ nu, nv, bestS: +bestS.toFixed(2), bx, by, edge: +edge.toFixed(2) }));
       if (opt.debugPlace) opt.debugPlace({ w, h, u0, v0, Lm, actL: am, bx, by, bestS, acx, acy, aTot, edge,
         at: (ox, oy) => ({ sides: sidesAt(ox, oy), out: outsideAt(ox, oy), plain: plainAt(ox, oy), grid: gridAt(ox, oy), act: aTot > 0 ? boxSum(SA, w, h, ox, oy, 160, 144) / aTot : 0 }) });
-      return { bx, by, edge };
+      return { bx, by, edge, sides: sidesAt(bx, by) };
     };
-    let r = rec.r, X, Y, mode;
-    if (hasPhoto) { X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo'; }
-    else { const scr = screenWindow(); r = 0; mode = 'screen'; X = scr.bx; Y = scr.by; }
+    let r = rec.r, X, Y, mode, edges = null;
+    if (hasPhoto) {
+      X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo';
+      // A camera picture without the album frame is placed by its dither, which fixes x + y modulo 2 (the refinement
+      // above only tries offsets that keep it). On a screen that smears each lit pixel into its neighbour, as the
+      // front-lit GBA SP (AGS-001) does, the dither read off the cells moves by a pixel and that parity comes out wrong:
+      // the window lands an odd number of cells off. The screen's own edges say where the 160x144 window is: an axis whose
+      // two sides are both clearly seen at the best screen window takes its position from them, if together they flip
+      // that parity (what the dither cannot see) and move the window less than most of the frame's width (a dark frame on
+      // the black border of a GBA hides the screen's edge, and then the picture's own edges, 16 cells in, look like it).
+      // An axis with one side unclear keeps the dither's (a smeared side is unclear where it truly lies: the cell outside
+      // it is lit).
+      if (TUNE.photoEdges && r === 0) {
+        const scr = screenWindow(), sd = scr.sides, T = TUNE.side.trust;
+        const clear = (a, b) => a != null && b != null && a >= T && b >= T;
+        const dx = clear(sd[2], sd[3]) ? scr.bx - X : 0, dy = clear(sd[0], sd[1]) ? scr.by - Y : 0;
+        const used = ((dx + dy) & 1) === 1 && Math.max(Math.abs(dx), Math.abs(dy)) <= TUNE.side.shiftMax;
+        edges = { bx: scr.bx, by: scr.by, sides: sd.map((v) => (v == null ? null : +v.toFixed(3))), dx, dy, used };
+        if (used) { X += dx; Y += dy; }
+      }
+    } else { const scr = screenWindow(); r = 0; mode = 'screen'; X = scr.bx; Y = scr.by; }
     const S = screenAffine(region, r, X, Y);
-    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, ringDensity, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
+    return { S, mode, hasPhoto, rotation: r, inverted: rec.bestPh.sign < 0, phase: rec.bestPh, density, rotMargin, ringDensity, edges, perRot: perRot.map(p => ({ r: p.r, score: p.bestP ? p.bestP.score : null, inside: p.bestP ? p.bestP.inside : null })) };
   }
 
   // ---------------------------------------------------------------- top-level API
@@ -2995,9 +3268,10 @@
       let palette, photo = null;
       if (hasPhoto) {
         // Album frame recognised at this placement and the light over it very uneven (a reflective screen lit from one
-        // side, as on a Game Boy Color without its own light): the light is measured on the frame, whose drawing is
-        // known, and the colours of the whole window are divided by it before reading. The reading starts from the
-        // shades' colours seen on the frame: on its own, the picture's model takes light falling off as darker shades.
+        // side, as on a Game Boy Color without its own light): the light is measured on the frame, on the cells whose
+        // shade the sketch gives, and the colours of the whole window are divided by it before reading. The reading
+        // starts from the shades' colours seen on the frame: on its own, the picture's model takes light falling off as
+        // darker shades.
         const fl = state.album && TUNE.frameLight ? frameLight(scr.rgb, state.inverted) : null;
         const lit = !!(fl && fl.used);
         const src = lit ? fl.rgb : scr.rgb;
@@ -3057,7 +3331,7 @@
     let palette = best.palette;
     if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
     if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
-    // album frame recognised at this exact placement: write the frame from its drawing
+    // album frame recognised at this exact placement: write the cells of its sketch
     state.frameSnap = state.album ? snapAlbumFrame(labels, conf) : null;
     // games and menus: spoilt copies of a repeated background tile
     state.tiles = !hasPhoto && TUNE.tiles ? tileConsensus(labels) : null;
@@ -3071,7 +3345,7 @@
     return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot) };
   }
 
-  // Album picture under very uneven light (see frameLight): the frame's drawing also tells whether the cells are read a
+  // Album picture under very uneven light (see frameLight): the frame's sketch also tells whether the cells are read a
   // little off their centres. On the striped pixels of a Game Boy Color the grid's phase can come out a third of a pixel
   // or more off, and then each cell takes in part of its neighbour, which turns isolated grey pixels into white. Only the
   // frame is read again, shifted along u (0.2 and 0.4 pixels each way, then 0.1 either side of the best) and then along
@@ -3195,7 +3469,7 @@
     report('lattice');
     const det = detectLattice(pyr, opt.detectOpt || {});
     T.lattice = now();
-    if (!det.ok) return { ok: false, reason: det.reason, timings: T };
+    if (!det.ok) return fromScreenQuad(rgba, w, h, opt, pyr, null, T) || { ok: false, reason: det.reason, timings: T };
     report('placement');
     // search region: every 160x144 window (any orientation) that overlaps the detected content must fit
     const e = det.ext;
@@ -3221,15 +3495,44 @@
     const cls = classifyScreen(state);
     T.classify = now();
     state.result = cls;
+    // without the album frame nothing confirms the grid: check its pitch against the size of the lit screen
+    if (!state.album) {
+      const alt = fromScreenQuad(rgba, w, h, opt, pyr, { pitch: det.pitch, tiles: det.lock.nGood, rms: det.lock.rms }, T);
+      if (alt) return alt;
+    }
     return {
       ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
       hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted,
       corners: screenCorners(state), pitch: det.pitch,
       // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
       // too small, blurred or reflective in the photo, and the window and the tones are guesses
-      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, frameLight: state.frameLight, framePhase: state.framePhase },
+      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges, frameLight: state.frameLight, framePhase: state.framePhase },
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
+  }
+
+  // Read again from the corners of the screen found by its outline (findScreenQuad), when there is no grid or when the
+  // grid's pitch does not fit the size of the screen (a grid of subpixels or LCD dots, or of the whole console). The new
+  // reading is kept only if its grid locks well (TUNE.screenQuad); quality.screenEdges tells the interface that the
+  // picture was placed from the screen's edges.
+  function fromScreenQuad(rgba, w, h, opt, pyr, grid, T) {
+    const o = TUNE.screenQuad;
+    if (!o) return null;
+    const sq = findScreenQuad(rgba, w, h);
+    if (!sq) return null;
+    if (grid) {
+      const rel = grid.pitch / sq.pitch;
+      if (rel >= o.pitchLo && rel <= o.pitchHi) return null;
+    }
+    const alt = processWithCorners(rgba, w, h, sq.corners, opt, pyr);
+    const q = alt.quality;
+    const good = grid ? (q.tiles >= o.altTiles && q.rms <= o.altRms) || (q.tiles > grid.tiles && q.rms <= o.altRmsVsGrid * grid.rms) : q.tiles >= o.noGridTiles;
+    if (!good) return null;
+    q.weakGrid = q.tiles < TUNE.weakTiles;
+    q.screenEdges = { gridPitch: grid ? grid.pitch : null, quadPitch: sq.pitch, gba: sq.gba };
+    alt.rotation = 0;
+    alt.timings = { total: now() - T.start };
+    return alt;
   }
 
   // shift the window by whole cells (dx, dy in screen cells) and reclassify
@@ -3469,11 +3772,19 @@ self.onmessage = (e) => {
     m.hidden = !key; m.textContent = key ? t(key, arg) : ''; m.classList.toggle('warn', !!warn);
   }
   function setDet(key) { S.detKey = key || ''; $('det-info').textContent = key ? t(key) : ''; }
+  // a reading that should be retaken: why, and how to take a better photo
+  function retake(key) {
+    S.retake = key || null;
+    $('retake').hidden = !key;
+    $('retake-why').textContent = key ? t(key) : '';
+    if (key) message(null);
+  }
 
   // ---------------------------------------------------------------- loading
   async function loadFile(file) {
     if (!file) return;
     message(null);
+    retake(null);
     $('out').hidden = true; $('editor').hidden = true;
     setBusy(true, 'opening', 5);
     let bmp = null;
@@ -3519,7 +3830,7 @@ self.onmessage = (e) => {
       setBusy(false);
       S.res = null;
       setDet('noGrid');
-      message('noGridMsg', true);
+      retake('noGridMsg');
       openEditor();
       return;
     }
@@ -3532,7 +3843,9 @@ self.onmessage = (e) => {
     renderAll(first);
     if (first) {
       const q = d.quality || {};
-      if (q.weakGrid) message('weakGridMsg', true);
+      retake(null);
+      if (q.screenEdges) retake('edgesMsg');
+      else if (q.weakGrid) retake('weakGridMsg');
       else if (!d.hasPhoto) message('noAlbum', false);
       else if (q.lowConfidence > 0.08) message('doubtMsg', true);
       else message(null);
@@ -3849,6 +4162,7 @@ self.onmessage = (e) => {
     $('src-info').textContent = S.srcText || t('noPhoto');
     $('det-info').textContent = S.detKey ? t(S.detKey) : '';
     if (S.msg) message(S.msg.key, S.msg.warn, S.msg.arg);
+    if (S.retake) retake(S.retake);
     if (S.busyKey) $('busy-text').textContent = t(S.busyKey);
     exportNote(S.noteKey, S.noteWarn);
     renderDownloadLabel();
@@ -3861,4 +4175,4 @@ self.onmessage = (e) => {
 </script>
 </body>
 </html>
-<!-- Built from src/ by build.js: edit src/, not this file. sha256 da0b9c31d5d518739771c934f05c3e19efbb4a540a6f9b997cda2fadb456734d -->
+<!-- Built from src/ by build.js: edit src/, not this file. sha256 07b7fb1e7b5e0fe2cd015f67afd8390713054fc959a8120713fd482c176fdd92 -->

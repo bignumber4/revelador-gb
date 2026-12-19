@@ -40,10 +40,10 @@ So far Revelador GB has been tested by its author, on a handful of consoles and 
 | IPS with the pixel grid off, where the panel's own pixels show | ✅ Works, takes a few seconds longer | 3, GBA SP |
 | Original GBA with an IPS kit with no grid option | ✅ Works well | 3 |
 | IPS where only the vertical lines between pixels show | ⚠️ Works with a warning; one side of the picture can drift | 3, GBA SP |
-| GBA SP with its original front light (AGS-001) | ⚠️ Unreliable: right in our 3 photos, but of 14 test photos by another person (another phone, the picture shown with Frame 02) only 3 came out right | 3 + 14 by another person |
+| GBA SP with its original front light (AGS-001) | ⚠️ Unreliable: right in 3 of our 4 photos; of 14 test photos by another person (another phone, the picture shown with Frame 02), 5 come out right, 2 one row off (fixable with the D-pad), 2 in place with some tones wrong and 5 wrong | 4 + 14 by another person |
 | Original Game Boy Color, no backlight | ⚠️ Works with plenty of even light; reflections and shadows cause errors | About 10 |
 | Original Game Boy (DMG) and Game Boy Pocket | ❓ Hardly tested: only a few photos from the internet, too small or overexposed | – |
-| ModRetro Chromatic and other screens where no pixel grid shows | ❌ Doesn't work yet | – |
+| ModRetro Chromatic and other screens where no pixel grid shows | ⚠️ Approximate at best: when the screen stands out from its border, the picture is placed from the screen's outline; of 2 photos from the internet, 1 comes out | 2 from the internet |
 
 **Camera pictures in the album frame are the best case.** In the 12 real photos that can be compared with a reference we can trust (close-up photos of the screen taken with a camera, in which every pixel can be seen, or the original file), between 91.5 % and 100 % of the pixels came out right: 98.1–100 % on IPS screens (8 photos) and 91.5–99.3 % on the original Game Boy Color without backlight (4). The picture looks the same, but some pixels can be one tone off. If every pixel must be exact, a cartridge dump is still the safest way. Screenshots of games and menus are newer and less tested.
 
@@ -53,10 +53,12 @@ So far Revelador GB has been tested by its author, on a handful of consoles and 
 - Sorts each pixel into one of the 4 tones and gives you the 128 × 112 picture or the full 160 × 144 screen, in the palette you choose.
 - Also takes a full 160 × 144 screenshot of any screen (games, menus, title screens): it finds the four edges of the screen against the plain border around it (the black margin of a GBA, the lens of a Game Boy), dark edges included. On repeating backgrounds (bricks, tiles), pixels lightened by a reflection are fixed from the other copies of the same 8 × 8 tile.
 - On a Game Boy Color, the camera can catch the red, green and blue stripes inside each pixel. Then it reads every pixel across its whole width, so a photo taken at a slant still gets the right tones.
-- On a Game Boy Color without its own light, the light usually falls off across the screen. With an album picture, it measures that light on the frame, whose drawing is known, and takes it out before reading the tones. The frame also tells it whether it is reading the pixels off their centres.
+- On a Game Boy Color without its own light, the light usually falls off across the screen. With an album picture, it measures that light on the frame, whose main shapes are known, and takes it out before reading the tones. The frame also tells it whether it is reading the pixels off their centres.
 - On IPS screens with the pixel grid turned off, it follows the panel's own pixels, which are finer (on a GBA SP IPS each Game Boy pixel is 3 × 3 of them), to get the shape of the screen right and find the album frame. It looks for them where the picture has detail, not only in the middle.
 - Game Boy pixels are square, so if the grid it finds is not, it tries the square one. This happens on a GBA SP with its original front light (AGS-001), whose own lines run a little closer together than the rows of pixels, and on IPS screens where only the vertical lines between pixels show. With the front light, it also reads every pixel so that the lines weigh the same on all of them.
-- If the pixel grid only shows in part of the screen (the screen is too small or blurred in the photo), it warns you that the result may be misplaced.
+- A camera picture shown with a frame other than the album's film strip is placed by its dither pattern and, when they show clearly, by the edges of the screen.
+- If it can't find the pixel grid, or the grid it finds doesn't match the size of the screen, it looks for the screen by its outline (the lit screen against its darker border) and reads it from its corners. That reading is approximate and can come out a few pixels off, but you can see what's on the screen.
+- When the reading is approximate, or the pixel grid only shows in part of the screen (the screen is too small or blurred in the photo), it tells you why and how to take a better photo, with a button to retake it.
 - Everything runs in the browser: the photo never leaves your phone.
 - A single file, `index.html`, with no dependencies. The interface is in English and Spanish: it follows your phone's language and has an ES/EN switch.
 
@@ -82,12 +84,13 @@ Game Boy Camera pictures in the album frame are the most reliable case: in the t
 
 - **Original Game Boy Color:** there is a lighter column just outside the right edge of the screen, and it can shift a screenshot one column. Move it back with the D-pad. The top row, shaded by the lens, and very dark areas can come out one tone off.
 - **Overexposed backlit screens:** if the light tones burn out to white in the photo, they can't be told apart.
-- **GBA SP with front light (AGS-001):** in 11 of the 14 test photos of another project (9 shots, 5 of them also cropped by hand; another phone), the result came out wrong: wrong grid, picture in the wrong place or misread. For that console, [The Game Boy Camera Picture Extractor](https://github.com/tjcouch1/game-boy-camera-picture-extractor) by tjcouch1 is more accurate, if you show the picture with its Frame 02 and the Game Boy Color palette it asks for.
-- **Pictures shown with a frame other than the album's film strip:** the picture can come out shifted a row or a few columns.
-- **IPS screens where no grid at all shows** (neither the Game Boy's nor the panel's own pixels), and photos taken at a strong angle or turned by about 10°: the grid may not be found, or the result may come out misplaced. The app warns you when the grid only covers part of the screen.
+- **GBA SP with front light (AGS-001):** of the 14 test photos of another project (9 shots, 5 of them also cropped by hand; another phone), 5 come out right, 2 one row off and 7 with wrong tones or in the wrong place. In one of our photos, taken very close, part of the picture comes out one column off. For that console, [The Game Boy Camera Picture Extractor](https://github.com/tjcouch1/game-boy-camera-picture-extractor) by tjcouch1 is more accurate, if you show the picture with its Frame 02 and the Game Boy Color palette it asks for.
+- **Pictures shown with a frame other than the album's film strip:** the picture can come out shifted a row when the edges of the screen don't show clearly. Move it with the D-pad.
+- **IPS screens where no grid at all shows** (neither the Game Boy's nor the panel's own pixels), and photos taken at a strong angle or turned by about 10°: the grid may not be found, or the result may come out misplaced. The app warns you when the grid only covers part of the screen. If the screen stands out from its border, the app places it from its outline instead and says so: an approximate result that can be a few pixels off.
 - **IPS screens where only the vertical lines between pixels show:** the grid is weak, and the reading can drift on one side of the picture. The app warns you.
 - **Reflections or shadows on part of a camera picture:** light that falls off across the whole screen is measured on the album frame and taken out, but a reflection or a shadow that only touches the picture can turn whole areas one tone off.
 - **Very small or blurred screens** in the photo (less than about 6 phone pixels per Game Boy pixel): get closer.
+- **Full 160 × 144 view of album pictures:** the app no longer carries a copy of the album frame's drawing. It knows the frame's main shapes and reads the rest from the photo, so in difficult photos (an original Game Boy Color with uneven light) the film strip at the bottom can come out noisy. The 128 × 112 picture is not affected.
 
 ### FAQ
 
@@ -95,7 +98,7 @@ Game Boy Camera pictures in the album frame are the most reliable case: in the t
 No. It works with the grid on or off, but with it on it's the most reliable case.
 
 **Does it work on an unmodded console?**
-On an original Game Boy Color, yes, with plenty of even light. On a GBA SP with its front light, it worked in our 3 photos but failed in most of 14 photos taken by another person with another phone, so it isn't reliable yet. The original Game Boy and the Game Boy Pocket have hardly been tested yet.
+On an original Game Boy Color, yes, with plenty of even light. On a GBA SP with its front light, it worked in 3 of our 4 photos and in 5 of 14 photos taken by another person with another phone (2 more come out one row off), so it isn't reliable yet. The original Game Boy and the Game Boy Pocket have hardly been tested yet.
 
 **Is the result pixel-perfect?**
 Not always. Camera pictures in the album frame come out very close to the original, but a reflection, a shadow or a blurry photo can turn some pixels or areas one tone off.
@@ -138,10 +141,10 @@ Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y casi s
 | IPS con la rejilla apagada, en la que se ven los píxeles del propio panel | ✅ Funciona, tarda unos segundos más | 3, GBA SP |
 | GBA original con un kit IPS sin opción de rejilla | ✅ Funciona bien | 3 |
 | IPS en la que solo se ven las líneas verticales entre píxeles | ⚠️ Funciona con aviso; un lado de la imagen puede desviarse | 3, GBA SP |
-| GBA SP con su luz frontal de serie (AGS-001) | ⚠️ Poco fiable: bien en nuestras 3 fotos, pero de 14 fotos de prueba de otra persona (otro móvil, la foto mostrada con el Frame 02) solo salieron bien 3 | 3 + 14 de otra persona |
+| GBA SP con su luz frontal de serie (AGS-001) | ⚠️ Poco fiable: bien en 3 de nuestras 4 fotos; de 14 fotos de prueba de otra persona (otro móvil, la foto mostrada con el Frame 02), 5 salen bien, 2 una fila desplazadas (se arreglan con la cruceta), 2 en su sitio con algunos tonos mal y 5 mal | 4 + 14 de otra persona |
 | Game Boy Color original, sin luz propia | ⚠️ Funciona con bastante luz y uniforme; los reflejos y las sombras dan errores | Unas 10 |
 | Game Boy original (DMG) y Game Boy Pocket | ❓ Casi sin probar: solo unas pocas fotos de internet, muy pequeñas o sobreexpuestas | – |
-| ModRetro Chromatic y otras pantallas en las que no se ve rejilla de píxeles | ❌ Todavía no funciona | – |
+| ModRetro Chromatic y otras pantallas en las que no se ve rejilla de píxeles | ⚠️ Como mucho, aproximada: si la pantalla se distingue de su borde, la imagen se coloca por su contorno; de 2 fotos de internet, sale 1 | 2 de internet |
 
 **Las fotos de la cámara con el marco del álbum son el mejor caso.** En las 12 fotos reales que se pueden comparar con una referencia de fiar (fotos de la pantalla hechas de cerca con una cámara, en las que se ve cada píxel, o el archivo original), salieron bien entre el 91,5 % y el 100 % de los píxeles: del 98,1 al 100 % en pantallas IPS (8 fotos) y del 91,5 al 99,3 % en la Game Boy Color original sin luz (4). La imagen se ve igual, pero algunos píxeles pueden salir un tono desviados. Si necesitas que cada píxel sea exacto, el volcado del cartucho sigue siendo lo más seguro. Los pantallazos de juegos y menús son más recientes y están menos probados.
 
@@ -151,10 +154,12 @@ Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y casi s
 - Clasifica cada píxel en uno de los 4 tonos y devuelve la foto de 128 × 112 o la pantalla completa de 160 × 144, con la paleta que elijas.
 - También hace un pantallazo completo de 160 × 144 de cualquier pantalla (juegos, menús, pantallas de título): encuentra los cuatro bordes de la pantalla contra el fondo liso que la rodea (el margen negro de una GBA, el cristal de una Game Boy), también cuando los bordes son oscuros. En fondos que se repiten (ladrillos, baldosas), los píxeles que un reflejo ha aclarado se corrigen con las demás copias del mismo bloque de 8 × 8.
 - En una Game Boy Color, la cámara puede captar las franjas roja, verde y azul de cada píxel. Entonces lee cada píxel a lo ancho entero, y una foto hecha algo de lado también saca bien los tonos.
-- En una Game Boy Color sin luz propia, la luz suele caer de un lado a otro de la pantalla. Con una foto del álbum, la mide en el marco, cuyo dibujo se conoce, y la descuenta antes de leer los tonos. El marco también le dice si está leyendo los píxeles descentrados.
+- En una Game Boy Color sin luz propia, la luz suele caer de un lado a otro de la pantalla. Con una foto del álbum, la mide en el marco, cuyas formas principales se conocen, y la descuenta antes de leer los tonos. El marco también le dice si está leyendo los píxeles descentrados.
 - En pantallas IPS con la rejilla de píxeles apagada, se guía por los píxeles propios del panel, que son más finos (en una IPS de GBA SP cada píxel de Game Boy son 3 × 3 de ellos), para sacar bien la forma de la pantalla y encontrar el marco del álbum. Los busca donde la foto tiene detalle, no solo en el centro.
 - Los píxeles de la Game Boy son cuadrados, así que, si la rejilla que encuentra no lo es, prueba la cuadrada. Pasa en una GBA SP con su luz frontal de serie (AGS-001), cuyas propias líneas van un poco más juntas que las filas de píxeles, y en pantallas IPS en las que solo se ven las líneas verticales entre píxeles. Con la luz frontal, además, lee cada píxel de forma que las líneas pesen lo mismo en todos.
-- Si la rejilla de píxeles solo se ve en una parte de la pantalla (pantalla muy pequeña o borrosa en la foto), te avisa de que el resultado puede salir mal colocado.
+- Una foto de la cámara mostrada con un marco que no es la tira del álbum se coloca por su tramado y, cuando se ven claros, por los bordes de la pantalla.
+- Si no encuentra la rejilla de píxeles, o la que encuentra no cuadra con el tamaño de la pantalla, busca la pantalla por su contorno (la pantalla iluminada contra su borde más oscuro) y la lee desde sus esquinas. Esa lectura es aproximada y puede salir desplazada unos píxeles, pero se ve lo que hay en la pantalla.
+- Cuando la lectura es aproximada, o la rejilla de píxeles solo se ve en una parte de la pantalla (pantalla muy pequeña o borrosa en la foto), te dice por qué y cómo hacer una foto mejor, con un botón para repetirla.
 - Todo se procesa en el navegador: la foto no sale del teléfono.
 - Es un único archivo, `index.html`, sin dependencias. La interfaz está en español e inglés: sigue el idioma del teléfono y tiene un selector ES/EN.
 
@@ -180,12 +185,13 @@ Las fotos de la Game Boy Camera con el marco del álbum son el caso más fiable:
 
 - **Game Boy Color original:** justo fuera del borde derecho de la pantalla hay una columna más clara, que puede desplazar un pantallazo una columna. Se recoloca con la cruceta. La fila de arriba, que el cristal sombrea, y las zonas muy oscuras pueden salir un tono desviadas.
 - **Pantallas retroiluminadas sobreexpuestas:** si los tonos claros se queman en blanco en la foto, no se pueden distinguir.
-- **GBA SP con luz frontal (AGS-001):** en 11 de las 14 fotos de prueba de otro proyecto (9 tomas, 5 de ellas también recortadas a mano; otro móvil), el resultado salió mal: rejilla equivocada, foto fuera de su sitio o mal leída. Para esa consola es más precisa [The Game Boy Camera Picture Extractor](https://github.com/tjcouch1/game-boy-camera-picture-extractor), de tjcouch1, si muestras la foto con su Frame 02 y la paleta de la Game Boy Color que pide.
-- **Fotos mostradas con un marco que no es la tira del álbum:** la foto puede salir desplazada una fila o unas columnas.
-- **Pantallas IPS en las que no se ve ninguna rejilla** (ni la de la Game Boy ni la de los píxeles del propio panel), y fotos muy de lado o giradas unos 10°: puede no encontrar la rejilla o salir mal colocada. La app avisa cuando la rejilla solo cubre una parte de la pantalla.
+- **GBA SP con luz frontal (AGS-001):** de las 14 fotos de prueba de otro proyecto (9 tomas, 5 de ellas también recortadas a mano; otro móvil), 5 salen bien, 2 una fila desplazadas y 7 con los tonos mal o fuera de su sitio. En una de nuestras fotos, hecha muy de cerca, una parte de la imagen sale desplazada una columna. Para esa consola es más precisa [The Game Boy Camera Picture Extractor](https://github.com/tjcouch1/game-boy-camera-picture-extractor), de tjcouch1, si muestras la foto con su Frame 02 y la paleta de la Game Boy Color que pide.
+- **Fotos mostradas con un marco que no es la tira del álbum:** la foto puede salir desplazada una fila cuando los bordes de la pantalla no se ven claros. Se recoloca con la cruceta.
+- **Pantallas IPS en las que no se ve ninguna rejilla** (ni la de la Game Boy ni la de los píxeles del propio panel), y fotos muy de lado o giradas unos 10°: puede no encontrar la rejilla o salir mal colocada. La app avisa cuando la rejilla solo cubre una parte de la pantalla. Si la pantalla se distingue de su borde, la app la coloca por su contorno y te lo dice: un resultado aproximado, que puede salir desplazado unos píxeles.
 - **Pantallas IPS en las que solo se ven las líneas verticales entre píxeles:** la rejilla es débil y la lectura puede desviarse en un lado de la foto. La app te avisa.
 - **Reflejos o sombras sobre una parte de la foto de la cámara:** la luz que cae de un lado a otro de la pantalla se mide en el marco del álbum y se descuenta, pero un reflejo o una sombra que solo toca la foto puede dejar zonas enteras con un tono desviado.
 - **Pantallas muy pequeñas o borrosas** en la foto (menos de unos 6 píxeles del móvil por píxel de Game Boy): acércate más.
+- **Pantalla completa de 160 × 144 de las fotos del álbum:** la app ya no lleva una copia del dibujo del marco del álbum. Conoce sus formas principales y lee lo demás de la foto, así que en fotos difíciles (una Game Boy Color original con luz desigual) la tira de abajo puede salir con ruido. La foto de 128 × 112 no cambia.
 
 ### Preguntas frecuentes
 
@@ -193,7 +199,7 @@ Las fotos de la Game Boy Camera con el marco del álbum son el caso más fiable:
 No. Funciona con la rejilla activada o apagada, aunque activada es el caso más fiable.
 
 **¿Funciona en una consola sin modificar?**
-En una Game Boy Color original, sí, con bastante luz y uniforme. En una GBA SP con su luz frontal ha funcionado en nuestras 3 fotos, pero ha fallado en la mayoría de 14 fotos de otra persona, hechas con otro móvil, así que todavía no es fiable. La Game Boy original y la Game Boy Pocket todavía están casi sin probar.
+En una Game Boy Color original, sí, con bastante luz y uniforme. En una GBA SP con su luz frontal ha funcionado en 3 de nuestras 4 fotos y en 5 de 14 fotos de otra persona, hechas con otro móvil (otras 2 salen una fila desplazadas), así que todavía no es fiable. La Game Boy original y la Game Boy Pocket todavía están casi sin probar.
 
 **¿El resultado es exacto píxel a píxel?**
 No siempre. Las fotos de la cámara con el marco del álbum salen muy parecidas al original, pero un reflejo, una sombra o una foto borrosa pueden dejar algunos píxeles o zonas un tono desviados.
