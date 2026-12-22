@@ -165,6 +165,164 @@
     const ok = span > 0 && y0 - y1 > gap && y1 - y3 > gap && wsum[0] >= 50 && wsum[1] >= 50 && wsum[3] >= 50;
     return { rgb: out, init, spread, used: ok, field: { gain, off } };
   }
+  // Album picture under light even enough (frameLight's spread at most TUNE.frameLight): the frame and the picture are
+  // read together. The light is a gain and an offset that vary smoothly over the 160 x 144 window (bilinear spline on
+  // nodes x nodes points, smoothness penalty), first measured on the frame's cells, whose shades the sketch gives, then on
+  // the frame and the picture together, starting from the picture's first reading (start, 128 x 112, shades in brightness
+  // order as seen), with the picture's cells weighing picW each. Every shade's colour (dark grey too, which the frame
+  // lacks) is the same all over the screen once the light is divided out, so it is taken from the cells of both. Then
+  // the picture's cells are read again against those colours (a Gaussian per shade, their spreads pulled toward the shared
+  // one as in classifyGMM), and the light measured again with them, a few times. The frame keeps the light honest near
+  // the edges of the picture, where the picture's own model drifts when one shade is missing or rare there; the
+  // picture's cells carry it inside, where the frame says nothing. Not used on a reflective screen lit unevenly (a Game
+  // Boy Color without its own light): the bezel shades the frame at the screen's edge and the middle is brighter than
+  // anything a smooth surface fitted to the frame can give, and frameLight with the picture's own model reads it better.
+  function frameRead(rgb, inverted, start) {
+    const R = TUNE.frameRead, T = albumTemplate(), Gn = R.nodes, nn = Gn * Gn, m = 2 * nn, W = 160, N = 160 * 144;
+    const Y = (v) => 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2];
+    const nq = new Int32Array(N * 4), nw = new Float32Array(N * 4);
+    for (let y = 0; y < 144; y++) for (let x = 0; x < W; x++) {
+      const fx0 = Math.min(Gn - 1.000001, (x + 0.5) / W * (Gn - 1)), fy0 = Math.min(Gn - 1.000001, (y + 0.5) / 144 * (Gn - 1));
+      const xi = Math.floor(fx0), yi = Math.floor(fy0), fx = fx0 - xi, fy = fy0 - yi, b = yi * Gn + xi, i = (y * W + x) * 4;
+      nq[i] = b; nq[i + 1] = b + 1; nq[i + 2] = b + Gn; nq[i + 3] = b + Gn + 1;
+      nw[i] = (1 - fx) * (1 - fy); nw[i + 1] = fx * (1 - fy); nw[i + 2] = (1 - fx) * fy; nw[i + 3] = fx * fy;
+    }
+    const frame = [], pic = [], lab = new Uint8Array(N), wt = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const x = i % W, y = (i / W) | 0;
+      if (T.level[i] >= 0) { frame.push(i); lab[i] = inverted ? 3 - T.level[i] : T.level[i]; wt[i] = 1; }
+      else if (x >= 16 && x < 144 && y >= 16 && y < 128) pic.push(i);
+    }
+    const both = frame.concat(pic);
+    let gain = new Float32Array(N).fill(1), off = new Float32Array(N);
+    let mu = [[255, 255, 255], [170, 170, 170], [85, 85, 85], [0, 0, 0]];
+    // the light from the shades' colours: rgb ~ g mu + o in every channel, over the given cells with their weights
+    const fitLight = (cells) => {
+      const A = new Array(m * m).fill(0), r = new Array(m).fill(0);
+      for (const i of cells) {
+        const ww = wt[i]; if (!(ww > 0)) continue;
+        const u = mu[lab[i]], y0 = rgb[i * 3], y1 = rgb[i * 3 + 1], y2 = rgb[i * 3 + 2];
+        const smm = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], sm = u[0] + u[1] + u[2], smy = u[0] * y0 + u[1] * y1 + u[2] * y2, sy = y0 + y1 + y2;
+        for (let a = 0; a < 4; a++) {
+          const p = nq[i * 4 + a], wp = ww * nw[i * 4 + a];
+          r[p] += wp * smy; r[nn + p] += wp * sy;
+          for (let b = 0; b < 4; b++) {
+            const q = nq[i * 4 + b], w2 = wp * nw[i * 4 + b];
+            A[p * m + q] += w2 * smm; A[p * m + nn + q] += w2 * sm; A[(nn + p) * m + q] += w2 * sm; A[(nn + p) * m + nn + q] += w2 * 3;
+          }
+        }
+      }
+      const lvl = Y(mu[inverted ? 3 : 0]), per = cells.length / nn, lg = R.smooth * per * lvl * lvl * 0.05, lo = R.smooth * per * 0.05;
+      for (let yy = 0; yy < Gn; yy++) for (let xx = 0; xx < Gn; xx++) {
+        const a = yy * Gn + xx;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          if (xx + dx >= Gn || yy + dy >= Gn) continue;
+          const b = (yy + dy) * Gn + xx + dx;
+          A[a * m + a] += lg; A[b * m + b] += lg; A[a * m + b] -= lg; A[b * m + a] -= lg;
+          A[(nn + a) * m + nn + a] += lo; A[(nn + b) * m + nn + b] += lo; A[(nn + a) * m + nn + b] -= lo; A[(nn + b) * m + nn + a] -= lo;
+        }
+        A[a * m + a] += 1e-3 * lg; r[a] += 1e-3 * lg; A[(nn + a) * m + nn + a] += 1e-3 * lo;
+      }
+      const sol = solveLin(A, r, m);
+      if (!sol) return false;
+      let mg = 0;
+      for (let i = 0; i < N; i++) {
+        let g = 0, o = 0;
+        for (let a = 0; a < 4; a++) { g += nw[i * 4 + a] * sol[nq[i * 4 + a]]; o += nw[i * 4 + a] * sol[nn + nq[i * 4 + a]]; }
+        gain[i] = Math.max(0.05, g); off[i] = o; mg += gain[i];
+      }
+      // mean gain 1, so the colours stay near those seen
+      mg /= N;
+      for (let i = 0; i < N; i++) gain[i] /= mg;
+      mu = mu.map((v) => v.map((x) => x * mg));
+      return true;
+    };
+    // each shade's colour from the given cells with the light divided out
+    const shades = (cells, ks) => {
+      const s = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], n = [0, 0, 0, 0];
+      for (const i of cells) {
+        const k = lab[i]; if (!ks.includes(k) || !(wt[i] > 0)) continue;
+        n[k] += wt[i];
+        for (let ch = 0; ch < 3; ch++) s[k][ch] += wt[i] * (rgb[i * 3 + ch] - off[i]) / gain[i];
+      }
+      for (const k of ks) if (n[k] > 0) mu[k] = s[k].map((v) => v / n[k]);
+    };
+    // weights against scratches and glare: cells far from their shade, against the median, weigh little
+    const robust = (cells) => {
+      const res = cells.map((i) => { let e = 0; for (let ch = 0; ch < 3; ch++) e += (rgb[i * 3 + ch] - (gain[i] * mu[lab[i]][ch] + off[i])) ** 2; return Math.sqrt(e / 3); });
+      const med = res.slice().sort((a, b) => a - b)[res.length >> 1] || 1;
+      cells.forEach((i, k) => { const z = res[k] / (4 * med); wt[i] = (z < 1 ? (1 - z * z) ** 2 : 0) * (T.level[i] >= 0 ? 1 : R.picW); });
+    };
+    // 1. the light and the shades on the frame alone
+    shades(frame, [0, 1, 3]);
+    for (let it = 0; it < R.frameIters; it++) {
+      if (!fitLight(frame)) return null;
+      shades(frame, [0, 1, 3]);
+      robust(frame);
+    }
+    // 2. frame and picture together, the picture as first read
+    for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) { const c = (j + 16) * W + i + 16; lab[c] = start[j * 128 + i]; wt[c] = R.picW; }
+    for (let it = 0; it < R.startIters; it++) {
+      shades(both, [0, 1, 2, 3]);
+      if (!fitLight(both)) return null;
+      robust(both);
+    }
+    // 3. the picture read again against the shades, and the light measured again
+    let cov = [0, 1, 2, 3].map(() => [100, 0, 0, 0, 100, 0, 0, 0, 100]);
+    const prior = [0.25, 0.25, 0.25, 0.25], x = new Float32Array(N * 3), score = new Float32Array(N * 4), out = new Uint8Array(N);
+    for (let it = 0; it < R.iters; it++) {
+      for (const i of pic) for (let ch = 0; ch < 3; ch++) x[i * 3 + ch] = (rgb[i * 3 + ch] - off[i]) / gain[i];
+      const ic = cov.map((C) => inv3(C) || { inv: [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01], det: 1e6 });
+      const ld = ic.map((c) => 0.5 * Math.log(Math.max(1e-9, c.det))), lp = prior.map((p) => Math.log(p));
+      for (const i of pic) {
+        let best = -1e30, bk = 0;
+        for (let k = 0; k < 4; k++) {
+          const d0 = x[i * 3] - mu[k][0], d1 = x[i * 3 + 1] - mu[k][1], d2 = x[i * 3 + 2] - mu[k][2], M = ic[k].inv;
+          const q = d0 * (M[0] * d0 + M[1] * d1 + M[2] * d2) + d1 * (M[3] * d0 + M[4] * d1 + M[5] * d2) + d2 * (M[6] * d0 + M[7] * d1 + M[8] * d2);
+          const s = -0.5 * q - ld[k] + lp[k];
+          score[i * 4 + k] = s;
+          if (s > best) { best = s; bk = k; }
+        }
+        out[i] = bk;
+      }
+      if (it === R.iters - 1) break;
+      const cnt = [0, 0, 0, 0], sm = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sq = [0, 1, 2, 3].map(() => new Array(9).fill(0));
+      for (const i of pic) {
+        const k = out[i]; cnt[k]++;
+        for (let a = 0; a < 3; a++) { sm[k][a] += x[i * 3 + a]; for (let b = 0; b < 3; b++) sq[k][a * 3 + b] += x[i * 3 + a] * x[i * 3 + b]; }
+      }
+      for (let k = 0; k < 4; k++) {
+        if (cnt[k] < 8) continue;
+        mu[k] = sm[k].map((v) => v / cnt[k]);
+        const C = new Array(9);
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) C[a * 3 + b] = sq[k][a * 3 + b] / cnt[k] - mu[k][a] * mu[k][b];
+        for (let a = 0; a < 3; a++) C[a * 4] += 4;
+        cov[k] = C; prior[k] = Math.max(0.02, cnt[k] / pic.length);
+      }
+      if (TUNE.pool > 0) {
+        const Cp = new Array(9).fill(0);
+        let cw = 0;
+        for (let k = 0; k < 4; k++) { if (cnt[k] < 8) continue; for (let e = 0; e < 9; e++) Cp[e] += cnt[k] * cov[k][e]; cw += cnt[k]; }
+        if (cw > 0) cov = cov.map((C) => C.map((v, e) => (1 - TUNE.pool) * v + TUNE.pool * Cp[e] / cw));
+      }
+      // the light again, with the picture's cells as now read (those clearly of one shade)
+      for (const i of pic) {
+        const k = out[i];
+        let s2 = -1e30;
+        for (let q = 0; q < 4; q++) if (q !== k && score[i * 4 + q] > s2) s2 = score[i * 4 + q];
+        lab[i] = k; wt[i] = score[i * 4 + k] - s2 >= 1 ? R.picW : 0;
+      }
+      if (!fitLight(both)) return null;
+    }
+    const labels = new Uint8Array(128 * 112), conf = new Float32Array(128 * 112);
+    for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) {
+      const c = (j + 16) * W + i + 16, k = out[c];
+      let s2 = -1e30;
+      for (let q = 0; q < 4; q++) if (q !== k && score[c * 4 + q] > s2) s2 = score[c * 4 + q];
+      labels[j * 128 + i] = k; conf[j * 128 + i] = 1 - Math.exp(-(score[c * 4 + k] - s2));
+    }
+    return { labels, conf };
+  }
   // How far the frame cells are from their shades under a light already measured (field, from frameLight), as a share
   // of white to black (median): smallest when the cells are read at their centres. The shades' colours are taken again
   // from these cells.

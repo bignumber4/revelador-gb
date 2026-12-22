@@ -33,6 +33,10 @@
         const prgb = new Float32Array(128 * 112 * 3);
         for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) for (let c = 0; c < 3; c++) prgb[(j * 128 + i) * 3 + c] = src[((j + 16) * 160 + i + 16) * 3 + c];
         const pc = classifyGMM(prgb, 128, 112, lit ? { grid: 4, smooth: 1, iters: 12, init: fl.init } : { grid: 4, smooth: 1, iters: 12 });
+        // light even enough: frame and picture read together (frameRead), starting from this reading
+        const fr = fl && TUNE.frameRead.on && !(fl.spread > TUNE.frameLight) ? frameRead(scr.rgb, state.inverted, pc.labels) : null;
+        if (fr) { pc.labels = fr.labels; pc.conf = fr.conf; }
+        if (state.frameLight) state.frameLight.read = !!fr;
         palette = pc.centers;
         // frame: whole-window model seeded with the photo palette (handles uneven light over the frame)
         const fw = classifyGMM(src, 160, 144, { grid: 5, smooth: 1, iters: 8, init: pc.centers });
