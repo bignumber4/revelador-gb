@@ -101,14 +101,20 @@
   function sampleScreen(pyr, M, S, i0, j0, nw, nh, opt) {
     opt = opt || {};
     const L = rgbLevelFor(pyr, opt.pitch, opt.minPitch || 6);
+    // optional shift of every screen cell's place on the lattice (opt.field, see panelPhaseField), in lattice units
+    const F = opt.field || null;
     const K = opt.K || 4, lo = opt.lo != null ? opt.lo : 0.28, hi = opt.hi != null ? opt.hi : 0.72;
     // the horizontal window can differ (opt.hs = [lo, hi, K]): across RGB stripes it spans one whole pixel
     const loS = opt.hs ? opt.hs[0] : lo, hiS = opt.hs ? opt.hs[1] : hi, KS = opt.hs ? opt.hs[2] : K;
     const rgb = new Float32Array(nw * nh * 3), spread = new Float32Array(nw * nh), tmp = new Float32Array(3);
     for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) {
       let r = 0, g = 0, b = 0, l1 = 0, l2 = 0;
+      const fi = F && i0 + i >= 0 && i0 + i < 160 && j0 + j >= 0 && j0 + j < 144 ? (j0 + j) * 160 + i0 + i : -1;
+      const fu = fi >= 0 ? F.du[fi] : 0, fv = fi >= 0 ? F.dv[fi] : 0;
       for (let q = 0; q < K; q++) for (let p = 0; p < KS; p++) {
-        const xy = mapScreen(M, S, i0 + i + loS + (hiS - loS) * (p + 0.5) / KS, j0 + j + lo + (hi - lo) * (q + 0.5) / K);
+        const sc = i0 + i + loS + (hiS - loS) * (p + 0.5) / KS, tc = j0 + j + lo + (hi - lo) * (q + 0.5) / K;
+        let xy;
+        if (fi >= 0) { const lq = screenToLattice(S, sc, tc); xy = mapUV(M, lq[0] + fu, lq[1] + fv); } else xy = mapScreen(M, S, sc, tc);
         sRGB(L, xy[0], xy[1], tmp, 0);
         r += tmp[0]; g += tmp[1]; b += tmp[2];
         const y = 0.299 * tmp[0] + 0.587 * tmp[1] + 0.114 * tmp[2];
@@ -121,6 +127,134 @@
     return { rgb, spread, nw, nh };
   }
 
+
+  // ---------------------------------------------------------------- phase of the Game Boy pixels on an IPS panel
+  // On an IPS with the panel's own pixels showing (k x k of them per Game Boy pixel, M.S), the grid is fitted on the
+  // panel's pixels and the Game Boy pixels are every k-th line of it, from where the k x k blocks start at one patch
+  // (detectLattice). The panel's grid is only known modulo whole panel pixels, though: across a flat area its fit can slip
+  // by one, and from there on every cell is read a third of a Game Boy pixel off (k = 3) and takes in part of its
+  // neighbour; single dark pixels among light ones come out a shade lighter, a light one among dark ones darker. Here the
+  // blocks' start is measured again on patches all over the screen (panelBlockPhase: for each of the k x k phases, how
+  // well one pattern explains the blocks), and a smooth field (bilinear on nodes x nodes points with a smoothness
+  // penalty) is fitted to it, each patch's phase taken modulo k as the value nearest the field (a slip of more than half
+  // a Game Boy pixel is still followed) and patches far from it left out. classifyScreen reads the cells with the field
+  // and keeps that reading only in the parts of the screen where the cells come out purer (purerParts).
+  function panelBlockPhase(pyr, Mf, pitch, u0, v0, n, k) {
+    const L = grayLevelFor(pyr, pitch, 2.4), g = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) { const xy = mapUV(Mf, u0 + i + 0.35 + 0.3 * p, v0 + j + 0.35 + 0.3 * q); s += sGray(L, xy[0], xy[1]); }
+      g[j * n + i] = s / 4;
+    }
+    const d = k * k, fr = [];
+    for (let pv = 0; pv < k; pv++) for (let pu = 0; pu < k; pu++) {
+      let m = 0;
+      const mean = new Float64Array(d), C = new Float64Array(d * d), v = new Float64Array(d);
+      for (let bj = pv; bj + k <= n; bj += k) for (let bi = pu; bi + k <= n; bi += k) { m++; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) mean[y * k + x] += g[(bj + y) * n + bi + x]; }
+      for (let a = 0; a < d; a++) mean[a] /= m;
+      for (let bj = pv; bj + k <= n; bj += k) for (let bi = pu; bi + k <= n; bi += k) {
+        for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) v[y * k + x] = g[(bj + y) * n + bi + x] - mean[y * k + x];
+        for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) C[a * d + b] += v[a] * v[b];
+      }
+      let tr = 0;
+      for (let a = 0; a < d; a++) tr += C[a * d + a];
+      let f = 0;
+      if (tr > 0) {
+        let x = new Float64Array(d).fill(1), lam = 0;
+        for (let it = 0; it < 50; it++) {
+          const y = new Float64Array(d);
+          for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) y[a] += C[a * d + b] * x[b];
+          lam = Math.hypot(...y);
+          if (!(lam > 0)) break;
+          for (let a = 0; a < d; a++) x[a] = y[a] / lam;
+        }
+        f = lam / tr;
+      }
+      fr.push({ f, pu, pv, tr: tr / Math.max(1, m) });
+    }
+    fr.sort((a, b) => b.f - a.f);
+    // a flat patch says nothing
+    if (!(fr[0].tr > 4)) return null;
+    return { pu: fr[0].pu, pv: fr[0].pv, f: fr[0].f, second: fr[1].f };
+  }
+  function panelPhaseField(state) {
+    const P = TUNE.panelPhase, M = state.M, S = state.S;
+    if (!M.S) return null;
+    const { k, ou, ov } = M.S, Mf = Object.assign({}, M, { S: null }), fp = state.pitch / k;
+    const pts = [];
+    for (let t0 = 0; t0 + P.size <= 144; t0 += P.step) for (let s0 = 0; s0 + P.size <= 160; s0 += P.step) {
+      // the patch's corner on the Game Boy lattice (its axes can be turned against the screen's)
+      const cs = [[s0, t0], [s0 + P.size, t0], [s0, t0 + P.size], [s0 + P.size, t0 + P.size]].map(([a, b]) => screenToLattice(S, a, b));
+      const u = Math.min(...cs.map((c) => c[0])), v = Math.min(...cs.map((c) => c[1]));
+      const b = panelBlockPhase(state.pyr, Mf, fp, k * u + ou, k * v + ov, P.size * k, k);
+      if (!b || b.f - b.second < P.clear) continue;
+      pts.push({ x: (s0 + P.size / 2) / 80 - 1, y: (t0 + P.size / 2) / 72 - 1, du: b.pu > k / 2 ? b.pu - k : b.pu, dv: b.pv > k / 2 ? b.pv - k : b.pv, w: 1, u: 0, v: 0 });
+    }
+    if (pts.length < P.minPatches) return { n: pts.length, used: false };
+    const Gs = P.nodes, nn = Gs * Gs;
+    const nodes = (x, y) => {
+      const fx0 = Math.min(Gs - 1.000001, Math.max(0, (x + 1) / 2 * (Gs - 1))), fy0 = Math.min(Gs - 1.000001, Math.max(0, (y + 1) / 2 * (Gs - 1)));
+      const xi = Math.floor(fx0), yi = Math.floor(fy0), fx = fx0 - xi, fy = fy0 - yi, q = yi * Gs + xi;
+      return { q: [q, q + 1, q + Gs, q + Gs + 1], w: [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy] };
+    };
+    for (const p of pts) p.nd = nodes(p.x, p.y);
+    const at = (c, nd) => nd.w[0] * c[nd.q[0]] + nd.w[1] * c[nd.q[1]] + nd.w[2] * c[nd.q[2]] + nd.w[3] * c[nd.q[3]];
+    const fit = (key) => {
+      const A = new Array(nn * nn).fill(0), r = new Array(nn).fill(0);
+      for (const p of pts) {
+        if (!p.w) continue;
+        for (let a = 0; a < 4; a++) { r[p.nd.q[a]] += p.nd.w[a] * p[key]; for (let b = 0; b < 4; b++) A[p.nd.q[a] * nn + p.nd.q[b]] += p.nd.w[a] * p.nd.w[b]; }
+      }
+      for (let yy = 0; yy < Gs; yy++) for (let xx = 0; xx < Gs; xx++) {
+        const a = yy * Gs + xx;
+        A[a * nn + a] += 1e-3;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          if (xx + dx >= Gs || yy + dy >= Gs) continue;
+          const b = (yy + dy) * Gs + xx + dx;
+          A[a * nn + a] += P.smooth; A[b * nn + b] += P.smooth; A[a * nn + b] -= P.smooth; A[b * nn + a] -= P.smooth;
+        }
+      }
+      return solveLin(A, r, nn) || new Array(nn).fill(0);
+    };
+    let cu = new Array(nn).fill(0), cv = new Array(nn).fill(0);
+    for (let it = 0; it < 8; it++) {
+      for (const p of pts) {
+        const fu = at(cu, p.nd), fv = at(cv, p.nd);
+        p.u = p.du + k * Math.round((fu - p.du) / k); p.v = p.dv + k * Math.round((fv - p.dv) / k);
+        p.w = it < 2 || Math.max(Math.abs(p.u - fu), Math.abs(p.v - fv)) < P.tol ? 1 : 0;
+      }
+      cu = fit('u'); cv = fit('v');
+    }
+    const du = new Float32Array(160 * 144), dv = new Float32Array(160 * 144);
+    let max = 0;
+    for (let t = 0; t < 144; t++) for (let s = 0; s < 160; s++) {
+      const nd = nodes((s + 0.5) / 80 - 1, (t + 0.5) / 72 - 1), a = at(cu, nd), b = at(cv, nd);
+      du[t * 160 + s] = a / k; dv[t * 160 + s] = b / k;
+      max = Math.max(max, Math.abs(a), Math.abs(b));
+    }
+    // (in Game Boy pixels; a field that stays within a sixth of a panel pixel changes nothing)
+    return { n: pts.length, kept: pts.filter((p) => p.w).length, max, used: max >= P.minShift, du, dv };
+  }
+  // Two readings of the same cells (the second with the field): the shades and light of a model fitted to the first,
+  // and in each part of an R x R split of the screen the mean distance of the cells to their nearest shade; the second
+  // reading is kept where it is clearly smaller (cells that see one pixel rather than two sit nearer a shade)
+  function purerParts(rgb0, rgb1, R, margin) {
+    const g = classifyGMM(rgb0, 160, 144, { grid: 5, smooth: 1, iters: 8 });
+    const Y = (v) => 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2], span = Math.abs(Y(g.centers[0]) - Y(g.centers[3])) || 1;
+    const dist = (src, i) => {
+      let b = 1e30;
+      for (const m of g.centers) { let e = 0; for (let ch = 0; ch < 3; ch++) e += ((src[i * 3 + ch] - g.off[i]) / g.gain[i] - m[ch]) ** 2; b = Math.min(b, e); }
+      return Math.sqrt(b) / span;
+    };
+    const part = (i) => Math.min(R - 1, Math.floor(((i / 160) | 0) * R / 144)) * R + Math.min(R - 1, Math.floor((i % 160) * R / 160));
+    const acc = [];
+    for (let p = 0; p < R * R; p++) acc.push([0, 0]);
+    for (let i = 0; i < 160 * 144; i++) { const p = part(i); acc[p][0] += dist(rgb0, i); acc[p][1] += dist(rgb1, i); }
+    const keep = acc.map((a) => a[1] < a[0] * (1 - margin));
+    const out = Float32Array.from(rgb0);
+    for (let i = 0; i < 160 * 144; i++) if (keep[part(i)]) for (let ch = 0; ch < 3; ch++) out[i * 3 + ch] = rgb1[i * 3 + ch];
+    return { rgb: out, keep };
+  }
 
   // ---------------------------------------------------------------- screen found by its outline
   // The pixel grid can lock on the wrong scale (subpixels, LCD dots, the whole console) or not at all. The lit screen is

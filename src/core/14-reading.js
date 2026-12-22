@@ -8,7 +8,20 @@
     // album picture under very uneven light: the frame also says whether the cells are read off their centres (once)
     if (hasPhoto && state.album && TUNE.frameLight && TUNE.framePhase && !state.framePhase) state.framePhase = framePhase(state, win);
     const S = state.S;
-    const sample = (hs) => sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1], hs });
+    // IPS with the panel's own pixels: where the panel's grid slipped, the cells are read again on their own Game Boy
+    // pixels (panelPhaseField), worked out once for this placement of the window
+    const key = JSON.stringify(S);
+    if (TUNE.panelPhase.on && M.S && (!state.panelPhase || state.panelPhase.key !== key)) state.panelPhase = Object.assign(panelPhaseField(state) || { used: false }, { key });
+    const pf = state.panelPhase && state.panelPhase.used ? state.panelPhase : null;
+    const sample = (hs) => {
+      const opt = { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1], hs };
+      const s0 = sampleScreen(pyr, M, S, 0, 0, 160, 144, opt);
+      if (!pf) return s0;
+      const s1 = sampleScreen(pyr, M, S, 0, 0, 160, 144, Object.assign({}, opt, { field: pf }));
+      const m = purerParts(s0.rgb, s1.rgb, TUNE.panelPhase.regions, TUNE.panelPhase.margin);
+      pf.keep = m.keep;
+      return Object.assign({}, s0, { rgb: m.rgb });
+    };
     // Across the screen the window can also span the whole pixel: on LCDs with RGB stripes (GBC, backlit mods) a pixel lights
     // only some of its three stripes, and a narrow window sees more or less of them depending on where it falls (the photo's
     // slant moves it along the screen). A window as wide as the pixel sees all three wherever it falls, but takes in more
