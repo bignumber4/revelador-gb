@@ -1,0 +1,402 @@
+  // ---------------------------------------------------------------- the whole screen at once
+  // The detector of 10-grid-detect.js grows the pixel grid from one patch, and a patch that is blurred, full of reflections
+  // or covered by the pattern of the LCD itself sends it astray. Here the grid of the whole screen is found in one go. The
+  // steps between samples across an area of the size of a screen are gathered, per tile of 4 x 4 cells, as the phase of a
+  // comb with one tooth per cell; then the turn, size and perspective that line up the phases of all the tiles are searched
+  // together. A screen adds up more than a thousand tiles, so its grid shows even where no patch could tell it.
+  // Six samples per cell: with four, the red, green and blue stripes of a Game Boy Color (three per cell) pass for the comb.
+  const WS = 6, WB = 4, WF = 64, TAU = 2 * Math.PI;
+  const WCOS = [], WSIN = [];
+  for (let q = 0; q < WS; q++) { WCOS.push(Math.cos(TAU * q / WS)); WSIN.push(Math.sin(TAU * q / WS)); }
+
+  // Brightness along lines that cross the columns (axis 0) or the rows (axis 1) of nu x nv cells around the origin of `at`,
+  // which maps cells to the photo: WS samples per cell, `per` lines per cell. NaN outside the photo.
+  function sampleLines(L, at, axis, nu, nv, per) {
+    const g = L.gray, w = L.w, h = L.h, sc = 1 / (1 << L.k), tu = nu / WB, tv = nv / WB, W1 = tu + 1, NX = new Float64Array(W1 * (tv + 1)), NY = new Float64Array(W1 * (tv + 1));
+    // `at` is worked out at the corners of 4 x 4 cells; between them the samples go in even steps
+    for (let j = 0, k = 0; j <= tv; j++) for (let i = 0; i <= tu; i++, k++) { const p = at(i * WB - nu / 2, j * WB - nv / 2); NX[k] = (p[0] + 0.5) * sc - 0.5; NY[k] = (p[1] + 0.5) * sc - 0.5; }
+    const nA = axis ? tv : tu, nL = (axis ? tu : tv) * WB * per, across = axis ? W1 : 1, along = axis ? 1 : W1, m = WB * WS, I = new Float32Array(nL * nA * m);
+    for (let j = 0, o = 0; j < nL; j++) {
+      const tl = (j / (WB * per)) | 0, f = (j + 0.5) / (WB * per) - tl;
+      let k = tl * along, X1 = NX[k] + (NX[k + along] - NX[k]) * f, Y1 = NY[k] + (NY[k + along] - NY[k]) * f;
+      for (let t = 0; t < nA; t++) {
+        k += across;
+        const X0 = X1, Y0 = Y1;
+        X1 = NX[k] + (NX[k + along] - NX[k]) * f; Y1 = NY[k] + (NY[k + along] - NY[k]) * f;
+        const dx = (X1 - X0) / m, dy = (Y1 - Y0) / m;
+        for (let i = 0, x = X0 + dx / 2, y = Y0 + dy / 2; i < m; i++, x += dx, y += dy, o++) {
+          if (!(x >= 0 && y >= 0 && x < w - 1 && y < h - 1)) { I[o] = NaN; continue; }
+          const xi = x | 0, yi = y | 0, fx = x - xi, q = yi * w + xi, a = g[q] + (g[q + 1] - g[q]) * fx, b = g[q + w] + (g[q + w + 1] - g[q + w]) * fx;
+          I[o] = a + (b - a) * (y - yi);
+        }
+      }
+    }
+    return I;
+  }
+  // The steps between those samples, gathered per tile of 4 x 4 cells: each tile keeps the phase of its steps (re, im) evened
+  // out by how much edge it has (A), so that a few strong edges do not speak for the whole screen; e2 is what the sum of the
+  // phases would be by chance, squared.
+  function combTiles(L, at, axis, nu, nv, per) {
+    const I = sampleLines(L, at, axis, nu, nv, per), tu = nu / WB, tv = nv / WB, n = tu * tv, nA = axis ? tv : tu, nL = (axis ? tu : tv) * WB * per;
+    const re = new Float64Array(n), im = new Float64Array(n), A = new Float64Array(n);
+    for (let j = 0, o = 0; j < nL; j++) {
+      const tl = (j / (WB * per)) | 0;
+      let prev = NaN;
+      for (let ta = 0; ta < nA; ta++) {
+        const t = axis ? ta * tu + tl : tl * tu + ta;
+        for (let i = 0, q = 0; i < WB * WS; i++, o++, q = q === WS - 1 ? 0 : q + 1) {
+          const e = Math.abs(I[o] - prev);
+          prev = I[o];
+          if (e !== e) continue;
+          A[t] += e; re[t] += e * WCOS[q]; im[t] += e * WSIN[q];
+        }
+      }
+    }
+    const s = Float64Array.from(A).sort(), floor = s[n >> 1] * 0.5 + s[Math.floor(0.9 * n)] * 0.1 + 1e-6;
+    let e2 = 1e-12;
+    for (let t = 0; t < n; t++) { const f = 1 / (A[t] + floor); re[t] *= f; im[t] *= f; e2 += re[t] * re[t] + im[t] * im[t]; }
+    return { re, im, A, e2, tu, tv, size: WB, floor };
+  }
+  // Where inside the comb's period do the cells begin? The stripes and gaps that an LCD draws inside every pixel also make
+  // steps, and the comb takes them for borders. But inside a pixel neighbouring samples rise and fall together from cell to
+  // cell, whatever the stripes, and across a border they do not. So per tile of 8 x 8 cells and place inside the cell: how
+  // little do neighbouring samples agree? Gives the phase of the borders per tile (re, im), as combTiles does.
+  function borderTiles(L, at, axis, nu, nv) {
+    const T = 8, per = 2, I = sampleLines(L, at, axis, nu, nv, per), nA = axis ? nv : nu, nL = axis ? nu : nv, W = nA * WS, tu = nu / T, tv = nv / T, re = new Float64Array(tu * tv), im = new Float64Array(tu * tv);
+    let sr = 0, si = 0, e2 = 1e-12;
+    for (let tl = 0; tl < nL / T; tl++) for (let ta = 0; ta < nA / T; ta++) {
+      let r = 0, s = 0, tot = 0.05, q = 0;
+      for (; q < WS; q++) {
+        let sx = 0, sy = 0, xx = 0, yy = 0, xy = 0, n = 0;
+        for (let j = tl * T * per; j < (tl + 1) * T * per; j++) for (let o = j * W + ta * T * WS + q, c = 0; c < T; c++, o += WS) {
+          if (!q && !ta && !c) continue;
+          const x = I[o - 1], y = I[o];
+          if (x !== x || y !== y) continue;
+          sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y; n++;
+        }
+        if (n < T * T) break;
+        // (noise: two grey levels, and 2 % of the brightness)
+        const mx = sx / n, my = sy / n, fl = 4 + 0.0004 * mx * mx, e = 1 - (xy / n - mx * my + fl) / Math.sqrt((xx / n - mx * mx + fl) * (yy / n - my * my + fl));
+        r += e * WCOS[q]; s += e * WSIN[q]; tot += e;
+      }
+      if (q < WS) continue;
+      const t = axis ? ta * tu + tl : tl * tu + ta;
+      re[t] = r /= tot; im[t] = s /= tot; sr += r; si += s; e2 += r * r + s * s;
+    }
+    return { re, im, e2, tu, tv, size: T, sum: [sr / Math.sqrt(e2), si / Math.sqrt(e2)] };
+  }
+  // How well do the borders between cells fall on the lines of a grid? Per axis, in times above chance (up to 19)
+  function gridAgreement(pyr, M, S, pitch) {
+    const L = grayLevelFor(pyr, pitch, 4.0), at = (u, v) => mapScreen(M, S, u + 80, v + 72);
+    return [borderTiles(L, at, 0, 160, 144).sum[0], borderTiles(L, at, 1, 160, 144).sum[0]];
+  }
+  // Fine fit of the grid H by those borders over nu x nv cells: first all of them locked together, as the comb was, then a
+  // homography, a cubic bend (the lens) and a smooth local field
+  function fitCells(pyr, H, nu, nv) {
+    const L = grayLevelFor(pyr, latticePitch(H), 4.0), tables = (M) => [0, 1].map((x) => borderTiles(L, (u, v) => mapUV(M, u, v), x, nu, nv)), b = new Float64Array(7);
+    let best = null;
+    const l = lockTiles(tables({ H, P: null }), 2, 0.03);
+    H = lockedH((u, v) => hApply(H, u, v), l, 0, 0);
+    if (!H) return null;
+    let M = { H, P: { uc: 0, vc: 0, su: 80, sv: 72, cu: new Float64Array(7), cv: new Float64Array(7) }, D: null };
+    for (let it = 0; it < 5; it++) {
+      const B = tables(M), score = B[0].sum[0] + B[1].sum[0];
+      if (!best || score > best.score) best = { M, score, agree: B.map((x) => x.sum[0]) };
+      if (it === 4) break;
+      // how far every tile's borders are from the grid's lines: res, in cells; dev, the part that is not common to all
+      const cons = [];
+      B.forEach((x, axis) => {
+        const d0 = Math.atan2(x.sum[1], x.sum[0]), c = Math.cos(d0), s = Math.sin(d0);
+        for (let t = 0; t < x.re.length; t++) {
+          const r = x.re[t] * c + x.im[t] * s, i = x.im[t] * c - x.re[t] * s, dev = Math.atan2(i, r) / TAU;
+          if (r || i) cons.push({ axis, ut: ((t % x.tu) + 0.5 - x.tu / 2) * 8, vt: (((t / x.tu) | 0) + 0.5 - x.tv / 2) * 8, d0: d0 / TAU, dev, res: d0 / TAU + dev, w0: Math.hypot(r, i) });
+        }
+      });
+      if (it === 3) { M = { H: M.H, P: M.P, D: fitField(cons.filter((t) => Math.abs(t.res) < 0.3), newField(cons)) }; continue; }
+      const F = [0, 1].map((axis) => {
+        const own = cons.filter((t) => t.axis === axis), rows = own.map((t) => { polyBasis(t.ut / 80, t.vt / 72, b); return [1, t.ut / 80, t.vt / 72, ...b]; });
+        let x = null, rob = own.map((t) => tukey(t.dev, 0.45));
+        for (let k = 0; k < 4 && own.length > 20; k++) {
+          const N = new Array(100).fill(0), r = new Array(10).fill(0);
+          let sw = 1e-9;
+          own.forEach((t, i) => { const w = t.w0 * t.w0 * rob[i]; sw += w; for (let a = 0; a < 10; a++) { r[a] += w * rows[i][a] * t.dev; for (let c = 0; c < 10; c++) N[a * 10 + c] += w * rows[i][a] * rows[i][c]; } });
+          for (let a = 0; a < 10; a++) N[a * 11] += sw * (a < 3 ? 1e-6 : 0.01);
+          x = solveLin(N, r, 10);
+          if (!x) return null;
+          rob = own.map((t, i) => tukey(t.dev - rows[i].reduce((a, q, c) => a + q * x[c], 0), 0.25));
+        }
+        if (x) x[0] += own[0].d0;
+        return x;
+      });
+      if (!F[0] || !F[1]) break;
+      const [a, c] = F;
+      M = { H: hMul(M.H, [1 + a[1] / 80, a[2] / 72, a[0], c[1] / 80, 1 + c[2] / 72, c[0], 0, 0, 1]), P: Object.assign({}, M.P, { cu: M.P.cu.map((q, k) => q + a[3 + k]), cv: M.P.cv.map((q, k) => q + c[3 + k]) }), D: null };
+    }
+    return best;
+  }
+  // the homography nearest to a grid around another origin, in whole cells
+  function homographyAt(M, cu, cv) {
+    const src = [], dst = [];
+    for (let v = -72; v <= 72; v += 18) for (let u = -80; u <= 80; u += 20) { src.push([u, v]); dst.push(mapUV(M, u + cu, v + cv)); }
+    return hFit(src, dst, null);
+  }
+
+  const wsRe = new Float64Array(WF * WF), wsIm = new Float64Array(WF * WF);
+  const wsFFT = (() => {
+    const c = new Float64Array(WF / 2), s = new Float64Array(WF / 2), rev = new Uint8Array(WF);
+    for (let i = 0; i < WF / 2; i++) { c[i] = Math.cos(TAU * i / WF); s[i] = -Math.sin(TAU * i / WF); }
+    for (let i = 0; i < WF; i++) for (let b = 1, t = WF >> 1; t; b <<= 1, t >>= 1) if (i & b) rev[i] |= t;
+    return (off, st) => { // fft1 for this fixed size, with its table
+      const re = wsRe, im = wsIm;
+      for (let i = 0; i < WF; i++) { const j = rev[i]; if (i < j) { const a = off + i * st, b = off + j * st; let t = re[a]; re[a] = re[b]; re[b] = t; t = im[a]; im[a] = im[b]; im[b] = t; } }
+      for (let len = 2; len <= WF; len <<= 1) for (let half = len >> 1, q = WF / len, i = 0; i < WF; i += len) for (let k = 0; k < half; k++) {
+        const wr = c[k * q], wi = s[k * q], a = off + (i + k) * st, b = a + half * st, xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      }
+    };
+  })();
+  // Best change of size and shear (up to maxF cells per cell) for one axis, once the tiles are bent by the perspective (g, h)
+  function combPeak(P, axis, g, h, maxF) {
+    const { re, im, tu, tv, size } = P, m = Math.min(WF / 2 - 1, Math.round(maxF * size * WF));
+    wsRe.fill(0); wsIm.fill(0);
+    for (let j = 0; j < tv; j++) {
+      const v = (j + 0.5 - tv / 2) * size;
+      for (let i = 0; i < tu; i++) {
+        const u = (i + 0.5 - tu / 2) * size, t = j * tu + i, k = j * WF + i;
+        if (g || h) { const q = TAU * (axis ? v : u) * (g * u + h * v), c = Math.cos(q), s = Math.sin(q); wsRe[k] = re[t] * c - im[t] * s; wsIm[k] = re[t] * s + im[t] * c; }
+        else { wsRe[k] = re[t]; wsIm[k] = im[t]; }
+      }
+      wsFFT(j * WF, 1);
+    }
+    let a = 0, bi = 0, bj = 0;
+    for (let x = -m; x <= m; x++) {
+      const col = (x + WF) % WF;
+      wsFFT(col, WF);
+      for (let y = -m; y <= m; y++) { const k = ((y + WF) % WF) * WF + col, e = wsRe[k] * wsRe[k] + wsIm[k] * wsIm[k]; if (e > a) { a = e; bi = x; bj = y; } }
+    }
+    return { a: Math.sqrt(a), fu: bi / (WF * size), fv: bj / (WF * size) };
+  }
+  // sum of the phases of all the tiles under a change of coordinates: a1 u + a2 v + (u or v) (g u + h v + k r2)
+  function combSum(P, axis, a1, a2, g, h, k) {
+    const { re, im, tu, tv, size } = P;
+    let sr = 0, si = 0;
+    for (let j = 0, t = 0; j < tv; j++) {
+      const v = (j + 0.5 - tv / 2) * size;
+      for (let i = 0; i < tu; i++, t++) {
+        const u = (i + 0.5 - tu / 2) * size, q = TAU * (a1 * u + a2 * v + (axis ? v : u) * (g * u + h * v + k * (u * u + v * v) / 6400)), c = Math.cos(q), s = Math.sin(q);
+        sr += re[t] * c - im[t] * s; si += re[t] * s + im[t] * c;
+      }
+    }
+    return [sr, si];
+  }
+
+  const WNU = 184, WNV = 168; // area of the lock: the screen and 12 cells around it
+  // Lock the grid near H, a rough homography (cells centred on the screen -> photo). persp: how much perspective to search, in
+  // cells at the sides of the screen; maxF: how much size and turn. cu, cv: how many times above chance the columns and the
+  // rows add up (noise stays under 7 or so; a screen gives 15 to 30).
+  function combLock(pyr, H, persp, maxF) {
+    const L = grayLevelFor(pyr, latticePitch(H), 4.0), l = lockTiles([0, 1].map((x) => combTiles(L, (u, v) => hApply(H, u, v), x, WNU, WNV, 2)), persp, maxF);
+    l.E = combEdges(l);
+    l.amp = l.E.reduce((a, e) => a + e, 0) / (4 * WNU * WNV);
+    return l;
+  }
+  // The change of coordinates that lines up the phases of the tiles of both axes, P
+  function lockTiles(P, persp, maxF) {
+    const sc = 1 / 6400, join = (a, b) => Math.min(a, b) + 0.3 * Math.max(a, b);
+    let best = null;
+    for (let g = -persp; g <= persp; g++) for (let h = -persp; h <= persp; h++) {
+      const a = combPeak(P[0], 0, g * sc, h * sc, maxF), b = combPeak(P[1], 1, g * sc, h * sc, maxF), s = join(a.a, b.a);
+      if (!best || s > best.s) best = { s, p: [-a.fu, -a.fv, -b.fu, -b.fv, g * sc, h * sc, 0] };
+    }
+    const at = (p) => { const x = combSum(P[0], 0, p[0], p[1], p[4], p[5], p[6]), y = combSum(P[1], 1, p[2], p[3], p[4], p[5], p[6]); return { x, y, s: join(Math.hypot(...x), Math.hypot(...y)) }; };
+    let p = best.p, cur = at(p), st = [2e-3, 2e-3, 2e-3, 2e-3, sc / 3, sc / 3, 2e-3];
+    while (st[0] > 1e-4) {
+      let moved = false;
+      for (let k = 0; k < 7; k++) for (const sg of [1, -1]) { const q = p.slice(); q[k] += sg * st[k]; const c = at(q); if (c.s > cur.s + 1e-9) { cur = c; p = q; moved = true; break; } }
+      if (!moved) st = st.map((x) => x / 2);
+    }
+    return { P, p, a0: -Math.atan2(cur.x[1], cur.x[0]) / TAU, b0: -Math.atan2(cur.y[1], cur.y[0]) / TAU, cu: Math.hypot(...cur.x) / Math.sqrt(P[0].e2), cv: Math.hypot(...cur.y) / Math.sqrt(P[1].e2) };
+  }
+  // the homography at -> photo once its coordinates are changed as the lock l says, and moved by whole cells
+  function lockedH(at, l, mu, mv) {
+    const src = [], dst = [], [a1, a2, b1, b2, g, h, k] = l.p;
+    for (let v = -72; v <= 72; v += 18) for (let u = -80; u <= 80; u += 20) {
+      const q = g * u + h * v + k * (u * u + v * v) / 6400;
+      src.push([u + l.a0 + a1 * u + a2 * v + u * q - mu, v + l.b0 + b1 * u + b2 * v + v * q - mv]); dst.push(at(u, v));
+    }
+    return hFit(src, dst, null);
+  }
+  // edge in step with the lock in every tile, both axes together
+  function combEdges(l) {
+    const { tu, tv } = l.P[0], E = new Float64Array(tu * tv), [a1, a2, b1, b2, g, h, k] = l.p, [P, Q] = l.P;
+    for (let j = 0, t = 0; j < tv; j++) for (let i = 0; i < tu; i++, t++) {
+      const u = (i + 0.5 - tu / 2) * WB, v = (j + 0.5 - tv / 2) * WB, q = g * u + h * v + k * (u * u + v * v) / 6400;
+      const qa = TAU * (l.a0 + a1 * u + a2 * v + u * q), qb = TAU * (l.b0 + b1 * u + b2 * v + v * q);
+      E[t] = Math.max(0, (P.re[t] * Math.cos(qa) - P.im[t] * Math.sin(qa)) * (P.A[t] + P.floor)) + Math.max(0, (Q.re[t] * Math.cos(qb) - Q.im[t] * Math.sin(qb)) * (Q.A[t] + Q.floor));
+    }
+    return E;
+  }
+  function latticePitch(H) {
+    const o = hApply(H, 0, 0), a = hApply(H, 1, 0), b = hApply(H, 0, 1);
+    return Math.min(Math.hypot(a[0] - o[0], a[1] - o[1]), Math.hypot(b[0] - o[0], b[1] - o[1]));
+  }
+  // centre of the picture: middle of the stretch that holds the edges in step with the lock, per axis, very strong ones capped
+  function combCentre(l) {
+    const { tu, tv } = l.P[0], n = tu * tv, E = l.E;
+    const cap = Float64Array.from(E).sort()[Math.floor(0.85 * n)] + 1e-9, cu = new Float64Array(tu), cv = new Float64Array(tv);
+    let tot = 0;
+    for (let t = 0; t < n; t++) { const e = Math.min(E[t], cap); cu[t % tu] += e; cv[(t / tu) | 0] += e; tot += e; }
+    const mid = (c) => {
+      let a = 0, lo = 0, hi = c.length;
+      for (let i = 0; i < c.length; i++) { const b = a + c[i]; if (a < 0.06 * tot && b >= 0.06 * tot) lo = i + (0.06 * tot - a) / c[i]; if (a < 0.94 * tot && b >= 0.94 * tot) hi = i + (0.94 * tot - a) / c[i]; a = b; }
+      return Math.round(((lo + hi) / 2 - c.length / 2) * WB);
+    };
+    return [mid(cu), mid(cv)];
+  }
+  // The 8 x 8 blocks of a JPEG are a perfect grid too, in the plain parts of the photo: 8 pixels wide (or a whole fraction),
+  // upright and without perspective. No screen photographed by hand is all of that, and a screenshot shows its pixels far
+  // more strongly than the blocks (amp: grey levels per cell).
+  function isBlockGrid(H, amp) {
+    if (amp > TUNE.whole.blockAmp) return false;
+    const o = hApply(H, -40, -40), a = hApply(H, 40, -40), b = hApply(H, -40, 40), c = hApply(H, 40, 40), px = (a[0] - o[0]) / 80, n = Math.max(1, Math.round(8 / px)), side = 640 / n * Math.max(1, Math.round(px * n / 8));
+    return [a[0] - o[0] - side, a[1] - o[1], b[0] - o[0], b[1] - o[1] - side, c[0] - o[0] - side, c[1] - o[1] - side].every((e) => Math.abs(e) < 0.3 * px);
+  }
+  // Seen by a camera, the rows and the columns keep about the same width and cross at about a right angle
+  function isSquareGrid(H) {
+    const o = hApply(H, 0, 0), a = hApply(H, 1, 0), b = hApply(H, 0, 1), ax = a[0] - o[0], ay = a[1] - o[1], bx = b[0] - o[0], by = b[1] - o[1], la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    return Math.abs(Math.log(la / lb)) < 0.22 && Math.abs(ax * bx + ay * by) < 0.2 * la * lb;
+  }
+  // Lock, move the area onto the picture and lock again. Returns the homography of the grid, or null if nothing holds
+  function combFollow(pyr, H, persp, maxF) {
+    const o = TUNE.whole;
+    for (let it = 0; it < 4; it++) {
+      const l = it ? combLock(pyr, H, 1, 0.03) : combLock(pyr, H, persp, maxF);
+      if (Math.min(l.cu, l.cv) < o.noise) return null;
+      let [mu, mv] = combCentre(l);
+      if (Math.max(Math.abs(mu), Math.abs(mv)) <= 5) mu = mv = 0;
+      H = lockedH((u, v) => hApply(H, u, v), l, mu, mv);
+      if (!H) return null;
+      if ((it && !mu && !mv) || it === 3) return { H, cu: l.cu, cv: l.cv, amp: l.amp, pitch: latticePitch(H), good: Math.min(l.cu, l.cv) >= o.minAxis && l.cu * l.cv >= o.minBoth * o.minBoth && l.amp >= o.minAmp && isSquareGrid(H) && !isBlockGrid(H, l.amp) };
+    }
+    return null;
+  }
+
+  // Directions of the fine edges, per block of the photo: bins of 2 degrees, modulo a quarter turn
+  function edgeTurns(pyr) {
+    const NB = 45;
+    let L = pyr[0];
+    for (const q of pyr) if (Math.max(q.w, q.h) <= 2200) { L = q; break; }
+    const g = L.gray, W = L.w, H = L.h, bl = Math.max(4, Math.round(Math.max(W, H) / 128)), bw = Math.floor(W / bl), bh = Math.floor(H / bl), hist = new Float32Array(bw * bh * NB);
+    for (let y = 1; y < bh * bl - 1; y++) for (let x = 1; x < bw * bl - 1; x++) {
+      const i = y * W + x, a = g[i - W - 1], b = g[i - W + 1], c = g[i + W - 1], d = g[i + W + 1];
+      const gx = (2 * (g[i + 1] - g[i - 1]) + b - a + d - c) / 4, gy = (2 * (g[i + W] - g[i - W]) + c - a + d - b) / 4, m = Math.abs(gx) + Math.abs(gy), ref = g[i] + 12;
+      if (m < 0.08 * ref || m < 4 || !gx || !gy) continue; // (exactly upright: the blocks of a JPEG)
+      let t = Math.atan2(gy, gx) / (Math.PI / 2);
+      t -= Math.floor(t);
+      hist[(((y / bl) | 0) * bw + ((x / bl) | 0)) * NB + Math.min(NB - 1, (t * NB) | 0)] += Math.min(1, m / (0.5 * ref));
+    }
+    // main directions within a square of the photo (full-size pixels), in radians. A dithered picture, once blurred, shows its
+    // diagonals more than its rows: the second direction is that of the screen if the edges near 45 degrees are its diagonals
+    const px = bl * (1 << L.k), s3 = new Float64Array(NB);
+    return (x, y, r) => {
+      const h = new Float64Array(NB);
+      for (let j = Math.max(0, Math.floor((y - r) / px)); j < Math.min(bh, (y + r) / px); j++) for (let i = Math.max(0, Math.floor((x - r) / px)); i < Math.min(bw, (x + r) / px); i++) for (let b = 0, o = (j * bw + i) * NB; b < NB; b++) h[b] += hist[o + b];
+      for (let b = 0; b < NB; b++) s3[b] = h[(b + NB - 1) % NB] + h[b] + h[(b + 1) % NB];
+      return [0, 45].map((diag) => {
+        let best = -1;
+        for (let b = 0; b < NB; b++) { let d = (b + 0.5) * 2 - diag; if (d > 45) d -= 90; if (Math.abs(d) < 35 && s3[b] > 0 && (best < 0 || s3[b] > s3[best])) best = b; }
+        if (best < 0) return 0;
+        let a = (best + 0.5 + (h[(best + 1) % NB] - h[(best + NB - 1) % NB]) / s3[best]) * 2 - diag;
+        if (a > 45) a -= 90;
+        return a * Math.PI / 180;
+      });
+    };
+  }
+
+  // Windows of 96 x 96 cells all over the photo, at every size a screen could have in it: where does the comb show?
+  function scanWhole(pyr) {
+    const o = TUNE.whole, W = pyr[0].w, H = pyr[0].h, short = Math.min(W, H), N = 96, turnAt = edgeTurns(pyr), whole = turnAt(W / 2, H / 2, Math.max(W, H)), out = [];
+    for (let p = short / 143; p > Math.max(2.6, short / 700); p /= 1.2) {
+      const L = grayLevelFor(pyr, p, 4.0), nx = Math.max(1, Math.round((W - 40 * p) / (72 * p))), ny = Math.max(1, Math.round((H - 40 * p) / (72 * p)));
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const x = nx === 1 ? W / 2 : 40 * p + (W - 80 * p) * i / (nx - 1), y = ny === 1 ? H / 2 : 40 * p + (H - 80 * p) * j / (ny - 1);
+        // upright, the window's own directions and the whole photo's (each try covers about 6 degrees to either side)
+        const turns = [0];
+        for (const t of [...turnAt(x, y, 36 * p), ...whole]) if (turns.every((q) => Math.abs(q - t) > 0.09)) turns.push(t);
+        let top = null;
+        for (const t of turns) {
+          const c = Math.cos(t) * p, s = Math.sin(t) * p, Hw = [c, -s, x, s, c, y, 0, 0, 1], v = [];
+          for (let axis = 0; axis < 2; axis++) {
+            const P = combTiles(L, (u, v) => hApply(Hw, u, v), axis, N, N, 1), k = combPeak(P, axis, 0, 0, 0.12), coh = k.a / Math.sqrt(P.e2);
+            if (coh < o.scanMin) break;
+            // strength of the comb in grey levels per cell: the 8 x 8 blocks of a JPEG are as regular as pixels, but faint
+            let sr = 0, si = 0;
+            for (let b = 0, q = 0; b < N / WB; b++) for (let a = 0; a < N / WB; a++, q++) { const f = -TAU * (k.fu * a + k.fv * b) * WB, m = P.A[q] + P.floor, cs = Math.cos(f) * m, sn = Math.sin(f) * m; sr += P.re[q] * cs - P.im[q] * sn; si += P.re[q] * sn + P.im[q] * cs; }
+            const amp = Math.hypot(sr, si) / (N * N);
+            v.push({ s: coh * amp / (amp + o.scanAmp), amp, pitch: p / (1 - (axis ? k.fv : k.fu)), fu: k.fu, fv: k.fv });
+          }
+          if (v.length < 2) continue;
+          const [a, b] = v, G = hMul(Hw, hInv([1 - a.fu, -a.fv, 0, -b.fu, 1 - b.fv, 0, 0, 0, 1]));
+          if (isBlockGrid(G, Math.min(a.amp, b.amp)) || !isSquareGrid(G)) continue;
+          const sc = Math.min(v[0].s, v[1].s);
+          if (!top || sc > top.s) top = { s: sc, x, y, turn: t, pitch: Math.sqrt(v[0].pitch * v[1].pitch) };
+        }
+        if (top) out.push(top);
+      }
+    }
+    return out.sort((a, b) => b.s - a.s);
+  }
+
+  // Find the grid of the screen anywhere in the photo. The comb also shows at a half or a third of the pixels (the stripes and
+  // gaps of the LCD), never at more than one pixel: of all the sizes that lock, the largest is the screen's.
+  function findWhole(pyr, debug) {
+    const o = TUNE.whole, starts = [];
+    for (const s of scanWhole(pyr)) { // the best windows of every size
+      const same = starts.filter((q) => Math.abs(Math.log(q.pitch / s.pitch)) < 0.08);
+      if (same.length >= 2 || same.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 60 * s.pitch)) continue;
+      starts.push(s);
+      if (starts.length >= o.starts) break;
+    }
+    starts.sort((a, b) => b.pitch - a.pitch);
+    let best = null;
+    for (const s of starts) {
+      if (best && s.pitch < 0.92 * best.pitch) break;
+      const c = Math.cos(s.turn) * s.pitch, n = Math.sin(s.turn) * s.pitch, r = combFollow(pyr, [c, -n, s.x, n, c, s.y, 0, 0, 1], 4, 0.12);
+      if (debug) debug(s, r);
+      if (r && r.good && (!best || r.cu * r.cv > best.cu * best.cv)) best = r;
+    }
+    if (!best) return null;
+    // did the scan miss the pixels and see only their half, their third, or the diagonals of a dithered picture?
+    const turn = Math.atan2(best.H[3] - best.H[5] * best.H[6], best.H[0] - best.H[2] * best.H[6]), q = turn > 0 ? 1 : -1;
+    for (const [f, T] of [[3, [3, 0, 0, 3]], [2, [2, 0, 0, 2]], ...(Math.abs(turn) > 0.35 ? [[1.41, [1, q, -q, 1]]] : [])]) {
+      const r = combFollow(pyr, hMul(best.H, [T[0], T[1], 0, T[2], T[3], 0, 0, 0, 1]), 1, 0.03);
+      if (debug) debug({ pitch: best.pitch * f, harmonic: f }, r);
+      if (r && r.good) { best = r; break; }
+    }
+    return best;
+  }
+
+  // Read the screen that findWhole sees, from scratch: fit its grid finely, place the 160x144 window and read the tones
+  function processWhole(pyr, w, h, opt) {
+    const R = TUNE.whole.reach, f = findWhole(pyr), at = [now()];
+    if (!f) return null;
+    const fit = fitCells(pyr, f.H, WNU, WNV);
+    at.push(now());
+    const pl = placeWindow(pyr, fit.M, f.pitch, { u0: -80 - R, v0: -72 - R, nu: 160 + 2 * R, nv: 144 + 2 * R }, { album: opt.album, whole: true });
+    at.push(now());
+    // the grid again, fitted to that window alone, its origin now the centre of the screen
+    const c = screenToLattice(pl.S, 80, 72), S = { a: pl.S.a, b: [pl.S.b[0] - c[0], pl.S.b[1] - c[1]], r: pl.S.r }, turned = pl.S.r & 1;
+    const fine = fitCells(pyr, homographyAt(fit.M, c[0], c[1]), turned ? 144 : 160, turned ? 160 : 144), M = fine.M, pitch = latticePitch(M.H);
+    const state = { pyr, M, S, pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
+    at.push(now());
+    const cls = classifyScreen(state);
+    state.result = cls;
+    at.push(now());
+    return {
+      ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
+      hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted, corners: screenCorners(state), pitch,
+      quality: { lowConfidence: cls.lowConfidence, weakGrid: false, whole: { lock: [f.cu, f.cv], agree: fine.agree } },
+      timings: { fit: at[1] - at[0], placement: at[2] - at[1], fine: at[3] - at[2], classify: at[4] - at[3] },
+    };
+  }
+

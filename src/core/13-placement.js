@@ -9,119 +9,6 @@
     const fr = opt.album === false ? null : matchAlbumFrame(Lm, nu, nv, opt.rotations === false ? [0] : [0, 1, 2, 3], opt.debug);
     if (fr) return { S: screenAffine(region, fr.r, fr.X, fr.Y), mode: 'photo', hasPhoto: true, rotation: fr.r, inverted: fr.inverted, phase: null, density: null, rotMargin: fr.margin, album: fr };
     const al = alignedEdges(pyr, M, u0, v0, nu, nv, pitch);
-    const pos = []; for (let i = 0; i < n; i++) if (al[i] > 0) pos.push(al[i]);
-    pos.sort((a, b) => a - b);
-    const aMed = pos.length ? pos[pos.length >> 1] : 1;
-    const actL = new Float32Array(n);
-    for (let i = 0; i < n; i++) actL[i] = Math.min(1, Math.max(0, al[i] / (3 * aMed + 1e-6) - 0.3));
-    const rots = opt.rotations === false ? [0] : [0, 1, 2, 3];
-    let best = null;
-    const perRot = [];
-    for (const r of rots) {
-      const V = rotView(nu, nv, r), w = V.w, h = V.h, m = w * h;
-      const dark = new Float32Array(m), act = new Float32Array(m);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = V.idx(x, y); dark[y * w + x] = -Lm[k]; act[y * w + x] = actL[k]; }
-      const mean4 = boxMean(dark, w, h, 2);
-      const dd = new Float32Array(m), sq = new Float32Array(m);
-      for (let i = 0; i < m; i++) { dd[i] = dark[i] - mean4[i]; sq[i] = dd[i] * dd[i]; }
-      const rms = boxMean(sq, w, h, 4);
-      const dn = new Float32Array(m);
-      for (let i = 0; i < m; i++) dn[i] = dd[i] / (Math.sqrt(Math.max(0, rms[i])) + 4);
-      let bestPh = null;
-      const phaseScores = [];
-      // inverted palettes are rare and indistinguishable from a 1-cell shift of the checkerboard: assume normal
-      for (let sign = 1; sign >= (opt.allowInverted ? -1 : 1); sign -= 2) for (let py = 0; py < 4; py++) for (let px = 0; px < 4; px++) {
-        let s = 0;
-        for (let y = 0; y < h; y++) {
-          const rr = DITHER_REF[(((y - py) % 4) + 4) % 4];
-          for (let x = 0; x < w; x++) s += dn[y * w + x] * rr[(((x - px) % 4) + 4) % 4];
-        }
-        s *= sign;
-        phaseScores.push({ px, py, sign, s });
-        if (!bestPh || s > bestPh.s) bestPh = { px, py, sign, s };
-      }
-      const ev = new Float32Array(m);
-      for (let y = 0; y < h; y++) {
-        const rr = DITHER_REF[(((y - bestPh.py) % 4) + 4) % 4];
-        for (let x = 0; x < w; x++) ev[y * w + x] = bestPh.sign * dn[y * w + x] * rr[(((x - bestPh.px) % 4) + 4) % 4];
-      }
-      const EV = boxSumTable(ev, w, h), AC = boxSumTable(act, w, h);
-      const totalAct = boxSum(AC, w, h, 0, 0, w, h);
-      let bestP = null;
-      for (let py = bestPh.py; py + 112 <= h; py += 4) for (let px = bestPh.px; px + 128 <= w; px += 4) {
-        if (px < 16 || py < 16 || px + 144 > w || py + 128 > h) continue;
-        const inside = boxSum(EV, w, h, px, py, 128, 112);
-        const ring = boxSum(EV, w, h, px - 16, py - 16, 160, 144) - inside;
-        const outAct = totalAct - boxSum(AC, w, h, px - 16, py - 16, 160, 144);
-        const score = inside - ring - 0.5 * outAct;
-        if (!bestP || score > bestP.score) bestP = { px, py, score, inside, ring, outAct };
-      }
-      // the 4x4 dither phase is reliable modulo 2 only: compare the +-2 alternatives with edge cues
-      if (bestP) {
-        const lumR = new Float32Array(m);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) lumR[y * w + x] = Lm[V.idx(x, y)];
-        const lineStd = (x0, y0, dx, dy, len) => {
-          let s = 0, s2 = 0, c = 0;
-          for (let k = 0; k < len; k++) { const x = x0 + dx * k, y = y0 + dy * k; if (x < 0 || y < 0 || x >= w || y >= h) continue; const v = lumR[y * w + x]; s += v; s2 += v * v; c++; }
-          return c ? Math.sqrt(Math.max(0, s2 / c - (s / c) ** 2)) : 0;
-        };
-        const edgeScore = (px, py) => {
-          // photo side varies, frame side is usually plain along the photo border (normalised per side)
-          const e = (a, b) => (a - b) / (a + b + 5);
-          const l = e(lineStd(px, py, 0, 1, 112), lineStd(px - 1, py, 0, 1, 112));
-          const r = e(lineStd(px + 127, py, 0, 1, 112), lineStd(px + 128, py, 0, 1, 112));
-          const t = e(lineStd(px, py, 1, 0, 128), lineStd(px, py - 1, 1, 0, 128));
-          const b = e(lineStd(px, py + 111, 1, 0, 128), lineStd(px, py + 112, 1, 0, 128));
-          return l + r + t + b;
-        };
-        let best2 = null;
-        const ditherAt = (px, py) => {
-          // dither evidence with the reference anchored at this exact origin
-          let s = 0;
-          for (let y = py; y < py + 112; y++) { const rr = DITHER_REF[(y - py) & 3]; for (let x = px; x < px + 128; x++) s += bestPh.sign * dn[y * w + x] * rr[(x - px) & 3]; }
-          return s;
-        };
-        const d0 = Math.max(1e-6, ditherAt(bestP.px, bestP.py));
-        // the checkerboard part of the dither only fixes (x + y) mod 2: test every such offset nearby
-        for (let oy = -4; oy <= 4; oy++) for (let ox = -4; ox <= 4; ox++) {
-          if ((ox + oy) & 1) continue;
-          const px = bestP.px + ox, py = bestP.py + oy;
-          if (px < 16 || py < 16 || px + 144 > w || py + 128 > h) continue;
-          const outAct = totalAct - boxSum(AC, w, h, px - 16, py - 16, 160, 144);
-          // dither change in units of "one 4-cell strip of photo", normalised edge evidence, frame content left out
-          const dD = (ditherAt(px, py) - d0) / (d0 / 30);
-          // (aligned activity outside the window is not used here: bezel and margin edges are aligned with the
-          //  lattice too and would pull the window outwards)
-          const s = dD + 0.5 * edgeScore(px, py);
-          if (opt.debug) console.log('refine', ox, oy, 'dD', dD.toFixed(3), 'edge', (0.5 * edgeScore(px, py)).toFixed(3), 'out', (-(outAct - bestP.outAct) / 20).toFixed(3), 's', s.toFixed(3));
-          if (!best2 || s > best2.s) best2 = { px, py, s };
-        }
-        if (best2 && (best2.px !== bestP.px || best2.py !== bestP.py)) { bestP.px = best2.px; bestP.py = best2.py; bestP.refined = true; }
-      }
-      const rec = { r, w, h, bestPh, bestP, AC, totalAct };
-      perRot.push(rec);
-    }
-    // photos are normally upright: another orientation must be clearly better to win
-    for (const rec of perRot) {
-      if (!rec.bestP) continue;
-      const adj = rec.r === 0 ? rec.bestP.score : rec.bestP.score / 1.25;
-      if (!best || adj > best.adj) best = Object.assign(rec, { adj });
-    }
-    let rec = best || perRot[0];
-    // photo evidence must clearly beat the other orientations / be dense enough
-    const marginOf = (q) => {
-      const others = perRot.filter(p => p !== q && p.bestP).map(p => p.bestP.inside);
-      return others.length && q.bestP ? (q.bestP.inside - Math.max(...others)) / Math.max(1e-6, q.bestP.inside) : 1;
-    };
-    // dither looks alike in every orientation: without the album frame, a turned picture needs clear evidence
-    const rec0 = perRot.find(p => p.r === 0);
-    if (rec0 && rec !== rec0 && marginOf(rec) < TUNE.turnMargin) rec = rec0;
-    const density = rec.bestP ? rec.bestP.inside / (128 * 112) : 0;
-    const rotMargin = marginOf(rec);
-    // (a camera picture is dithered inside its 128x112 window and its frame is drawn plainly: a checkered fill that goes on
-    //  just as much around the window, like the bricks of a game, is not a picture)
-    const ringDensity = rec.bestP ? rec.bestP.ring / (160 * 144 - 128 * 112) : 0;
-    const hasPhoto = !!rec.bestP && density > 0.06 && rec.bestPh.s > 0 && ringDensity <= TUNE.ringMax * density;
     const screenWindow = () => {
       // screen-only (games, menus, title screens): assume upright. The window is the 160x144 rectangle whose sides separate
       // the picture from a plain surround (the black border of a GBA, the lens of a Game Boy). Each side is judged cell by
@@ -279,6 +166,17 @@
         for (let t = 0; t < 4; t++) if (sd[t] != null) v.push((pl[t] ? Math.min(0, sd[t]) : sd[t]) - SIDE.mu * ou[t] + SIDE.grid * gr[t]);
         return v;
       };
+      if (opt.whole) {
+        const scores = windowScores(Lm, inP, w, h, (ox, oy) => {
+          const sd = sidesAt(ox, oy), ou = outsideAt(ox, oy), gr = gridAt(ox, oy);
+          let c = 0, out = 0, grid = 0;
+          for (let t = 0; t < 4; t++) if (sd[t] != null) { c++; out += ou[t]; grid += gr[t]; }
+          return { out: c ? out * 4 / c : 0, grid: c ? grid * 4 / c : 0, act: aTot > 0 ? boxSum(SA, w, h, ox, oy, 160, 144) / aTot : 0 };
+        });
+        let k = 0;
+        for (let i = 1; i < scores.score.length; i++) if (scores.score[i] > scores.score[k]) k = i;
+        return { bx: k % scores.nx, by: (k / scores.nx) | 0, scores };
+      }
       const GAMMA = SIDE.gamma;
       const cand = [];
       let bestS = -1e9, bx = Math.max(0, Math.round((w - 160) / 2)), by = Math.max(0, Math.round((h - 144) / 2));
@@ -303,6 +201,125 @@
         at: (ox, oy) => ({ sides: sidesAt(ox, oy), out: outsideAt(ox, oy), plain: plainAt(ox, oy), grid: gridAt(ox, oy), act: aTot > 0 ? boxSum(SA, w, h, ox, oy, 160, 144) / aTot : 0 }) });
       return { bx, by, edge, sides: sidesAt(bx, by) };
     };
+    // grid of the whole screen (processWhole): every window gets a mark, see 16-window-score.js
+    if (opt.whole) {
+      const { bx, by, scores } = screenWindow(), k = by * scores.nx + bx, density = scores.dither.photo[k], ringDensity = scores.dither.ring[k];
+      const hasPhoto = density > 0.06 && ringDensity <= TUNE.ringMax * density;
+      return { S: screenAffine(region, 0, bx, by), mode: hasPhoto ? 'photo' : 'screen', hasPhoto, rotation: 0, inverted: false, density, ringDensity, scores };
+    }
+    const pos = []; for (let i = 0; i < n; i++) if (al[i] > 0) pos.push(al[i]);
+    pos.sort((a, b) => a - b);
+    const aMed = pos.length ? pos[pos.length >> 1] : 1;
+    const actL = new Float32Array(n);
+    for (let i = 0; i < n; i++) actL[i] = Math.min(1, Math.max(0, al[i] / (3 * aMed + 1e-6) - 0.3));
+    const rots = opt.rotations === false ? [0] : [0, 1, 2, 3];
+    let best = null;
+    const perRot = [];
+    for (const r of rots) {
+      const V = rotView(nu, nv, r), w = V.w, h = V.h, m = w * h;
+      const dark = new Float32Array(m), act = new Float32Array(m);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = V.idx(x, y); dark[y * w + x] = -Lm[k]; act[y * w + x] = actL[k]; }
+      const mean4 = boxMean(dark, w, h, 2);
+      const dd = new Float32Array(m), sq = new Float32Array(m);
+      for (let i = 0; i < m; i++) { dd[i] = dark[i] - mean4[i]; sq[i] = dd[i] * dd[i]; }
+      const rms = boxMean(sq, w, h, 4);
+      const dn = new Float32Array(m);
+      for (let i = 0; i < m; i++) dn[i] = dd[i] / (Math.sqrt(Math.max(0, rms[i])) + 4);
+      let bestPh = null;
+      const phaseScores = [];
+      // inverted palettes are rare and indistinguishable from a 1-cell shift of the checkerboard: assume normal
+      for (let sign = 1; sign >= (opt.allowInverted ? -1 : 1); sign -= 2) for (let py = 0; py < 4; py++) for (let px = 0; px < 4; px++) {
+        let s = 0;
+        for (let y = 0; y < h; y++) {
+          const rr = DITHER_REF[(((y - py) % 4) + 4) % 4];
+          for (let x = 0; x < w; x++) s += dn[y * w + x] * rr[(((x - px) % 4) + 4) % 4];
+        }
+        s *= sign;
+        phaseScores.push({ px, py, sign, s });
+        if (!bestPh || s > bestPh.s) bestPh = { px, py, sign, s };
+      }
+      const ev = new Float32Array(m);
+      for (let y = 0; y < h; y++) {
+        const rr = DITHER_REF[(((y - bestPh.py) % 4) + 4) % 4];
+        for (let x = 0; x < w; x++) ev[y * w + x] = bestPh.sign * dn[y * w + x] * rr[(((x - bestPh.px) % 4) + 4) % 4];
+      }
+      const EV = boxSumTable(ev, w, h), AC = boxSumTable(act, w, h);
+      const totalAct = boxSum(AC, w, h, 0, 0, w, h);
+      let bestP = null;
+      for (let py = bestPh.py; py + 112 <= h; py += 4) for (let px = bestPh.px; px + 128 <= w; px += 4) {
+        if (px < 16 || py < 16 || px + 144 > w || py + 128 > h) continue;
+        const inside = boxSum(EV, w, h, px, py, 128, 112);
+        const ring = boxSum(EV, w, h, px - 16, py - 16, 160, 144) - inside;
+        const outAct = totalAct - boxSum(AC, w, h, px - 16, py - 16, 160, 144);
+        const score = inside - ring - 0.5 * outAct;
+        if (!bestP || score > bestP.score) bestP = { px, py, score, inside, ring, outAct };
+      }
+      // the 4x4 dither phase is reliable modulo 2 only: compare the +-2 alternatives with edge cues
+      if (bestP) {
+        const lumR = new Float32Array(m);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) lumR[y * w + x] = Lm[V.idx(x, y)];
+        const lineStd = (x0, y0, dx, dy, len) => {
+          let s = 0, s2 = 0, c = 0;
+          for (let k = 0; k < len; k++) { const x = x0 + dx * k, y = y0 + dy * k; if (x < 0 || y < 0 || x >= w || y >= h) continue; const v = lumR[y * w + x]; s += v; s2 += v * v; c++; }
+          return c ? Math.sqrt(Math.max(0, s2 / c - (s / c) ** 2)) : 0;
+        };
+        const edgeScore = (px, py) => {
+          // photo side varies, frame side is usually plain along the photo border (normalised per side)
+          const e = (a, b) => (a - b) / (a + b + 5);
+          const l = e(lineStd(px, py, 0, 1, 112), lineStd(px - 1, py, 0, 1, 112));
+          const r = e(lineStd(px + 127, py, 0, 1, 112), lineStd(px + 128, py, 0, 1, 112));
+          const t = e(lineStd(px, py, 1, 0, 128), lineStd(px, py - 1, 1, 0, 128));
+          const b = e(lineStd(px, py + 111, 1, 0, 128), lineStd(px, py + 112, 1, 0, 128));
+          return l + r + t + b;
+        };
+        let best2 = null;
+        const ditherAt = (px, py) => {
+          // dither evidence with the reference anchored at this exact origin
+          let s = 0;
+          for (let y = py; y < py + 112; y++) { const rr = DITHER_REF[(y - py) & 3]; for (let x = px; x < px + 128; x++) s += bestPh.sign * dn[y * w + x] * rr[(x - px) & 3]; }
+          return s;
+        };
+        const d0 = Math.max(1e-6, ditherAt(bestP.px, bestP.py));
+        // the checkerboard part of the dither only fixes (x + y) mod 2: test every such offset nearby
+        for (let oy = -4; oy <= 4; oy++) for (let ox = -4; ox <= 4; ox++) {
+          if ((ox + oy) & 1) continue;
+          const px = bestP.px + ox, py = bestP.py + oy;
+          if (px < 16 || py < 16 || px + 144 > w || py + 128 > h) continue;
+          const outAct = totalAct - boxSum(AC, w, h, px - 16, py - 16, 160, 144);
+          // dither change in units of "one 4-cell strip of photo", normalised edge evidence, frame content left out
+          const dD = (ditherAt(px, py) - d0) / (d0 / 30);
+          // (aligned activity outside the window is not used here: bezel and margin edges are aligned with the
+          //  lattice too and would pull the window outwards)
+          const s = dD + 0.5 * edgeScore(px, py);
+          if (opt.debug) console.log('refine', ox, oy, 'dD', dD.toFixed(3), 'edge', (0.5 * edgeScore(px, py)).toFixed(3), 'out', (-(outAct - bestP.outAct) / 20).toFixed(3), 's', s.toFixed(3));
+          if (!best2 || s > best2.s) best2 = { px, py, s };
+        }
+        if (best2 && (best2.px !== bestP.px || best2.py !== bestP.py)) { bestP.px = best2.px; bestP.py = best2.py; bestP.refined = true; }
+      }
+      const rec = { r, w, h, bestPh, bestP, AC, totalAct };
+      perRot.push(rec);
+    }
+    // photos are normally upright: another orientation must be clearly better to win
+    for (const rec of perRot) {
+      if (!rec.bestP) continue;
+      const adj = rec.r === 0 ? rec.bestP.score : rec.bestP.score / 1.25;
+      if (!best || adj > best.adj) best = Object.assign(rec, { adj });
+    }
+    let rec = best || perRot[0];
+    // photo evidence must clearly beat the other orientations / be dense enough
+    const marginOf = (q) => {
+      const others = perRot.filter(p => p !== q && p.bestP).map(p => p.bestP.inside);
+      return others.length && q.bestP ? (q.bestP.inside - Math.max(...others)) / Math.max(1e-6, q.bestP.inside) : 1;
+    };
+    // dither looks alike in every orientation: without the album frame, a turned picture needs clear evidence
+    const rec0 = perRot.find(p => p.r === 0);
+    if (rec0 && rec !== rec0 && marginOf(rec) < TUNE.turnMargin) rec = rec0;
+    const density = rec.bestP ? rec.bestP.inside / (128 * 112) : 0;
+    const rotMargin = marginOf(rec);
+    // (a camera picture is dithered inside its 128x112 window and its frame is drawn plainly: a checkered fill that goes on
+    //  just as much around the window, like the bricks of a game, is not a picture)
+    const ringDensity = rec.bestP ? rec.bestP.ring / (160 * 144 - 128 * 112) : 0;
+    const hasPhoto = !!rec.bestP && density > 0.06 && rec.bestPh.s > 0 && ringDensity <= TUNE.ringMax * density;
     let r = rec.r, X, Y, mode, edges = null;
     if (hasPhoto) {
       X = rec.bestP.px - 16; Y = rec.bestP.py - 16; mode = 'photo';
