@@ -376,27 +376,22 @@
     return best;
   }
 
-  // Read the screen that findWhole sees, from scratch: fit its grid finely, place the 160x144 window and read the tones
-  function processWhole(pyr, w, h, opt) {
-    const R = TUNE.whole.reach, f = findWhole(pyr), at = [now()];
+  // The screen that findWhole sees, with its grid finely fitted and the 160x144 window placed on it, ready to be read
+  function placeWhole(pyr, w, h, opt) {
+    const R = TUNE.whole.reach, f = findWhole(pyr);
     if (!f) return null;
     const fit = fitCells(pyr, f.H, WNU, WNV);
-    at.push(now());
     const pl = placeWindow(pyr, fit.M, f.pitch, { u0: -80 - R, v0: -72 - R, nu: 160 + 2 * R, nv: 144 + 2 * R }, { album: opt.album, whole: true });
-    at.push(now());
     // the grid again, fitted to that window alone, its origin now the centre of the screen
     const c = screenToLattice(pl.S, 80, 72), S = { a: pl.S.a, b: [pl.S.b[0] - c[0], pl.S.b[1] - c[1]], r: pl.S.r }, turned = pl.S.r & 1;
-    const fine = fitCells(pyr, homographyAt(fit.M, c[0], c[1]), turned ? 144 : 160, turned ? 160 : 144), M = fine.M, pitch = latticePitch(M.H);
-    const state = { pyr, M, S, pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
-    at.push(now());
-    const cls = classifyScreen(state);
-    state.result = cls;
-    at.push(now());
-    return {
-      ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
-      hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted, corners: screenCorners(state), pitch,
-      quality: { lowConfidence: cls.lowConfidence, weakGrid: false, whole: { lock: [f.cu, f.cv], agree: fine.agree } },
-      timings: { fit: at[1] - at[0], placement: at[2] - at[1], fine: at[3] - at[2], classify: at[4] - at[3] },
-    };
+    const fine = fitCells(pyr, homographyAt(fit.M, c[0], c[1]), turned ? 144 : 160, turned ? 160 : 144), M = fine.M;
+    const state = { pyr, M, S, pitch: latticePitch(M.H), hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
+    return { state, lock: [f.cu, f.cv], agree: gridAgreement(pyr, M, S, state.pitch) };
   }
 
+  // How far apart two placed windows are: the largest distance between their corners, in cells of the second (the corners
+  // go in the picture's order, so the same window turned round is far from itself)
+  function windowsApart(A, B) {
+    const P = screenCorners(A).screen, Q = screenCorners(B).screen;
+    return Math.max(...P.map((p, i) => Math.hypot(p[0] - Q[i][0], p[1] - Q[i][1]))) / B.pitch;
+  }

@@ -1,0 +1,305 @@
+  // ---------------------------------------------------------------- tones and light read together
+  // Almost all the noise in the cells of a photo is not noise: every row and every column of an LCD has its own brightness
+  // (and it drifts slowly along the line), the light falls unevenly, and each pixel takes in a little of its neighbours.
+  // Grouping colours cannot tell that from the shades. Here a cell's colour is taken to be
+  //     gain * (own shade + what comes in from the 8 neighbours) + smooth light + its row's term + its column's term
+  // and everything is worked out together, starting from a rough reading and improving labels and light in turns. Then
+  // the steps between neighbouring cells decide (belief propagation): what is left of the light is nearly the same in two
+  // cells side by side, so the step between them says how many shades apart they are, even under a reflection.
+
+  // Solve A x = B for q right sides at once (A symmetric and positive, m x m; both are overwritten)
+  function cholSolve(A, B, m, q) {
+    for (let j = 0; j < m; j++) {
+      let s = A[j * m + j];
+      for (let k = 0; k < j; k++) s -= A[j * m + k] * A[j * m + k];
+      const d = A[j * m + j] = Math.sqrt(Math.max(s, 1e-12));
+      for (let i = j + 1; i < m; i++) { let t = A[i * m + j]; for (let k = 0; k < j; k++) t -= A[i * m + k] * A[j * m + k]; A[i * m + j] = t / d; }
+    }
+    for (let c = 0; c < q; c++) {
+      for (let i = 0; i < m; i++) { let t = B[i * q + c]; for (let k = 0; k < i; k++) t -= A[i * m + k] * B[k * q + c]; B[i * q + c] = t / A[i * m + i]; }
+      for (let i = m - 1; i >= 0; i--) { let t = B[i * q + c]; for (let k = i + 1; k < m; k++) t -= A[k * m + i] * B[k * q + c]; B[i * q + c] = t / A[i * m + i]; }
+    }
+    return B;
+  }
+
+  // Bilinear surfaces on G x G nodes over nu x nv cells. fit: the smooth surface nearest to the q columns of Y (weights W)
+  const splineCache = {};
+  function splineOf(nu, nv, G) {
+    const key = [nu, nv, G].join();
+    if (splineCache[key]) return splineCache[key];
+    const n = nu * nv, idx = new Int32Array(4 * n), val = new Float32Array(4 * n), m = G * G;
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const x = (i + 0.5) / nu * (G - 1), y = (j + 0.5) / nv * (G - 1), a = Math.min(G - 2, x | 0), b = Math.min(G - 2, y | 0), fx = x - a, fy = y - b, c = 4 * (j * nu + i);
+      idx[c] = b * G + a; idx[c + 1] = b * G + a + 1; idx[c + 2] = (b + 1) * G + a; idx[c + 3] = (b + 1) * G + a + 1;
+      val[c] = (1 - fx) * (1 - fy); val[c + 1] = fx * (1 - fy); val[c + 2] = (1 - fx) * fy; val[c + 3] = fx * fy;
+    }
+    const fit = (W, Y, q, lam, out) => {
+      const A = new Float64Array(m * m), B = new Float64Array(m * q);
+      let sw = 0;
+      for (let i = 0; i < n; i++) {
+        const w = W[i], c = 4 * i;
+        sw += w;
+        for (let p = 0; p < 4; p++) {
+          const a = idx[c + p], v = w * val[c + p];
+          for (let r = 0; r < 4; r++) A[a * m + idx[c + r]] += v * val[c + r];
+          for (let k = 0; k < q; k++) B[a * q + k] += v * Y[i * q + k];
+        }
+      }
+      const l = lam * sw / m; // neighbouring nodes pull towards each other
+      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+        const a = y * G + x;
+        A[a * m + a] += 1e-3 * l;
+        for (const b of [x + 1 < G ? a + 1 : -1, y + 1 < G ? a + G : -1]) if (b >= 0) { A[a * m + a] += l; A[b * m + b] += l; A[a * m + b] -= l; A[b * m + a] -= l; }
+      }
+      cholSolve(A, B, m, q);
+      for (let i = 0; i < n; i++) for (let k = 0; k < q; k++) { let s = 0; for (let p = 0; p < 4; p++) s += val[4 * i + p] * B[idx[4 * i + p] * q + k]; out[i * q + k] = s; }
+      return out;
+    };
+    return (splineCache[key] = { fit });
+  }
+
+  // The term of every row (axis 0) or column (1): at each cell, the mean of E along its line, with weights w that halve
+  // every few cells, pulled to zero by lam cells of nothing. What changes slowly from line to line is then taken away: a
+  // band of the picture is not a line of the screen.
+  function lineTerm(E, w, nu, nv, axis, reach, lam, across, out) {
+    const n = 3 * nu * nv, along = Math.exp(-1 / reach), over = Math.exp(-1 / across), F = new Float64Array(4 * Math.max(nu, nv));
+    const run = (A, W, a, st, sl, N, L, l0, put) => {
+      for (let l = 0; l < L; l++) {
+        let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+        for (let k = 0, c = l * sl; k < N; k++, c += st) { const q = W ? W[c] : 1, f = 4 * k, e = 3 * c; F[f] = s0; F[f + 1] = s1; F[f + 2] = s2; F[f + 3] = s3; s0 = a * (s0 + q); s1 = a * (s1 + q * A[e]); s2 = a * (s2 + q * A[e + 1]); s3 = a * (s3 + q * A[e + 2]); }
+        s0 = s1 = s2 = s3 = 0;
+        for (let k = N - 1, c = l * sl + (N - 1) * st; k >= 0; k--, c -= st) {
+          const q = W ? W[c] : 1, f = 4 * k, e = 3 * c;
+          s0 += q; s1 += q * A[e]; s2 += q * A[e + 1]; s3 += q * A[e + 2];
+          const d = 1 / (s0 + F[f] + l0);
+          put[e] = (s1 + F[f + 1]) * d; put[e + 1] = (s2 + F[f + 2]) * d; put[e + 2] = (s3 + F[f + 3]) * d;
+          s0 *= a; s1 *= a; s2 *= a; s3 *= a;
+        }
+      }
+    };
+    if (axis) run(E, w, along, nu, 1, nv, nu, lam, out); else run(E, w, along, 1, nu, nu, nv, lam, out);
+    const slow = new Float32Array(n);
+    if (axis) run(out, null, over, 1, nu, nu, nv, 0, slow); else run(out, null, over, nu, 1, nv, nu, 0, slow);
+    for (let i = 0; i < n; i++) out[i] -= slow[i];
+  }
+
+  // One reading being worked out: labels and light over nu x nv cells of colour rgb. known: shade of the cells that are
+  // known beforehand (255: unknown), such as those of the album frame.
+  function toneModel(rgb, nu, nv, known) {
+    const o = TUNE.steps, n = nu * nv, n3 = 3 * n, lab = new Uint8Array(n), P = new Float32Array(4 * n), S = new Float32Array(4 * n), w = new Float32Array(n).fill(1), g = new Float32Array(n).fill(1);
+    const smooth = new Float32Array(n3), row = new Float32Array(n3), col = new Float32Array(n3), leak = new Float32Array(n3), T = new Float32Array(n3), m1 = new Float32Array(n3), m2 = new Float32Array(n), R = new Float32Array(n3), self = [1, 1, 1];
+    const base = splineOf(nu, nv, o.nodes), around = [-nu - 1, -nu, -nu + 1, -1, 1, nu - 1, nu, nu + 1];
+    let mu = [null, null, null, null], covs, Cp, pri, IC;
+    const start = (labels) => { for (let i = 0; i < n; i++) { const k = known && known[i] < 4 ? known[i] : labels[i]; lab[i] = k; for (let q = 0; q < 4; q++) P[4 * i + q] = k > 3 ? 0.25 : +(q === k); w[i] = k > 3 ? 0 : 1; } };
+    // colour of each shade, given the light
+    const shades = () => {
+      for (let k = 0; k < 4; k++) {
+        const s = [0, 0, 0], d = [1e-6, 1e-6, 1e-6];
+        for (let i = 0; i < n; i++) { const p = P[4 * i + k] * w[i]; if (p < 1e-4) continue; for (let c = 0; c < 3; c++) { const q = g[i] * self[c]; d[c] += p * q * q; s[c] += p * q * (rgb[3 * i + c] - T[3 * i + c]); } }
+        if (d[0] > 2 || !mu[k]) mu[k] = s.map((v, c) => v / d[c]);
+      }
+    };
+    // spread of the errors: a covariance per shade, half its own and half everyone's
+    const spread = () => {
+      const C = [0, 1, 2, 3].map(() => new Float64Array(9)), cnt = [0, 0, 0, 0];
+      Cp = new Float64Array(9);
+      for (let k = 0; k < 4; k++) {
+        const D = C[k], [a0, a1, a2] = mu[k].map((v, c) => v * self[c]);
+        for (let i = 0, j = 0; i < n; i++, j += 3) { const p = P[4 * i + k] * w[i]; if (p < 1e-3) continue; const e0 = rgb[j] - g[i] * a0 - T[j], e1 = rgb[j + 1] - g[i] * a1 - T[j + 1], e2 = rgb[j + 2] - g[i] * a2 - T[j + 2], p0 = p * e0, p1 = p * e1; cnt[k] += p; D[0] += p0 * e0; D[1] += p0 * e1; D[2] += p0 * e2; D[4] += p1 * e1; D[5] += p1 * e2; D[8] += p * e2 * e2; }
+        D[3] = D[1]; D[6] = D[2]; D[7] = D[5];
+      }
+      const tot = cnt[0] + cnt[1] + cnt[2] + cnt[3] + 1e-9;
+      for (let e = 0; e < 9; e++) Cp[e] = (C[0][e] + C[1][e] + C[2][e] + C[3][e]) / tot + (e % 4 ? 0 : o.floor);
+      covs = C.map((D, k) => Array.from(D, (v, e) => (cnt[k] < 8 ? Cp[e] : 0.5 * (v / cnt[k] + (e % 4 ? 0 : o.floor)) + 0.5 * Cp[e])));
+      pri = cnt.map((c) => Math.max(0.02, c / tot)); IC = covs.map(inv3);
+    };
+    // how likely each shade is in each cell, and from that the labels (soft in P, the best in lab)
+    const label = () => {
+      for (let k = 0; k < 4; k++) {
+        const M = IC[k].inv, [a0, a1, a2] = mu[k].map((v, c) => v * self[c]), l0 = Math.log(pri[k]) - 0.5 * Math.log(IC[k].det);
+        for (let i = 0, j = 0; i < n; i++, j += 3) { const e0 = rgb[j] - g[i] * a0 - T[j], e1 = rgb[j + 1] - g[i] * a1 - T[j + 1], e2 = rgb[j + 2] - g[i] * a2 - T[j + 2]; S[4 * i + k] = l0 - 0.5 * (e0 * (M[0] * e0 + 2 * M[1] * e1 + 2 * M[2] * e2) + e1 * (M[4] * e1 + 2 * M[5] * e2) + e2 * M[8] * e2); }
+      }
+      choose(S);
+    };
+    const choose = (A) => {
+      for (let i = 0; i < n; i++) {
+        const c = 4 * i;
+        if (known && known[i] < 4) continue;
+        let m = A[c], b = 0; for (let k = 1; k < 4; k++) if (A[c + k] > m) { m = A[c + k]; b = k; }
+        let s = 0; for (let k = 0; k < 4; k++) s += P[c + k] = Math.exp(A[c + k] - m);
+        for (let k = 0; k < 4; k++) P[c + k] /= s;
+        lab[i] = b;
+      }
+    };
+    // what lights the cells, given their shades: leaks from the neighbours, smooth light, rows, columns and gain
+    const light = (leaks) => {
+      const I = inv3(Array.from(Cp)).inv;
+      m1.fill(0); m2.fill(0);
+      for (let k = 0; k < 4; k++) { const [a0, a1, a2] = mu[k], q = a0 * a0 + a1 * a1 + a2 * a2; for (let i = 0, j = 0; i < n; i++, j += 3) { const p = P[4 * i + k]; if (p < 1e-4) continue; m1[j] += p * a0; m1[j + 1] += p * a1; m1[j + 2] += p * a2; m2[i] += p * q; } }
+      for (let i = 0, j = 0; i < n; i++, j += 3) { // cells that nothing explains (dust, glare) count less
+        const e0 = rgb[j] - g[i] * self[0] * m1[j] - T[j], e1 = rgb[j + 1] - g[i] * self[1] * m1[j + 1] - T[j + 1], e2 = rgb[j + 2] - g[i] * self[2] * m1[j + 2] - T[j + 2];
+        w[i] = 1 / (1 + Math.max(0, e0 * (I[0] * e0 + 2 * I[1] * e1 + 2 * I[2] * e2) + e1 * (I[4] * e1 + 2 * I[5] * e2) + e2 * I[8] * e2 - o.tail) / o.tail);
+      }
+      if (leaks) {
+        const A = [0, 1, 2].map(() => new Float64Array(64)), b = [0, 1, 2].map(() => new Float64Array(8)), d = new Float64Array(8);
+        for (let y = 1; y + 1 < nv; y++) for (let x = 1 + (y & 1); x + 1 < nu; x += 2) for (let c = 0, i = y * nu + x, j = 3 * i; c < 3; c++, j++) { // every other cell is plenty
+          const e = rgb[j] - g[i] * m1[j] - smooth[j] - row[j] - col[j], M = A[c], v = b[c];
+          for (let q = 0; q < 8; q++) d[q] = g[i] * (m1[j + 3 * around[q]] - m1[j]);
+          for (let q = 0; q < 8; q++) { const z = w[i] * d[q]; if (!z) continue; v[q] += z * e; for (let r = 0; r <= q; r++) M[8 * q + r] += z * d[r]; }
+        }
+        leak.fill(0);
+        for (let c = 0; c < 3; c++) {
+          const M = A[c]; let tr = 0;
+          for (let q = 0; q < 8; q++) { tr += M[9 * q] / 8; for (let r = 0; r < q; r++) M[8 * r + q] = M[8 * q + r]; }
+          for (let q = 0; q < 8; q++) M[9 * q] += o.leakLam * tr + 1e-6;
+          cholSolve(M, b[c], 8, 1);
+          const most = b[c].reduce((s, v) => s + Math.abs(v), 0), z0 = Math.min(1, o.leakMax / (most + 1e-9)); // never more than a part of the colour
+          for (let q = 0; q < 8; q++) b[c][q] *= z0;
+          self[c] = 1 - b[c].reduce((s, v) => s + v, 0);
+          for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const i = y * nu + x, up = y ? -nu : 0, dn = y + 1 < nv ? nu : 0, lf = x ? -1 : 0, rt = x + 1 < nu ? 1 : 0, B = b[c], z = (k) => m1[3 * (i + k) + c]; leak[3 * i + c] = g[i] * (B[0] * z(up + lf) + B[1] * z(up) + B[2] * z(up + rt) + B[3] * z(lf) + B[4] * z(rt) + B[5] * z(dn + lf) + B[6] * z(dn) + B[7] * z(dn + rt)); }
+        }
+      }
+      for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) R[3 * i + c] = rgb[3 * i + c] - g[i] * self[c] * m1[3 * i + c] - leak[3 * i + c] - row[3 * i + c] - col[3 * i + c];
+      base.fit(w, R, 3, o.lam, smooth);
+      for (let i = 0; i < n3; i++) R[i] += row[i] - smooth[i];
+      lineTerm(R, w, nu, nv, 0, o.along, o.lineLam, o.across, row);
+      for (let i = 0; i < n3; i++) R[i] += col[i] - row[i];
+      lineTerm(R, w, nu, nv, 1, o.along, o.lineLam, o.across, col);
+      for (let i = 0; i < n3; i++) T[i] = smooth[i] + row[i] + col[i] + leak[i];
+      const W = new Float32Array(n), Y = new Float32Array(n), mo = [0, 0, 0];
+      for (let i = 0, j = 0; i < n; i++, j += 3) { W[i] = w[i] * m2[i]; Y[i] = ((rgb[j] - T[j]) * self[0] * m1[j] + (rgb[j + 1] - T[j + 1]) * self[1] * m1[j + 1] + (rgb[j + 2] - T[j + 2]) * self[2] * m1[j + 2]) / Math.max(1, m2[i]); }
+      base.fit(W, Y, 1, o.lam, g);
+      let mg = 0; for (let i = 0; i < n; i++) { g[i] = Math.max(0.15, g[i]); mg += g[i] / n; for (let c = 0; c < 3; c++) mo[c] += smooth[3 * i + c] / n; }
+      for (let i = 0; i < n; i++) { g[i] /= mg; for (let c = 0; c < 3; c++) { smooth[3 * i + c] -= mo[c]; T[3 * i + c] -= mo[c]; } }
+    };
+    const turns = (count, hold) => { for (let t = 0; t < count; t++) { shades(); spread(); if (!hold) label(); light(true); } shades(); spread(); };
+    // mean log-likelihood of the labels as they are, with this light
+    const fitness = () => { let s = 0, m = 0; for (let i = 0; i < n; i++) { if (known && known[i] < 4) continue; s += S[4 * i + lab[i]]; m++; } return s / Math.max(1, m); };
+
+    // how strong the light has to be: a reading that needs more of it is less likely
+    const lightSize = () => { let s = 0; for (let i = 0; i < n3; i++) s += smooth[i] * smooth[i] + row[i] * row[i] + col[i] * col[i]; return Math.sqrt(s / n3); };
+
+    // ---- the steps between neighbours. The errors that are left are alike in neighbouring cells: bh and bv, measured, say how
+    // much of a cell's error its neighbours in the row and in the column tell, and C the spread of what they do not tell.
+    let bh = 0, bv = 0, C = null, energy = 0;
+    const E = new Float32Array(n3), Z = new Float32Array(12 * n), VH = new Float32Array(16 * n), VV = new Float32Array(16 * n), U = new Float32Array(4 * n), M4 = [0, 1, 2, 3].map(() => new Float32Array(4 * n)), bel = new Float32Array(4 * n);
+    const alike = () => {
+      for (let i = 0; i < n; i++) { const m = mu[lab[i]]; for (let c = 0; c < 3; c++) E[3 * i + c] = rgb[3 * i + c] - g[i] * self[c] * m[c] - T[3 * i + c]; }
+      if (!C) C = Array.from(Cp);
+      const e = [0, 0, 0], h = [0, 0, 0], v = [0, 0, 0], r = [0, 0, 0];
+      for (let t = 0; t < 3; t++) {
+        const I = inv3(C).inv, D = new Float64Array(9), f = (x, y) => x[0] * (I[0] * y[0] + I[1] * y[1] + I[2] * y[2]) + x[1] * (I[3] * y[0] + I[4] * y[1] + I[5] * y[2]) + x[2] * (I[6] * y[0] + I[7] * y[1] + I[8] * y[2]);
+        let hh = 1e-6, hv = 0, vv = 1e-6, eh = 0, ev = 0, sw = 0;
+        for (let y = 1; y + 1 < nv; y++) for (let x = 1 + (y & 1); x + 1 < nu; x += 2) {
+          const j = 3 * (y * nu + x);
+          for (let c = 0; c < 3; c++) { e[c] = E[j + c]; h[c] = E[j - 3 + c] + E[j + 3 + c]; v[c] = E[j - 3 * nu + c] + E[j + 3 * nu + c]; r[c] = e[c] - bh * h[c] - bv * v[c]; }
+          const q = f(r, r), z = q < 8 ? 1 : 8 / q;
+          sw += z; hh += z * f(h, h); hv += z * f(h, v); vv += z * f(v, v); eh += z * f(h, e); ev += z * f(v, e);
+          for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) D[3 * a + b] += z * r[a] * r[b];
+        }
+        const det = hh * vv - hv * hv;
+        bh = Math.max(0, (vv * eh - hv * ev) / det); bv = Math.max(0, (hh * ev - hv * eh) / det);
+        const k = Math.min(1, o.alikeMax / (bh + bv + 1e-9)); bh *= k; bv *= k;
+        C = Array.from(D, (x, a) => 1.1 * x / sw + (a % 4 ? 0 : o.stepFloor));
+      }
+    };
+    const steps = () => {
+      alike();
+      // errors of every cell with every shade, in units of C (whitened)
+      const a = Math.sqrt(C[0]), b = C[3] / a, c = C[6] / a, d = Math.sqrt(Math.max(1e-9, C[4] - b * b)), e = (C[7] - b * c) / d, f = Math.sqrt(Math.max(1e-9, C[8] - c * c - e * e));
+      const own = 0.5 * (1 - 2 * bh - 2 * bv), capH = 4 * o.cap * bh, capV = 4 * o.cap * bv;
+      for (let k = 0; k < 4; k++) {
+        const [a0, a1, a2] = mu[k].map((v, q) => v * self[q]);
+        for (let i = 0, j = 0, z = 3 * k; i < n; i++, j += 3, z += 12) { const x = (rgb[j] - g[i] * a0 - T[j]) / a, y = (rgb[j + 1] - g[i] * a1 - T[j + 1] - b * x) / d; Z[z] = x; Z[z + 1] = y; Z[z + 2] = (rgb[j + 2] - g[i] * a2 - T[j + 2] - c * x - e * y) / f; }
+      }
+      for (let i = 0; i < n; i++) {
+        if (known && known[i] < 4) { for (let k = 0; k < 4; k++) U[4 * i + k] = k === known[i] ? 0 : 50; continue; }
+        let m = -1e30; for (let k = 0; k < 4; k++) m = Math.max(m, S[4 * i + k]);
+        for (let k = 0; k < 4; k++) { const z = 12 * i + 3 * k; U[4 * i + k] = o.unary * Math.min(14, m - S[4 * i + k]) + Math.min(o.cap, own * (Z[z] * Z[z] + Z[z + 1] * Z[z + 1] + Z[z + 2] * Z[z + 2])); }
+      }
+      const pair = (i, j, beta, cap, V) => { for (let p = 0, v = 16 * i; p < 4; p++) { const x = 12 * i + 3 * p, z0 = Z[x], z1 = Z[x + 1], z2 = Z[x + 2]; for (let q = 0, y = 12 * j; q < 4; q++, y += 3, v++) { const d0 = z0 - Z[y], d1 = z1 - Z[y + 1], d2 = z2 - Z[y + 2], s = 0.5 * beta * (d0 * d0 + d1 * d1 + d2 * d2); V[v] = s < cap ? s : cap; } } };
+      for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const i = y * nu + x; if (x + 1 < nu) pair(i, i + 1, bh, capH, VH); if (y + 1 < nv) pair(i, i + nu, bv, capV, VV); }
+      for (const m of M4) m.fill(0);
+      const [ML, MR, MU, MD] = M4;
+      // message from cell i to cell j: the cost of each shade of j, with the best shade of i for it
+      const send = (i, j, V, forward, from, to) => {
+        const p = 4 * i, t = 4 * j, h0 = U[p] + ML[p] + MR[p] + MU[p] + MD[p] - from[p], h1 = U[p + 1] + ML[p + 1] + MR[p + 1] + MU[p + 1] + MD[p + 1] - from[p + 1], h2 = U[p + 2] + ML[p + 2] + MR[p + 2] + MU[p + 2] + MD[p + 2] - from[p + 2], h3 = U[p + 3] + ML[p + 3] + MR[p + 3] + MU[p + 3] + MD[p + 3] - from[p + 3];
+        const v = forward ? 16 * i : 16 * j, r = forward ? 4 : 1, s = forward ? 1 : 4;
+        let least = 1e30;
+        for (let q = 0; q < 4; q++) { const u = v + q * s, b = Math.min(h0 + V[u], h1 + V[u + r], h2 + V[u + 2 * r], h3 + V[u + 3 * r]); to[t + q] = b; if (b < least) least = b; }
+        to[t] -= least; to[t + 1] -= least; to[t + 2] -= least; to[t + 3] -= least;
+      };
+      for (let t = 0; t < o.sweeps; t++) {
+        for (let y = 0; y < nv; y++) { const l = y * nu; for (let x = 0; x + 1 < nu; x++) send(l + x, l + x + 1, VH, true, MR, ML); for (let x = nu - 1; x > 0; x--) send(l + x, l + x - 1, VH, false, ML, MR); }
+        for (let y = 0; y + 1 < nv; y++) for (let x = 0; x < nu; x++) send(y * nu + x, (y + 1) * nu + x, VV, true, MD, MU);
+        for (let y = nv - 1; y > 0; y--) for (let x = 0; x < nu; x++) send(y * nu + x, (y - 1) * nu + x, VV, false, MU, MD);
+      }
+      for (let i = 0; i < 4 * n; i++) bel[i] = -(U[i] + ML[i] + MR[i] + MU[i] + MD[i]);
+      choose(bel);
+      let s = 0;
+      for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const i = y * nu + x, k = lab[i]; s += U[4 * i + k]; if (x + 1 < nu) s += VH[16 * i + 4 * k + lab[i + 1]]; if (y + 1 < nv) s += VV[16 * i + 4 * k + lab[i + nu]]; }
+      energy = -s / n - Math.log(a * d * f);
+    };
+    const settle = (rounds) => { for (let r = 0; r < rounds; r++) { label(); steps(); shades(); spread(); light(true); shades(); spread(); } const keep = lab.slice(); label(); lab.set(keep); };
+    const result = () => {
+      const conf = new Float32Array(n), Y = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+      for (let i = 0; i < n; i++) { let s = -1e30; for (let k = 0; k < 4; k++) if (k !== lab[i]) s = Math.max(s, bel[4 * i + k]); conf[i] = known && known[i] < 4 ? 1 : 1 - Math.exp(s - bel[4 * i + lab[i]]); }
+      const order = known ? [0, 1, 2, 3] : [0, 1, 2, 3].sort((p, q) => Y(mu[q]) - Y(mu[p])), rank = [];
+      order.forEach((k, r) => { rank[k] = r; });
+      return { labels: lab.map((k) => rank[k]), conf, centers: order.map((k) => mu[k]), fit: fitness(), energy, alike: [bh, bv], noise: Math.sqrt((Cp[0] + Cp[4] + Cp[8]) / 3) };
+    };
+    return { start, turns, label, fitness, lightSize, settle, result };
+  }
+
+  // Rough readings to start from: the cells' colours on one cell in nine, as they are and with the light envelope divided
+  // out, grouped from every four of a few typical colours; the ones that explain most, all different from each other
+  function toneStarts(rgb, nu, nv) {
+    const o = TUNE.steps, n = nu * nv, su = (nu / 3) | 0, sv = (nv / 3) | 0, K = o.colours, env = lightEnvelope(rgb, nu, nv), out = [], Y = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    for (const gain of env && env.range > o.envRange ? [null, env.gain] : [null]) {
+      const few = new Float32Array(su * sv * 3), full = gain ? new Float32Array(3 * n) : rgb;
+      if (gain) for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) full[3 * i + c] = rgb[3 * i + c] / gain[i];
+      for (let j = 0; j < sv; j++) for (let i = 0; i < su; i++) { const k = (j * 3 + (i * 2 + j) % 3) * nu + i * 3 + (j * 2 + i) % 3; for (let c = 0; c < 3; c++) few[(j * su + i) * 3 + c] = full[3 * k + c]; }
+      // typical colours: k-means from even steps of brightness
+      const by = Array.from({ length: su * sv }, (_, i) => i).sort((p, q) => few[3 * p + 1] * 2 + few[3 * p] + few[3 * p + 2] - few[3 * q + 1] * 2 - few[3 * q] - few[3 * q + 2]);
+      let cen = Array.from({ length: K }, (_, k) => { const i = by[Math.floor((k + 0.5) / K * su * sv)]; return [few[3 * i], few[3 * i + 1], few[3 * i + 2]]; });
+      for (let t = 0; t < 12; t++) {
+        const s = cen.map(() => [0, 0, 0, 0]);
+        for (let i = 0; i < su * sv; i++) { let b = 0, bd = 1e18; for (let k = 0; k < K; k++) { const d = (few[3 * i] - cen[k][0]) ** 2 + (few[3 * i + 1] - cen[k][1]) ** 2 + (few[3 * i + 2] - cen[k][2]) ** 2; if (d < bd) { bd = d; b = k; } } for (let c = 0; c < 3; c++) s[b][c] += few[3 * i + c]; s[b][3]++; }
+        cen = cen.map((c, k) => (s[k][3] ? [s[k][0] / s[k][3], s[k][1] / s[k][3], s[k][2] / s[k][3]] : c));
+      }
+      cen.sort((p, q) => Y(q) - Y(p));
+      for (let a = 0; a < K; a++) for (let b = a + 1; b < K; b++) for (let c = b + 1; c < K; c++) for (let d = c + 1; d < K; d++) {
+        const r = classifyGMM(few, su, sv, { grid: 4, smooth: 1, iters: o.startIters, init: [cen[a], cen[b], cen[c], cen[d]] });
+        // the same reading on every cell, its light brought to full size
+        const lab = new Uint8Array(n), err = new Float32Array(3 * n), inv = r.covs.map((q) => inv3(q) || { inv: [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01], det: 1e6 });
+        let ll = 0;
+        for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) {
+          const fx = Math.max(0, Math.min(su - 1.001, (x + 0.5) / 3 - 0.5)), fy = Math.max(0, Math.min(sv - 1.001, (y + 0.5) / 3 - 0.5)), xi = fx | 0, yi = fy | 0, tx = fx - xi, ty = fy - yi, q = yi * su + xi, i = y * nu + x;
+          const mix = (A) => (A[q] * (1 - tx) + A[q + 1] * tx) * (1 - ty) + (A[q + su] * (1 - tx) + A[q + su + 1] * tx) * ty, gn = mix(r.gain), of = mix(r.off), v0 = (full[3 * i] - of) / gn, v1 = (full[3 * i + 1] - of) / gn, v2 = (full[3 * i + 2] - of) / gn;
+          let m = -1e30, k = 0;
+          for (let z = 0; z < 4; z++) { const d0 = v0 - r.centers[z][0], d1 = v1 - r.centers[z][1], d2 = v2 - r.centers[z][2], M = inv[z].inv, s = -0.5 * (d0 * (M[0] * d0 + M[1] * d1 + M[2] * d2) + d1 * (M[3] * d0 + M[4] * d1 + M[5] * d2) + d2 * (M[6] * d0 + M[7] * d1 + M[8] * d2)) - 0.5 * Math.log(inv[z].det); if (s > m) { m = s; k = z; } }
+          lab[i] = k; ll += m; err[3 * i] = v0 - r.centers[k][0]; err[3 * i + 1] = v1 - r.centers[k][1]; err[3 * i + 2] = v2 - r.centers[k][2];
+        }
+        let s = 0, m = 0;
+        for (let y = 0; y < nv; y += 2) for (let x = 0; x + 1 < nu; x++) { const i = 3 * (y * nu + x); s += Math.hypot(err[i] - err[i + 3], err[i + 1] - err[i + 4], err[i + 2] - err[i + 5]); m++; if (y + 1 < nv) { s += Math.hypot(err[i] - err[i + 3 * nu], err[i + 1] - err[i + 3 * nu + 1], err[i + 2] - err[i + 3 * nu + 2]); m++; } }
+        out.push({ labels: lab, score: ll / n - o.startSteps * Math.log(s / m) });
+      }
+    }
+    return out.sort((p, q) => q.score - p.score);
+  }
+
+  // Read the shades of nu x nv cells: a quick fit from each different start, then the steps between neighbours for the best
+  function readTones(rgb, nu, nv, opt) {
+    const o = TUNE.steps, n = nu * nv, tried = [], far = (a, b) => { let d = 0; for (let i = 0; i < n; i++) if (a[i] !== b[i]) d++; return d > o.different * n; };
+    for (const s of [...(opt.starts || []), ...(opt.only ? [] : toneStarts(rgb, nu, nv).map((q) => q.labels))]) {
+      if (tried.length >= o.tries) break;
+      if (tried.every((t) => far(t.from, s))) tried.push({ from: s });
+    }
+    for (const t of tried) { t.model = toneModel(rgb, nu, nv, opt.known); t.model.start(t.from); t.model.turns(o.hold, true); t.model.turns(o.turns, false); t.model.label(); t.fit = t.model.fitness() - o.lightCost * t.model.lightSize(); }
+    tried.sort((p, q) => q.fit - p.fit);
+    const kept = tried.filter((t, i) => i < o.keep && t.fit > tried[0].fit - o.keepWithin);
+    for (const t of kept) { t.model.settle(o.rounds); t.r = t.model.result(); t.score = t.r.fit + t.r.energy - o.lightCost * t.model.lightSize(); }
+    kept.sort((p, q) => q.score - p.score);
+    return Object.assign(kept[0].r, { tried: opt.debug ? tried : tried.length });
+  }
+
