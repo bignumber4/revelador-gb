@@ -47,23 +47,25 @@
     let covs = mus.map(() => [100, 0, 0, 0, 100, 0, 0, 0, 100]);
     const prior = [0.25, 0.25, 0.25, 0.25];
     const x = new Float32Array(n * 3);
-    const score = new Float32Array(n * 4);
+    const score = new Float32Array(n * 4), best = new Float64Array(n), bk = new Uint8Array(n);
     const iters = opt.iters || 10;
     const lamSmooth = opt.smooth != null ? opt.smooth : 4.0;
     for (let it = 0; it < iters; it++) {
       // corrected colors
-      for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) x[i * 3 + ch] = (rgb[i * 3 + ch] - off[i]) / gain[i];
+      for (let i = 0, j = 0; i < n; i++, j += 3) { const o = off[i], g = gain[i]; x[j] = (rgb[j] - o) / g; x[j + 1] = (rgb[j + 1] - o) / g; x[j + 2] = (rgb[j + 2] - o) / g; }
       // M-step for class params (from current labels)
-      const cnt = [0, 0, 0, 0], sm = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sq = [0, 1, 2, 3].map(() => new Array(9).fill(0));
-      for (let i = 0; i < n; i++) {
+      const cnt = [0, 0, 0, 0], sm = [0, 1, 2, 3].map(() => new Float64Array(3)), sq = [0, 1, 2, 3].map(() => new Float64Array(9));
+      for (let i = 0, j = 0; i < n; i++, j += 3) {
         if (valid && !valid[i]) continue;
-        const k = labels[i]; cnt[k]++;
-        for (let a = 0; a < 3; a++) { sm[k][a] += x[i * 3 + a]; for (let b = 0; b < 3; b++) sq[k][a * 3 + b] += x[i * 3 + a] * x[i * 3 + b]; }
+        const k = labels[i], s1 = sm[k], s2 = sq[k], x0 = x[j], x1 = x[j + 1], x2 = x[j + 2];
+        cnt[k]++; s1[0] += x0; s1[1] += x1; s1[2] += x2;
+        s2[0] += x0 * x0; s2[1] += x0 * x1; s2[2] += x0 * x2; s2[4] += x1 * x1; s2[5] += x1 * x2; s2[8] += x2 * x2;
       }
+      for (const q of sq) { q[3] = q[1]; q[6] = q[2]; q[7] = q[5]; }
       let tot = cnt.reduce((p, q) => p + q, 0);
       for (let k = 0; k < 4; k++) {
         if (cnt[k] < 8) continue;
-        mus[k] = sm[k].map(v => v / cnt[k]);
+        mus[k] = Array.from(sm[k], (v) => v / cnt[k]);
         const C = new Array(9);
         for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) C[a * 3 + b] = sq[k][a * 3 + b] / cnt[k] - mus[k][a] * mus[k][b];
         for (let a = 0; a < 3; a++) C[a * 4] += 4; // floor
@@ -82,19 +84,17 @@
       const ic = covs.map(C => inv3(C) || { inv: [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01], det: 1e6 });
       let changed = 0;
       const lpri = prior.map(p => Math.log(p)), ldet = ic.map(c => 0.5 * Math.log(Math.max(1e-9, c.det)));
-      for (let i = 0; i < n; i++) {
-        let best = -1e30, bk = 0;
-        for (let k = 0; k < 4; k++) {
-          const d0 = x[i * 3] - mus[k][0], d1 = x[i * 3 + 1] - mus[k][1], d2 = x[i * 3 + 2] - mus[k][2];
-          const M = ic[k].inv;
-          const m = d0 * (M[0] * d0 + M[1] * d1 + M[2] * d2) + d1 * (M[3] * d0 + M[4] * d1 + M[5] * d2) + d2 * (M[6] * d0 + M[7] * d1 + M[8] * d2);
-          const s = -0.5 * m - ldet[k] + lpri[k];
+      best.fill(-1e30); bk.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const [u0, u1, u2] = mus[k], [a0, a1, a2, a3, a4, a5, a6, a7, a8] = ic[k].inv, dk = ldet[k], pk = lpri[k];
+        for (let i = 0, j = 0; i < n; i++, j += 3) {
+          const d0 = x[j] - u0, d1 = x[j + 1] - u1, d2 = x[j + 2] - u2;
+          const s = -0.5 * (d0 * (a0 * d0 + a1 * d1 + a2 * d2) + d1 * (a3 * d0 + a4 * d1 + a5 * d2) + d2 * (a6 * d0 + a7 * d1 + a8 * d2)) - dk + pk;
           score[i * 4 + k] = s;
-          if (s > best) { best = s; bk = k; }
+          if (s > best[i]) { best[i] = s; bk[i] = k; }
         }
-        if (labels[i] !== bk) changed++;
-        labels[i] = bk;
       }
+      for (let i = 0; i < n; i++) if (labels[i] !== bk[i]) { changed++; labels[i] = bk[i]; }
       if (it === iters - 1 || (it >= 4 && changed < n * 0.0005)) break;
       // field update: rgb_i ~ g_i * mu_k + o_i  (per channel), spline nodes, smoothness prior
       const m = 2 * nn, N = new Float64Array(m * m), r = new Float64Array(m);
@@ -110,17 +110,17 @@
         const y0 = rgb[i * 3], y1 = rgb[i * 3 + 1], y2 = rgb[i * 3 + 2];
         const smm = mu[0] * mu[0] + mu[1] * mu[1] + mu[2] * mu[2], sm = mu[0] + mu[1] + mu[2];
         const smy = mu[0] * y0 + mu[1] * y1 + mu[2] * y2, sy = y0 + y1 + y2;
+        const c = 4 * i, w0 = wVal[c], w1 = wVal[c + 1], w2 = wVal[c + 2], w3 = wVal[c + 3], q0 = wIdx[c], q1 = q0 + 1, q2 = q0 + G, q3 = q2 + 1;
         for (let p = 0; p < 4; p++) {
-          const qp = wIdx[i * 4 + p], wp = wVal[i * 4 + p];
+          const qp = wIdx[c + p], wp = wVal[c + p], g = qp * m, o = g + nn, a = wp * smm, b = wp * sm;
           r[qp] += wp * smy; r[nn + qp] += wp * sy;
-          const rowG = qp * m, rowO = (nn + qp) * m;
-          for (let q = 0; q < 4; q++) {
-            const qq = wIdx[i * 4 + q], ww = wp * wVal[i * 4 + q];
-            N[rowG + qq] += ww * smm; N[rowG + nn + qq] += ww * sm;
-            N[rowO + qq] += ww * sm; N[rowO + nn + qq] += ww * 3;
-          }
+          N[g + q0] += w0 * a; N[g + q1] += w1 * a; N[g + q2] += w2 * a; N[g + q3] += w3 * a;
+          N[o + q0] += w0 * b; N[o + q1] += w1 * b; N[o + q2] += w2 * b; N[o + q3] += w3 * b;
+          const e = (nn + qp) * m + nn;
+          N[e + q0] += w0 * wp * 3; N[e + q1] += w1 * wp * 3; N[e + q2] += w2 * wp * 3; N[e + q3] += w3 * wp * 3;
         }
       }
+      for (let a = 0; a < nn; a++) for (let b = 0; b < nn; b++) N[(nn + a) * m + b] = N[b * m + nn + a]; // (symmetric)
       // smoothness (graph laplacian) on gain (scaled by mean level^2) and offset
       const lvl = (mus[0][0] + mus[0][1] + mus[0][2]) / 3;
       const cellsPerNode = n / nn;

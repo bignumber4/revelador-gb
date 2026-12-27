@@ -4,18 +4,8 @@
     return { screen: [q(0, 0), q(160, 0), q(160, 144), q(0, 144)], photo: [q(16, 16), q(144, 16), q(144, 128), q(16, 128)] };
   }
 
-  function process(rgba, w, h, opt) {
-    opt = opt || {};
-    const T = { start: now() };
-    const report = opt.progress || (() => {});
-    report('pyramid');
-    const pyr = buildPyramid(rgba, w, h);
-    T.pyramid = now();
-    report('lattice');
-    const det = detectLattice(pyr, opt.detectOpt || {});
-    T.lattice = now();
-    if (!det.ok) return fromScreenQuad(rgba, w, h, opt, pyr, null, T) || { ok: false, reason: det.reason, timings: T };
-    report('placement');
+  // The screen as the small patches of the photo see it (10-grid-detect.js), with the 160x144 window placed on its grid
+  function placePatches(pyr, w, h, opt, det) {
     // search region: every 160x144 window (any orientation) that overlaps the detected content must fit
     const e = det.ext;
     const ru0 = Math.round(Math.min(e.u0 - 24, e.u1 - 188)), ru1 = Math.round(Math.max(e.u1 + 24, e.u0 + 188));
@@ -31,29 +21,57 @@
       return false;
     };
     const pl = placeWindow(pyr, det.M, det.pitch, region, { coherent, debug: opt.debug, debugPlace: opt.debugPlace, album: opt.album });
-    T.placement = now();
     // lines finer than the pixels all over the screen (the front light of a GBA SP, see detectLattice): each cell is read
     // over most of one line period, so that every cell takes in about the same amount of line
     const sampleWin = opt.sampleWin || (det.square && det.square.lines ? TUNE.linesWin : undefined);
-    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin, album: !!pl.album };
+    return { pl, state: { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin, album: !!pl.album } };
+  }
+
+  // The screen is looked for as a whole (15-whole-screen.js). When its grid does not follow the cells' borders closely
+  // enough to be sure, it is also looked for from small patches of the photo that agree on a grid, and the better one stays.
+  function process(rgba, w, h, opt) {
+    opt = opt || {};
+    const T = { start: now() };
+    const report = opt.progress || (() => {});
+    report('pyramid');
+    const pyr = buildPyramid(rgba, w, h);
+    T.pyramid = now();
+    report('lattice');
+    const whole = TUNE.whole.on ? placeWhole(pyr, w, h, opt) : null, sure = whole && whole.agree[0] + whole.agree[1] >= TUNE.whole.sure;
+    T.lattice = now();
+    report('placement');
+    const det = sure ? null : detectLattice(pyr, opt.detectOpt || {}), patches = det && det.ok ? placePatches(pyr, w, h, opt, det) : null;
+    T.placement = now();
+    if (!patches && !whole) return fromScreenQuad(rgba, w, h, opt, pyr, null, T) || { ok: false, reason: det.reason, timings: T };
+    const choice = whole ? chooseWindow(pyr, patches && patches.state, whole) : null, useWhole = choice && choice.whole, state = useWhole ? whole.state : patches.state;
     report('classify');
     const cls = classifyScreen(state);
     T.classify = now();
     state.result = cls;
     // without the album frame nothing confirms the grid: check its pitch against the size of the lit screen
-    if (!state.album) {
+    if (!useWhole && !state.album) {
       const alt = fromScreenQuad(rgba, w, h, opt, pyr, { pitch: det.pitch, tiles: det.lock.nGood, rms: det.lock.rms }, T);
       if (alt) return alt;
     }
+    const pl = useWhole ? null : patches.pl;
     return {
       ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
-      hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted,
-      corners: screenCorners(state), pitch: det.pitch,
+      hasPhoto: state.hasPhoto, mode: state.mode, rotation: state.rotation, inverted: state.inverted,
+      corners: screenCorners(state), pitch: state.pitch,
       // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
       // too small, blurred or reflective in the photo, and the window and the tones are guesses
-      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges, frameLight: state.frameLight, framePhase: state.framePhase },
+      quality: Object.assign({ lowConfidence: cls.lowConfidence, choice, tones: cls.tones, frameLight: state.frameLight, framePhase: state.framePhase },
+        pl ? { tiles: det.lock.nGood, rms: det.lock.rms, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges } : { weakGrid: choice.agree[1] < TUNE.whole.weak }),
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
+  }
+
+  // Which of the two windows? gridAgreement says how well each grid follows the borders of the cells
+  function chooseWindow(pyr, patches, whole) {
+    const a1 = whole.agree[0] + whole.agree[1];
+    if (!patches) return { whole: true, agree: [null, a1] };
+    const g = gridAgreement(pyr, patches.M, patches.S, patches.pitch), a0 = g[0] + g[1];
+    return { whole: a1 > a0, agree: [a0, a1], apart: windowsApart(patches, whole.state) };
   }
 
   // Read again from the corners of the screen found by its outline (findScreenQuad), when there is no grid or when the
@@ -86,7 +104,12 @@
     const d = screenToLattice({ a: S.a, b: [0, 0] }, dx, dy);
     state.S = { a: S.a, b: [S.b[0] + d[0], S.b[1] + d[1]], r: S.r };
     state.album = false; // moved by hand: show the frame as read
+    // the reading there was, moved with the window, saves trying others
+    const last = state.result.labels, moved = new Uint8Array(160 * 144).fill(255);
+    for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) { const i = x + dx, j = y + dy; if (i >= 0 && j >= 0 && i < 160 && j < 144) moved[y * 160 + x] = state.inverted ? 3 - last[j * 160 + i] : last[j * 160 + i]; }
+    state.moved = moved;
     const cls = classifyScreen(state);
+    state.moved = null;
     state.result = cls;
     return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
   }
