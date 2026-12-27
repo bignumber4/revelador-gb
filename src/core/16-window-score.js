@@ -9,7 +9,7 @@
   // - steps across a side: how strong, how even along the side, and what other steps there are just outside
   // - an opening around the LCD: even steps at about the same distance beyond both opposite sides
   // - the 8 x 8 tiles that games are drawn with: edges fall on their borders, letters leave the last column and row empty
-  // - the dither of a camera picture in the middle of the window, and none in its frame
+  // - the dither of a camera picture in the middle of the window, and none in its frame; the border of that picture
   const cap = (v, k) => (v < k ? v / k : 1); // a share of k, up to 1; NaN gives 1, so test first
 
   // Per line of cells (columns of L, or rows of its transpose) and position of a window side of H cells along it. S: sums over
@@ -73,10 +73,15 @@
     const ref = st.length ? Math.max(6, st[Math.floor(0.92 * (st.length - 1))]) : 20;
     const LT = new Float32Array(w * h), PT = new Uint8Array(w * h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { LT[i * h + j] = Lm[j * w + i]; PT[i * h + j] = inP[j * w + i]; }
-    const near0 = (v) => (v === v ? v : 0);
+    const near0 = (v) => (v === v ? v : 0), sides = new Float64Array(nx * ny).fill(4), tiles = new Float64Array(nx * ny);
     for (const axis of [0, 1]) {
       const nu = axis ? h : w, nv = axis ? w : h, len = axis ? 144 : 160, H = axis ? 160 : 144, Q = axis ? lineProfiles(LT, PT, nu, nv, H, ref) : lineProfiles(Lm, inP, nu, nv, H, ref);
       const get = (A, o, i) => (i < 0 || i >= nu ? NaN : A[o + i]), mean = (f, a, b) => { let s = 0, n = 0; for (let k = a; k <= b; k++) { const v = f(k); if (v === v) { s += v; n++; } } return n ? s / n : 0; };
+      const QP = axis ? lineProfiles(LT, PT, nu, nv, 128, ref) : lineProfiles(Lm, inP, nu, nv, 112, ref);
+      const border = (Q, o, i, right) => {
+        const out = right ? Q.TR : Q.TL, d = right ? 1 : -1, ti = Q.TT[o + i], t1 = get(out, o, i + d), t2 = get(out, o, i + 2 * d), uz = get(Q.uz, o, right ? i + 1 : i);
+        return ti === ti && t1 === t1 && t2 === t2 && uz === uz ? Math.max(cap(ti, 0.15), uz) * (1 - cap(t1, 0.15)) * (1 - cap(t2, 0.15)) : 0;
+      };
       for (let y = 0; y <= nv - H; y++) for (let x = 0; x <= nu - len; x++) {
         const o = y * nu, e = x + len - 1, U = [];
         let s = 0;
@@ -91,6 +96,9 @@
           for (let k = 1; k <= 8; k++) u.push(near0(B(Q.us, k)) * near0(B(Q.uz, k)));
           U.push(u);
         }
+        // the picture of the camera, 16 cells inside
+        const op = (y + 16) * nu, pl = border(QP, op, x + 16, 0), pr = border(QP, op, x + len - 17, 1);
+        s += W.photo * (pl + pr);
         let rim = 0;
         for (let k = 0; k < 7; k++) for (let j = Math.max(0, k - 1); j <= Math.min(7, k + 1); j++) rim = Math.max(rim, Math.min(U[0][k], U[1][j]) * (j === k ? 1 : 0.8));
         s += W.rim * rim;
@@ -104,16 +112,18 @@
           if (!p) on = a / n;
           bySt.push(a / n); byTx.push(t / n); mS += a / n / 8; mT += t / n / 8;
         }
-        s += W.tiles * Math.max(-0.5, Math.min(2, on / (all / (len - 1) + 0.02) - 1));
+        let b = W.tiles * Math.max(-0.5, Math.min(2, on / (all / (len - 1) + 0.02) - 1));
         const place = (v, m) => Math.max(-1, Math.min(1.5, v / (m + 0.03) - 1));
-        for (let p = 0; p < 8; p++) { s += (axis ? W.rowSteps : W.colSteps)[p] * place(bySt[p], mS); if (axis) s += W.rowTexture[p] * place(byTx[p], mT); }
-        score[axis ? x * nx + y : y * nx + x] += s;
+        for (let p = 0; p < 8; p++) { b += (axis ? W.rowSteps : W.colSteps)[p] * place(bySt[p], mS); if (axis) b += W.rowTexture[p] * place(byTx[p], mT); }
+        const k = axis ? x * nx + y : y * nx + x;
+        score[k] += s; tiles[k] += b; sides[k] = Math.min(sides[k], pl, pr);
       }
     }
     const D = ditherMaps(Lm, inP, w, h);
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       const k = y * nx + x, a = old(x, y);
-      score[k] += W.dither * Math.max(0, Math.min(0.3, D.photo[k] - Math.max(0, D.ring[k]))) + W.left * a.out + W.lines * a.grid + W.share * a.act;
+      // (the tiles are worth so much and no more: a wall of bricks would outweigh everything else)
+      score[k] += W.tileMax * Math.tanh(tiles[k] / W.tileMax) + W.dither * Math.max(0, Math.min(0.3, D.photo[k] - Math.max(0, D.ring[k]))) + W.left * a.out + W.lines * a.grid + W.share * a.act + W.photoAll * sides[k];
     }
     return { score, nx, ny, dither: D };
   }

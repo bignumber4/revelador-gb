@@ -27,8 +27,8 @@
     return { pl, state: { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin, album: !!pl.album } };
   }
 
-  // The screen is looked for in two ways: from small patches of the photo that agree on a grid, and as a whole
-  // (15-whole-screen.js). The first one is kept when both see the same window and its grid is about as good.
+  // The screen is looked for as a whole (15-whole-screen.js). When its grid does not follow the cells' borders closely
+  // enough to be sure, it is also looked for from small patches of the photo that agree on a grid, and the better one stays.
   function process(rgba, w, h, opt) {
     opt = opt || {};
     const T = { start: now() };
@@ -37,16 +37,13 @@
     const pyr = buildPyramid(rgba, w, h);
     T.pyramid = now();
     report('lattice');
-    const det = detectLattice(pyr, opt.detectOpt || {});
+    const whole = TUNE.whole.on ? placeWhole(pyr, w, h, opt) : null, sure = whole && whole.agree[0] + whole.agree[1] >= TUNE.whole.sure;
     T.lattice = now();
     report('placement');
-    const patches = det.ok ? placePatches(pyr, w, h, opt, det) : null, whole = TUNE.whole.on ? placeWhole(pyr, w, h, opt) : null;
+    const det = sure ? null : detectLattice(pyr, opt.detectOpt || {}), patches = det && det.ok ? placePatches(pyr, w, h, opt, det) : null;
     T.placement = now();
-    const choice = whole ? chooseWindow(pyr, patches && patches.state, whole) : null;
     if (!patches && !whole) return fromScreenQuad(rgba, w, h, opt, pyr, null, T) || { ok: false, reason: det.reason, timings: T };
-    const useWhole = choice && choice.whole, state = useWhole ? whole.state : patches.state;
-    // the same window, but only the whole screen has seen the album frame on it
-    if (choice && !useWhole && choice.apart < 1 && whole.state.album && !state.album) Object.assign(state, { album: true, hasPhoto: true, inverted: whole.state.inverted, mode: 'photo' });
+    const choice = whole ? chooseWindow(pyr, patches && patches.state, whole) : null, useWhole = choice && choice.whole, state = useWhole ? whole.state : patches.state;
     report('classify');
     const cls = classifyScreen(state);
     T.classify = now();
@@ -73,8 +70,8 @@
   function chooseWindow(pyr, patches, whole) {
     const a1 = whole.agree[0] + whole.agree[1];
     if (!patches) return { whole: true, agree: [null, a1] };
-    const g = gridAgreement(pyr, patches.M, patches.S, patches.pitch), a0 = g[0] + g[1], apart = windowsApart(patches, whole.state);
-    return { whole: apart < 1 ? a1 > a0 + TUNE.whole.margin : a1 > a0, agree: [a0, a1], apart };
+    const g = gridAgreement(pyr, patches.M, patches.S, patches.pitch), a0 = g[0] + g[1];
+    return { whole: a1 > a0, agree: [a0, a1], apart: windowsApart(patches, whole.state) };
   }
 
   // Read again from the corners of the screen found by its outline (findScreenQuad), when there is no grid or when the
@@ -107,7 +104,12 @@
     const d = screenToLattice({ a: S.a, b: [0, 0] }, dx, dy);
     state.S = { a: S.a, b: [S.b[0] + d[0], S.b[1] + d[1]], r: S.r };
     state.album = false; // moved by hand: show the frame as read
+    // the reading there was, moved with the window, saves trying others
+    const last = state.result.labels, moved = new Uint8Array(160 * 144).fill(255);
+    for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) { const i = x + dx, j = y + dy; if (i >= 0 && j >= 0 && i < 160 && j < 144) moved[y * 160 + x] = state.inverted ? 3 - last[j * 160 + i] : last[j * 160 + i]; }
+    state.moved = moved;
     const cls = classifyScreen(state);
+    state.moved = null;
     state.result = cls;
     return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
   }

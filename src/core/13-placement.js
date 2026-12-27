@@ -30,7 +30,7 @@
       // are a fair part of the strongest ones in the area count: on a screen with little drawn on it the median step is
       // noise, and noise in the lens or the dark border around the LCD must not look like picture. A step between two
       // cells counts for both of them (alignedEdges gives it to the upper/left one only), so no side is favoured.
-      const alS = Array.from(al).sort((a, b) => a - b), strong = Math.max(1e-6, alS[Math.min(alS.length - 1, Math.floor(SIDE.actPct * alS.length))]);
+      const alS = Float32Array.from(al).sort(), strong = Math.max(1e-6, alS[Math.min(alS.length - 1, Math.floor(SIDE.actPct * alS.length))]);
       const actS = new Float32Array(n);
       for (let k = 0; k < n; k++) actS[k] = Math.min(1, Math.max(0, (al[k] - SIDE.actLo * strong) / ((SIDE.actHi - SIDE.actLo) * strong)));
       for (let k = 0; k < n; k++) {
@@ -119,7 +119,7 @@
       const GL = boxSumTable(glv, w, h);
       // (in units of a typical line: a side that only touches a few lit cells, like the first letter of a title on a black
       //  screen, gets little; a side running along lit pixels gets about 1)
-      const glSorted = Array.from(glv).sort((a, b) => a - b), glNoise = glSorted[glSorted.length >> 1];
+      const glSorted = Float32Array.from(glv).sort(), glNoise = glSorted[glSorted.length >> 1];
       const glLines = glSorted.filter((v) => v > Math.max(2, 4 * glNoise));
       const glRef = Math.max(4, glLines.length ? glLines[glLines.length >> 1] : 4) + glNoise;
       const glMean = (x, y, bw, bh) => { const c = boxSum(SP, w, h, x, y, bw, bh); return c < 0.5 * bw * bh ? null : boxSum(GL, w, h, x, y, bw, bh) / c; };
@@ -175,6 +175,7 @@
         });
         let k = 0;
         for (let i = 1; i < scores.score.length; i++) if (scores.score[i] > scores.score[k]) k = i;
+        scores.at = k;
         return { bx: k % scores.nx, by: (k / scores.nx) | 0, scores };
       }
       const GAMMA = SIDE.gamma;

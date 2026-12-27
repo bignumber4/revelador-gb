@@ -1791,7 +1791,7 @@
     return { inv: [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det], det };
   }
 
-  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, squareLines: [0.7, 0.86], linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, frameRead: { on: true, nodes: 8, smooth: 1, picW: 0.5, frameIters: 12, startIters: 6, iters: 12 }, panelPhase: { on: true, size: 24, step: 12, clear: 0.03, minPatches: 12, nodes: 4, smooth: 1, tol: 0.75, minShift: 0.17, regions: 3, margin: 0.05 }, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, photoEdges: true, albumLobe: 4, screenQuad: { maxDim: 640, close: 0.006, pctLo: 0.15, pctHi: 0.95, pctStep: 0.05, minFrac: 0.02, maxFrac: 0.9, ring: 1.07, gbaRatio: 1.3, pitchLo: 0.7, pitchHi: 1.4, altTiles: 150, altRms: 0.15, altRmsVsGrid: 1.1, noGridTiles: 60 }, side: { halo: true, trust: 0.4, shiftMax: 12, far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 }, whole: { noise: 5.5, minAxis: 7.5, minBoth: 13, scanMin: 4.5, scanAmp: 3, starts: 14, reach: 36, minAmp: 1.2, blockAmp: 8 }, window: { in1: -0.816, in2: -1.28, out1: -1.56, out4: -1.43, out9: -1.14, even: 1.75, step: 1.69, uneven: -2.92, stepsOut: 2.31, edge: 2.47, rim: 5.09, tiles: 2.44, dither: 20.1, left: -2.32, lines: 2.35, share: 6.07, colSteps: [4.77, 1.48, -1.89, -0.924, 3.32, -0.271, 1.77, -3.2], rowSteps: [1.58, -0.316, -0.976, 0.546, 1.84, -0.475, 1.43, -2], rowTexture: [-11.1, -0.822, 3.4, 2.7, 11.4, 17, -2.21, -9.09] } };
+  const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, squareLines: [0.7, 0.86], linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, frameRead: { on: true, nodes: 8, smooth: 1, picW: 0.5, frameIters: 12, startIters: 6, iters: 12 }, panelPhase: { on: true, size: 24, step: 12, clear: 0.03, minPatches: 12, nodes: 4, smooth: 1, tol: 0.75, minShift: 0.17, regions: 3, margin: 0.05 }, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, photoEdges: true, albumLobe: 4, screenQuad: { maxDim: 640, close: 0.006, pctLo: 0.15, pctHi: 0.95, pctStep: 0.05, minFrac: 0.02, maxFrac: 0.9, ring: 1.07, gbaRatio: 1.3, pitchLo: 0.7, pitchHi: 1.4, altTiles: 150, altRms: 0.15, altRmsVsGrid: 1.1, noGridTiles: 60 }, side: { halo: true, trust: 0.4, shiftMax: 12, far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 }, whole: { on: true, sure: 24, turns: 4, near: 14, move: 3, finer: { below: 28, apart: 3, gain: 1.001 }, weak: 12, noise: 5.5, minAxis: 7.5, minBoth: 13, scanMin: 4.5, scanAmp: 3, starts: 14, reach: 36, minAmp: 1.2, blockAmp: 8 }, steps: { on: true, nodes: 5, lam: 0.05, floor: 3, tail: 12, along: 12, across: 3, lineLam: 4, leakLam: 0.02, leakMax: 0.4, stepFloor: 2, alikeMax: 0.49, unary: 0.3, cap: 9, sweeps: 3, rounds: 3, hold: 3, turns: 1, fitLight: 0.04, held: 6, lightCost: 0.011, inkCost: 2, apartGain: 0.5, better: 0.19, edgeCells: 0.01, lineRun: 12, lineCells: 60, lineGain: 0.02, doubts: 4, clear: 8, tries: 7, keep: 3, keepWithin: 0.4, different: 0.04, colours: 7, envRange: 1.3, startIters: 6, startSteps: 3 }, window: { in1: -1.54, in2: -0.973, out1: -1.84, out4: -1.31, out9: -1.16, even: 2.02, step: 1.89, uneven: -3.55, stepsOut: 3, edge: 2.42, photo: 0.864, photoAll: 6.86, rim: 4.56, tiles: 3.99, dither: 28.8, left: -2.7, lines: 3.27, share: 8.5, colSteps: [8.13, -0.746, 0.0872, 2.86, 4.02, -1.13, 4.53, -4.74], rowSteps: [2.59, -0.711, 0.729, 1.15, 1.17, -1.15, 0.981, 0.0706], rowTexture: [-18.4, 2.74, 4.64, 9.67, 18.4, 10.6, -3.15, -6.97], tileMax: 5 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -1841,23 +1841,25 @@
     let covs = mus.map(() => [100, 0, 0, 0, 100, 0, 0, 0, 100]);
     const prior = [0.25, 0.25, 0.25, 0.25];
     const x = new Float32Array(n * 3);
-    const score = new Float32Array(n * 4);
+    const score = new Float32Array(n * 4), best = new Float64Array(n), bk = new Uint8Array(n);
     const iters = opt.iters || 10;
     const lamSmooth = opt.smooth != null ? opt.smooth : 4.0;
     for (let it = 0; it < iters; it++) {
       // corrected colors
-      for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) x[i * 3 + ch] = (rgb[i * 3 + ch] - off[i]) / gain[i];
+      for (let i = 0, j = 0; i < n; i++, j += 3) { const o = off[i], g = gain[i]; x[j] = (rgb[j] - o) / g; x[j + 1] = (rgb[j + 1] - o) / g; x[j + 2] = (rgb[j + 2] - o) / g; }
       // M-step for class params (from current labels)
-      const cnt = [0, 0, 0, 0], sm = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sq = [0, 1, 2, 3].map(() => new Array(9).fill(0));
-      for (let i = 0; i < n; i++) {
+      const cnt = [0, 0, 0, 0], sm = [0, 1, 2, 3].map(() => new Float64Array(3)), sq = [0, 1, 2, 3].map(() => new Float64Array(9));
+      for (let i = 0, j = 0; i < n; i++, j += 3) {
         if (valid && !valid[i]) continue;
-        const k = labels[i]; cnt[k]++;
-        for (let a = 0; a < 3; a++) { sm[k][a] += x[i * 3 + a]; for (let b = 0; b < 3; b++) sq[k][a * 3 + b] += x[i * 3 + a] * x[i * 3 + b]; }
+        const k = labels[i], s1 = sm[k], s2 = sq[k], x0 = x[j], x1 = x[j + 1], x2 = x[j + 2];
+        cnt[k]++; s1[0] += x0; s1[1] += x1; s1[2] += x2;
+        s2[0] += x0 * x0; s2[1] += x0 * x1; s2[2] += x0 * x2; s2[4] += x1 * x1; s2[5] += x1 * x2; s2[8] += x2 * x2;
       }
+      for (const q of sq) { q[3] = q[1]; q[6] = q[2]; q[7] = q[5]; }
       let tot = cnt.reduce((p, q) => p + q, 0);
       for (let k = 0; k < 4; k++) {
         if (cnt[k] < 8) continue;
-        mus[k] = sm[k].map(v => v / cnt[k]);
+        mus[k] = Array.from(sm[k], (v) => v / cnt[k]);
         const C = new Array(9);
         for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) C[a * 3 + b] = sq[k][a * 3 + b] / cnt[k] - mus[k][a] * mus[k][b];
         for (let a = 0; a < 3; a++) C[a * 4] += 4; // floor
@@ -1876,19 +1878,17 @@
       const ic = covs.map(C => inv3(C) || { inv: [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01], det: 1e6 });
       let changed = 0;
       const lpri = prior.map(p => Math.log(p)), ldet = ic.map(c => 0.5 * Math.log(Math.max(1e-9, c.det)));
-      for (let i = 0; i < n; i++) {
-        let best = -1e30, bk = 0;
-        for (let k = 0; k < 4; k++) {
-          const d0 = x[i * 3] - mus[k][0], d1 = x[i * 3 + 1] - mus[k][1], d2 = x[i * 3 + 2] - mus[k][2];
-          const M = ic[k].inv;
-          const m = d0 * (M[0] * d0 + M[1] * d1 + M[2] * d2) + d1 * (M[3] * d0 + M[4] * d1 + M[5] * d2) + d2 * (M[6] * d0 + M[7] * d1 + M[8] * d2);
-          const s = -0.5 * m - ldet[k] + lpri[k];
+      best.fill(-1e30); bk.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const [u0, u1, u2] = mus[k], [a0, a1, a2, a3, a4, a5, a6, a7, a8] = ic[k].inv, dk = ldet[k], pk = lpri[k];
+        for (let i = 0, j = 0; i < n; i++, j += 3) {
+          const d0 = x[j] - u0, d1 = x[j + 1] - u1, d2 = x[j + 2] - u2;
+          const s = -0.5 * (d0 * (a0 * d0 + a1 * d1 + a2 * d2) + d1 * (a3 * d0 + a4 * d1 + a5 * d2) + d2 * (a6 * d0 + a7 * d1 + a8 * d2)) - dk + pk;
           score[i * 4 + k] = s;
-          if (s > best) { best = s; bk = k; }
+          if (s > best[i]) { best[i] = s; bk[i] = k; }
         }
-        if (labels[i] !== bk) changed++;
-        labels[i] = bk;
       }
+      for (let i = 0; i < n; i++) if (labels[i] !== bk[i]) { changed++; labels[i] = bk[i]; }
       if (it === iters - 1 || (it >= 4 && changed < n * 0.0005)) break;
       // field update: rgb_i ~ g_i * mu_k + o_i  (per channel), spline nodes, smoothness prior
       const m = 2 * nn, N = new Float64Array(m * m), r = new Float64Array(m);
@@ -1904,17 +1904,17 @@
         const y0 = rgb[i * 3], y1 = rgb[i * 3 + 1], y2 = rgb[i * 3 + 2];
         const smm = mu[0] * mu[0] + mu[1] * mu[1] + mu[2] * mu[2], sm = mu[0] + mu[1] + mu[2];
         const smy = mu[0] * y0 + mu[1] * y1 + mu[2] * y2, sy = y0 + y1 + y2;
+        const c = 4 * i, w0 = wVal[c], w1 = wVal[c + 1], w2 = wVal[c + 2], w3 = wVal[c + 3], q0 = wIdx[c], q1 = q0 + 1, q2 = q0 + G, q3 = q2 + 1;
         for (let p = 0; p < 4; p++) {
-          const qp = wIdx[i * 4 + p], wp = wVal[i * 4 + p];
+          const qp = wIdx[c + p], wp = wVal[c + p], g = qp * m, o = g + nn, a = wp * smm, b = wp * sm;
           r[qp] += wp * smy; r[nn + qp] += wp * sy;
-          const rowG = qp * m, rowO = (nn + qp) * m;
-          for (let q = 0; q < 4; q++) {
-            const qq = wIdx[i * 4 + q], ww = wp * wVal[i * 4 + q];
-            N[rowG + qq] += ww * smm; N[rowG + nn + qq] += ww * sm;
-            N[rowO + qq] += ww * sm; N[rowO + nn + qq] += ww * 3;
-          }
+          N[g + q0] += w0 * a; N[g + q1] += w1 * a; N[g + q2] += w2 * a; N[g + q3] += w3 * a;
+          N[o + q0] += w0 * b; N[o + q1] += w1 * b; N[o + q2] += w2 * b; N[o + q3] += w3 * b;
+          const e = (nn + qp) * m + nn;
+          N[e + q0] += w0 * wp * 3; N[e + q1] += w1 * wp * 3; N[e + q2] += w2 * wp * 3; N[e + q3] += w3 * wp * 3;
         }
       }
+      for (let a = 0; a < nn; a++) for (let b = 0; b < nn; b++) N[(nn + a) * m + b] = N[b * m + nn + a]; // (symmetric)
       // smoothness (graph laplacian) on gain (scaled by mean level^2) and offset
       const lvl = (mus[0][0] + mus[0][1] + mus[0][2]) / 3;
       const cellsPerNode = n / nn;
@@ -3251,7 +3251,7 @@
       // are a fair part of the strongest ones in the area count: on a screen with little drawn on it the median step is
       // noise, and noise in the lens or the dark border around the LCD must not look like picture. A step between two
       // cells counts for both of them (alignedEdges gives it to the upper/left one only), so no side is favoured.
-      const alS = Array.from(al).sort((a, b) => a - b), strong = Math.max(1e-6, alS[Math.min(alS.length - 1, Math.floor(SIDE.actPct * alS.length))]);
+      const alS = Float32Array.from(al).sort(), strong = Math.max(1e-6, alS[Math.min(alS.length - 1, Math.floor(SIDE.actPct * alS.length))]);
       const actS = new Float32Array(n);
       for (let k = 0; k < n; k++) actS[k] = Math.min(1, Math.max(0, (al[k] - SIDE.actLo * strong) / ((SIDE.actHi - SIDE.actLo) * strong)));
       for (let k = 0; k < n; k++) {
@@ -3340,7 +3340,7 @@
       const GL = boxSumTable(glv, w, h);
       // (in units of a typical line: a side that only touches a few lit cells, like the first letter of a title on a black
       //  screen, gets little; a side running along lit pixels gets about 1)
-      const glSorted = Array.from(glv).sort((a, b) => a - b), glNoise = glSorted[glSorted.length >> 1];
+      const glSorted = Float32Array.from(glv).sort(), glNoise = glSorted[glSorted.length >> 1];
       const glLines = glSorted.filter((v) => v > Math.max(2, 4 * glNoise));
       const glRef = Math.max(4, glLines.length ? glLines[glLines.length >> 1] : 4) + glNoise;
       const glMean = (x, y, bw, bh) => { const c = boxSum(SP, w, h, x, y, bw, bh); return c < 0.5 * bw * bh ? null : boxSum(GL, w, h, x, y, bw, bh) / c; };
@@ -3396,6 +3396,7 @@
         });
         let k = 0;
         for (let i = 1; i < scores.score.length; i++) if (scores.score[i] > scores.score[k]) k = i;
+        scores.at = k;
         return { bx: k % scores.nx, by: (k / scores.nx) | 0, scores };
       }
       const GAMMA = SIDE.gamma;
@@ -3668,6 +3669,12 @@
     state.frameLight = best.frameLight;
     const { scr, labels, conf, photo } = best;
     let palette = best.palette;
+    // the same cells read together with their light (17-tone-steps.js), starting from this reading among others
+    const again = TUNE.steps.on ? readAgain(state, labels, wide ? runs[1].scr.rgb : sample(TUNE.hWin).rgb) : null;
+    if (again) {
+      labels.set(again.labels); conf.set(again.conf); palette = again.centers;
+      if (photo) for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) { const k = (j + 16) * 160 + i + 16; photo.labels[j * 128 + i] = labels[k]; photo.conf[j * 128 + i] = conf[k]; }
+    }
     if (state.inverted) for (let i = 0; i < labels.length; i++) labels[i] = 3 - labels[i];
     if (photo && state.inverted) for (let i = 0; i < photo.labels.length; i++) photo.labels[i] = 3 - photo.labels[i];
     // album frame recognised at this exact placement: write the cells of its sketch
@@ -3676,12 +3683,31 @@
     state.tiles = !hasPhoto && TUNE.tiles ? tileConsensus(labels) : null;
     const photoLabels = new Uint8Array(128 * 112);
     for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) photoLabels[j * 128 + i] = labels[(j + 16) * 160 + i + 16];
+    // (the new reading is sure of more cells: its doubtful ones count more, so that the notices mean the same)
     let low = 0, tot = 0;
     for (let j = 0; j < 144; j++) for (let i = 0; i < 160; i++) {
       if (hasPhoto && (i < 16 || i >= 144 || j < 16 || j >= 128)) continue;
       tot++; if (conf[j * 160 + i] < 0.5) low++;
     }
-    return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot) };
+    return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: (again ? TUNE.steps.doubts : 1) * low / Math.max(1, tot), tones: again ? { better: again.better, apart: again.apart, noise: again.noise, tried: again.tried } : null };
+  }
+
+  // The reading of readTones when it is clearly better than the one there is, or null. With the album frame in its place,
+  // the shades of its sketch are known (all but the band of the strip where the marker moves)
+  function readAgain(state, labels, rgb) {
+    const n = 160 * 144;
+    let known = null;
+    if (state.album) {
+      const T = albumTemplate();
+      let same = 0, m = 0;
+      known = new Uint8Array(n).fill(255);
+      for (let i = 0; i < n; i++) if (T.level[i] >= 0 && !(i >= 134 * 160 && i < 140 * 160)) { known[i] = state.inverted ? 3 - T.level[i] : T.level[i]; m++; if ((labels[i] >= 2) === (known[i] >= 2)) same++; }
+      if (same < 0.85 * m) known = null; // another design
+      // the number of the picture, in the band above it, is white on black
+      else for (let y = 3; y < 16; y++) for (let x = 16; x < 61; x++) if (known[y * 160 + x] === 255) known[y * 160 + x] = 4;
+    }
+    const r = readTones(rgb, 160, 144, labels, { known, start: state.moved });
+    return r.better > TUNE.steps.better ? r : null;
   }
 
   // Album picture under very uneven light (see frameLight): the frame's sketch also tells whether the cells are read a
@@ -4108,9 +4134,10 @@
   }
 
   // Windows of 96 x 96 cells all over the photo, at every size a screen could have in it: where does the comb show?
-  function scanWhole(pyr) {
-    const o = TUNE.whole, W = pyr[0].w, H = pyr[0].h, short = Math.min(W, H), N = 96, turnAt = edgeTurns(pyr), whole = turnAt(W / 2, H / 2, Math.max(W, H)), out = [];
-    for (let p = short / 143; p > Math.max(2.6, short / 700); p /= 1.2) {
+  function scanWhole(pyr, turnAt, from, to) {
+    const o = TUNE.whole, W = pyr[0].w, H = pyr[0].h, short = Math.min(W, H), N = 96, whole = turnAt(W / 2, H / 2, Math.max(W, H)), out = [];
+    for (let p = short / 143; p > Math.max(2.6, short / to); p /= 1.2) {
+      if (p > short / from) continue;
       const L = grayLevelFor(pyr, p, 4.0), nx = Math.max(1, Math.round((W - 40 * p) / (72 * p))), ny = Math.max(1, Math.round((H - 40 * p) / (72 * p)));
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const x = nx === 1 ? W / 2 : 40 * p + (W - 80 * p) * i / (nx - 1), y = ny === 1 ? H / 2 : 40 * p + (H - 80 * p) * j / (ny - 1);
@@ -4144,20 +4171,25 @@
   // Find the grid of the screen anywhere in the photo. The comb also shows at a half or a third of the pixels (the stripes and
   // gaps of the LCD), never at more than one pixel: of all the sizes that lock, the largest is the screen's.
   function findWhole(pyr, debug) {
-    const o = TUNE.whole, starts = [];
-    for (const s of scanWhole(pyr)) { // the best windows of every size
-      const same = starts.filter((q) => Math.abs(Math.log(q.pitch / s.pitch)) < 0.08);
-      if (same.length >= 2 || same.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 60 * s.pitch)) continue;
-      starts.push(s);
-      if (starts.length >= o.starts) break;
-    }
-    starts.sort((a, b) => b.pitch - a.pitch);
+    const o = TUNE.whole, turnAt = edgeTurns(pyr);
     let best = null;
-    for (const s of starts) {
-      if (best && s.pitch < 0.92 * best.pitch) break;
-      const c = Math.cos(s.turn) * s.pitch, n = Math.sin(s.turn) * s.pitch, r = combFollow(pyr, [c, -n, s.x, n, c, s.y, 0, 0, 1], 4, 0.12);
-      if (debug) debug(s, r);
-      if (r && r.good && (!best || r.cu * r.cv > best.cu * best.cv)) best = r;
+    // (sizes: from a screen as large as the photo to one a third of it; smaller ones, which take as long, only if there is none)
+    for (const [from, to] of [[0.1, 450], [450, 700]]) {
+      const starts = [];
+      for (const s of scanWhole(pyr, turnAt, from, to)) { // the best windows of every size
+        const same = starts.filter((q) => Math.abs(Math.log(q.pitch / s.pitch)) < 0.08);
+        if (same.length >= 2 || same.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 60 * s.pitch)) continue;
+        starts.push(s);
+        if (starts.length >= o.starts) break;
+      }
+      starts.sort((a, b) => b.pitch - a.pitch);
+      for (const s of starts) {
+        if (best && s.pitch < 0.92 * best.pitch) break;
+        const c = Math.cos(s.turn) * s.pitch, n = Math.sin(s.turn) * s.pitch, r = combFollow(pyr, [c, -n, s.x, n, c, s.y, 0, 0, 1], 4, 0.12);
+        if (debug) debug(s, r);
+        if (r && r.good && (!best || r.cu * r.cv > best.cu * best.cv)) best = r;
+      }
+      if (best) break;
     }
     if (!best) return null;
     // did the scan miss the pixels and see only their half, their third, or the diagonals of a dithered picture?
@@ -4170,30 +4202,62 @@
     return best;
   }
 
-  // Read the screen that findWhole sees, from scratch: fit its grid finely, place the 160x144 window and read the tones
-  function processWhole(pyr, w, h, opt) {
-    const R = TUNE.whole.reach, f = findWhole(pyr), at = [now()];
+  // The screen that findWhole sees, with its grid finely fitted and the 160x144 window placed on it, ready to be read
+  function placeWhole(pyr, w, h, opt) {
+    const f = findWhole(pyr), sum = (M, S) => { const a = gridAgreement(pyr, M, S, latticePitch(M.H)); return a[0] + a[1]; };
     if (!f) return null;
-    const fit = fitCells(pyr, f.H, WNU, WNV);
-    at.push(now());
-    const pl = placeWindow(pyr, fit.M, f.pitch, { u0: -80 - R, v0: -72 - R, nu: 160 + 2 * R, nv: 144 + 2 * R }, { album: opt.album, whole: true });
-    at.push(now());
-    // the grid again, fitted to that window alone, its origin now the centre of the screen
-    const c = screenToLattice(pl.S, 80, 72), S = { a: pl.S.a, b: [pl.S.b[0] - c[0], pl.S.b[1] - c[1]], r: pl.S.r }, turned = pl.S.r & 1;
-    const fine = fitCells(pyr, homographyAt(fit.M, c[0], c[1]), turned ? 144 : 160, turned ? 160 : 144), M = fine.M, pitch = latticePitch(M.H);
-    const state = { pyr, M, S, pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
-    at.push(now());
-    const cls = classifyScreen(state);
-    state.result = cls;
-    at.push(now());
-    return {
-      ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
-      hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted, corners: screenCorners(state), pitch,
-      quality: { lowConfidence: cls.lowConfidence, weakGrid: false, whole: { lock: [f.cu, f.cv], agree: fine.agree } },
-      timings: { fit: at[1] - at[0], placement: at[2] - at[1], fine: at[3] - at[2], classify: at[4] - at[3] },
-    };
+    // The first grid covers more than the screen and may slip a cell on one side. So the grid is fitted again to the window
+    // found on it, its origin now the centre of the screen, and the window looked for again on that grid, only close by,
+    // until it stays where it is.
+    let grid = fitCells(pyr, f.H, WNU, WNV).M, pl, S;
+    for (let turn = 0; turn < TUNE.whole.turns; turn++) {
+      const R = turn ? TUNE.whole.near : TUNE.whole.reach, p = placeWindow(pyr, grid, f.pitch, { u0: -80 - R, v0: -72 - R, nu: 160 + 2 * R, nv: 144 + 2 * R }, { album: opt.album, whole: true });
+      const c = screenToLattice(p.S, 80, 72), turned = p.S.r & 1;
+      // (it stays, or another window is not clearly better)
+      if (turn && p.S.r === S.r && (Math.hypot(c[0], c[1]) < 0.5 || (p.scores && p.scores.score[p.scores.at] < p.scores.score[R * p.scores.nx + R] + TUNE.whole.move))) break;
+      const M = fitCells(pyr, homographyAt(grid, c[0], c[1]), turned ? 144 : 160, turned ? 160 : 144).M, Sc = { a: p.S.a, b: [p.S.b[0] - c[0], p.S.b[1] - c[1]], r: p.S.r };
+      pl = p;
+      // (the grid there was may still be the better one, with the window moved on it)
+      if (turn && sum(grid, p.S) > sum(M, Sc)) { S = p.S; break; }
+      grid = M; S = Sc;
+    }
+    // (a grid that agrees this much with the picture has nothing to gain)
+    const fine = sum(grid, S) < TUNE.whole.finer.below ? finerGrid(pyr, grid, S, w, h) : null;
+    if (fine) { grid = fine.M; S = fine.S; }
+    const state = { pyr, M: grid, S, pitch: latticePitch(grid.H), hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
+    return { state, lock: [f.cu, f.cv], agree: gridAgreement(pyr, grid, S, state.pitch) };
   }
 
+  // The fit of 05-grid-fit.js, started from this grid. It follows the gaps between the pixels: where the photo shows them it
+  // is more exact than the borders of what is drawn, and where it does not it may slip. So it stays only if it is close to
+  // the grid there was and the cells come out with more contrast (a cell read off its place takes in its neighbours).
+  function finerGrid(pyr, M, S, w, h) {
+    const o = TUNE.whole.finer, pitch = latticePitch(M.H), src = [], dst = [], centred = { a: [1, 0, 0, 1], b: [-80, -72], r: 0 };
+    for (let t = 0; t <= 144; t += 18) for (let s = 0; s <= 160; s += 20) { src.push([s - 80, t - 72]); dst.push(mapScreen(M, S, s, t)); }
+    const lk = lockLattice(pyr, hFit(src, dst, null), { pitch, T: 8, S: 4, startRadius: 10, limitRadius: 11, maxIter: 30, snrMin: 3, poly: true, imgW: w, imgH: h });
+    if (!lk.ok) return null;
+    // (the lock may have settled a whole cell away: the window goes back to where it was)
+    const c = mapScreen(M, S, 80, 72), at = mapScreen(lk.M, centred, 80, 72), a = mapScreen(lk.M, centred, 81, 72), b = mapScreen(lk.M, centred, 80, 73);
+    const ax = a[0] - at[0], ay = a[1] - at[1], bx = b[0] - at[0], by = b[1] - at[1], ex = c[0] - at[0], ey = c[1] - at[1], det = ax * by - ay * bx;
+    const T = { a: [1, 0, 0, 1], b: [-80 + Math.round((ex * by - ey * bx) / det), -72 + Math.round((ey * ax - ex * ay) / det)], r: 0 };
+    if (windowsApart({ M: lk.M, S: T }, { M, S, pitch }) > o.apart || cellContrast(pyr, lk.M, T, pitch) < o.gain * cellContrast(pyr, M, S, pitch)) return null;
+    return { M: lk.M, S: T };
+  }
+
+  // Root mean square step of brightness between neighbouring cells, each read over all of its area
+  function cellContrast(pyr, M, S, pitch) {
+    const rgb = sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: 6, lo: 0, hi: 1 }).rgb, Y = new Float32Array(160 * 144);
+    let s = 0;
+    for (let k = 0; k < Y.length; k++) { Y[k] = 0.299 * rgb[3 * k] + 0.587 * rgb[3 * k + 1] + 0.114 * rgb[3 * k + 2]; if (k % 160) s += (Y[k] - Y[k - 1]) ** 2; if (k >= 160) s += (Y[k] - Y[k - 160]) ** 2; }
+    return Math.sqrt(s / (159 * 144 + 160 * 143));
+  }
+
+  // How far apart two placed windows are: the largest distance between their corners, in cells of the second (the corners
+  // go in the picture's order, so the same window turned round is far from itself)
+  function windowsApart(A, B) {
+    const P = screenCorners(A).screen, Q = screenCorners(B).screen;
+    return Math.max(...P.map((p, i) => Math.hypot(p[0] - Q[i][0], p[1] - Q[i][1]))) / B.pitch;
+  }
   // ---------------------------------------------------------------- which 160x144 cells are the screen?
   // With the grid fitted, what is left is whole numbers: which column and which row the screen begins at. No single sign
   // settles it (a black background hides the edge, a Game Boy Color has a dark rim around its LCD, a GBA a black margin, a
@@ -4205,7 +4269,7 @@
   // - steps across a side: how strong, how even along the side, and what other steps there are just outside
   // - an opening around the LCD: even steps at about the same distance beyond both opposite sides
   // - the 8 x 8 tiles that games are drawn with: edges fall on their borders, letters leave the last column and row empty
-  // - the dither of a camera picture in the middle of the window, and none in its frame
+  // - the dither of a camera picture in the middle of the window, and none in its frame; the border of that picture
   const cap = (v, k) => (v < k ? v / k : 1); // a share of k, up to 1; NaN gives 1, so test first
 
   // Per line of cells (columns of L, or rows of its transpose) and position of a window side of H cells along it. S: sums over
@@ -4269,10 +4333,15 @@
     const ref = st.length ? Math.max(6, st[Math.floor(0.92 * (st.length - 1))]) : 20;
     const LT = new Float32Array(w * h), PT = new Uint8Array(w * h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { LT[i * h + j] = Lm[j * w + i]; PT[i * h + j] = inP[j * w + i]; }
-    const near0 = (v) => (v === v ? v : 0);
+    const near0 = (v) => (v === v ? v : 0), sides = new Float64Array(nx * ny).fill(4), tiles = new Float64Array(nx * ny);
     for (const axis of [0, 1]) {
       const nu = axis ? h : w, nv = axis ? w : h, len = axis ? 144 : 160, H = axis ? 160 : 144, Q = axis ? lineProfiles(LT, PT, nu, nv, H, ref) : lineProfiles(Lm, inP, nu, nv, H, ref);
       const get = (A, o, i) => (i < 0 || i >= nu ? NaN : A[o + i]), mean = (f, a, b) => { let s = 0, n = 0; for (let k = a; k <= b; k++) { const v = f(k); if (v === v) { s += v; n++; } } return n ? s / n : 0; };
+      const QP = axis ? lineProfiles(LT, PT, nu, nv, 128, ref) : lineProfiles(Lm, inP, nu, nv, 112, ref);
+      const border = (Q, o, i, right) => {
+        const out = right ? Q.TR : Q.TL, d = right ? 1 : -1, ti = Q.TT[o + i], t1 = get(out, o, i + d), t2 = get(out, o, i + 2 * d), uz = get(Q.uz, o, right ? i + 1 : i);
+        return ti === ti && t1 === t1 && t2 === t2 && uz === uz ? Math.max(cap(ti, 0.15), uz) * (1 - cap(t1, 0.15)) * (1 - cap(t2, 0.15)) : 0;
+      };
       for (let y = 0; y <= nv - H; y++) for (let x = 0; x <= nu - len; x++) {
         const o = y * nu, e = x + len - 1, U = [];
         let s = 0;
@@ -4287,6 +4356,9 @@
           for (let k = 1; k <= 8; k++) u.push(near0(B(Q.us, k)) * near0(B(Q.uz, k)));
           U.push(u);
         }
+        // the picture of the camera, 16 cells inside
+        const op = (y + 16) * nu, pl = border(QP, op, x + 16, 0), pr = border(QP, op, x + len - 17, 1);
+        s += W.photo * (pl + pr);
         let rim = 0;
         for (let k = 0; k < 7; k++) for (let j = Math.max(0, k - 1); j <= Math.min(7, k + 1); j++) rim = Math.max(rim, Math.min(U[0][k], U[1][j]) * (j === k ? 1 : 0.8));
         s += W.rim * rim;
@@ -4300,16 +4372,18 @@
           if (!p) on = a / n;
           bySt.push(a / n); byTx.push(t / n); mS += a / n / 8; mT += t / n / 8;
         }
-        s += W.tiles * Math.max(-0.5, Math.min(2, on / (all / (len - 1) + 0.02) - 1));
+        let b = W.tiles * Math.max(-0.5, Math.min(2, on / (all / (len - 1) + 0.02) - 1));
         const place = (v, m) => Math.max(-1, Math.min(1.5, v / (m + 0.03) - 1));
-        for (let p = 0; p < 8; p++) { s += (axis ? W.rowSteps : W.colSteps)[p] * place(bySt[p], mS); if (axis) s += W.rowTexture[p] * place(byTx[p], mT); }
-        score[axis ? x * nx + y : y * nx + x] += s;
+        for (let p = 0; p < 8; p++) { b += (axis ? W.rowSteps : W.colSteps)[p] * place(bySt[p], mS); if (axis) b += W.rowTexture[p] * place(byTx[p], mT); }
+        const k = axis ? x * nx + y : y * nx + x;
+        score[k] += s; tiles[k] += b; sides[k] = Math.min(sides[k], pl, pr);
       }
     }
     const D = ditherMaps(Lm, inP, w, h);
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
       const k = y * nx + x, a = old(x, y);
-      score[k] += W.dither * Math.max(0, Math.min(0.3, D.photo[k] - Math.max(0, D.ring[k]))) + W.left * a.out + W.lines * a.grid + W.share * a.act;
+      // (the tiles are worth so much and no more: a wall of bricks would outweigh everything else)
+      score[k] += W.tileMax * Math.tanh(tiles[k] / W.tileMax) + W.dither * Math.max(0, Math.min(0.3, D.photo[k] - Math.max(0, D.ring[k]))) + W.left * a.out + W.lines * a.grid + W.share * a.act + W.photoAll * sides[k];
     }
     return { score, nx, ny, dither: D };
   }
@@ -4329,24 +4403,403 @@
     return { photo, ring };
   }
 
+  // ---------------------------------------------------------------- tones and light read together
+  // Almost all the noise in the cells of a photo is not noise: every row and every column of an LCD has its own brightness
+  // (and it drifts slowly along the line), the light falls unevenly, and each pixel takes in a little of its neighbours.
+  // Grouping colours cannot tell that from the shades. Here a cell's colour is taken to be
+  //     gain * (own shade + what comes in from the 8 neighbours) + smooth light + its row's term + its column's term
+  // and everything is worked out together, starting from a rough reading and improving labels and light in turns. Then
+  // the steps between neighbouring cells decide (belief propagation): what is left of the light is nearly the same in two
+  // cells side by side, so the step between them says how many shades apart they are, even under a reflection.
+
+  // Solve A x = B for q right sides at once (A symmetric and positive, m x m; both are overwritten)
+  function cholSolve(A, B, m, q) {
+    for (let j = 0; j < m; j++) {
+      let s = A[j * m + j];
+      for (let k = 0; k < j; k++) s -= A[j * m + k] * A[j * m + k];
+      const d = A[j * m + j] = Math.sqrt(Math.max(s, 1e-12));
+      for (let i = j + 1; i < m; i++) { let t = A[i * m + j]; for (let k = 0; k < j; k++) t -= A[i * m + k] * A[j * m + k]; A[i * m + j] = t / d; }
+    }
+    for (let c = 0; c < q; c++) {
+      for (let i = 0; i < m; i++) { let t = B[i * q + c]; for (let k = 0; k < i; k++) t -= A[i * m + k] * B[k * q + c]; B[i * q + c] = t / A[i * m + i]; }
+      for (let i = m - 1; i >= 0; i--) { let t = B[i * q + c]; for (let k = i + 1; k < m; k++) t -= A[k * m + i] * B[k * q + c]; B[i * q + c] = t / A[i * m + i]; }
+    }
+    return B;
+  }
+
+  // Bilinear surfaces on G x G nodes over nu x nv cells. fit: the smooth surface nearest to the q columns of Y (weights W)
+  const splineCache = {};
+  function splineOf(nu, nv, G) {
+    const key = [nu, nv, G].join();
+    if (splineCache[key]) return splineCache[key];
+    const n = nu * nv, idx = new Int32Array(4 * n), val = new Float32Array(4 * n), m = G * G;
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const x = (i + 0.5) / nu * (G - 1), y = (j + 0.5) / nv * (G - 1), a = Math.min(G - 2, x | 0), b = Math.min(G - 2, y | 0), fx = x - a, fy = y - b, c = 4 * (j * nu + i);
+      idx[c] = b * G + a; idx[c + 1] = b * G + a + 1; idx[c + 2] = (b + 1) * G + a; idx[c + 3] = (b + 1) * G + a + 1;
+      val[c] = (1 - fx) * (1 - fy); val[c + 1] = fx * (1 - fy); val[c + 2] = (1 - fx) * fy; val[c + 3] = fx * fy;
+    }
+    const fit = (W, Y, q, lam, out) => {
+      const A = new Float64Array(m * m), B = new Float64Array(m * q);
+      let sw = 0;
+      for (let i = 0; i < n; i++) {
+        const w = W[i], c = 4 * i;
+        sw += w;
+        for (let p = 0; p < 4; p++) {
+          const a = idx[c + p], v = w * val[c + p];
+          for (let r = 0; r < 4; r++) A[a * m + idx[c + r]] += v * val[c + r];
+          for (let k = 0; k < q; k++) B[a * q + k] += v * Y[i * q + k];
+        }
+      }
+      const l = lam * sw / m; // neighbouring nodes pull towards each other
+      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+        const a = y * G + x;
+        A[a * m + a] += 1e-3 * l;
+        for (const b of [x + 1 < G ? a + 1 : -1, y + 1 < G ? a + G : -1]) if (b >= 0) { A[a * m + a] += l; A[b * m + b] += l; A[a * m + b] -= l; A[b * m + a] -= l; }
+      }
+      cholSolve(A, B, m, q);
+      for (let i = 0; i < n; i++) for (let k = 0; k < q; k++) { let s = 0; for (let p = 0; p < 4; p++) s += val[4 * i + p] * B[idx[4 * i + p] * q + k]; out[i * q + k] = s; }
+      return out;
+    };
+    return (splineCache[key] = { fit });
+  }
+
+  // The term of every row (axis 0) or column (1): at each cell, the mean of E along its line, with weights w that halve
+  // every few cells, pulled to zero by lam cells of nothing. What changes slowly from line to line is then taken away: a
+  // band of the picture is not a line of the screen.
+  function lineTerm(E, w, nu, nv, axis, reach, lam, across, out) {
+    const n = 3 * nu * nv, along = Math.exp(-1 / reach), over = Math.exp(-1 / across), F = new Float64Array(4 * Math.max(nu, nv));
+    const run = (A, W, a, st, sl, N, L, l0, put) => {
+      for (let l = 0; l < L; l++) {
+        let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+        for (let k = 0, c = l * sl; k < N; k++, c += st) { const q = W ? W[c] : 1, f = 4 * k, e = 3 * c; F[f] = s0; F[f + 1] = s1; F[f + 2] = s2; F[f + 3] = s3; s0 = a * (s0 + q); s1 = a * (s1 + q * A[e]); s2 = a * (s2 + q * A[e + 1]); s3 = a * (s3 + q * A[e + 2]); }
+        s0 = s1 = s2 = s3 = 0;
+        for (let k = N - 1, c = l * sl + (N - 1) * st; k >= 0; k--, c -= st) {
+          const q = W ? W[c] : 1, f = 4 * k, e = 3 * c;
+          s0 += q; s1 += q * A[e]; s2 += q * A[e + 1]; s3 += q * A[e + 2];
+          const d = 1 / (s0 + F[f] + l0);
+          put[e] = (s1 + F[f + 1]) * d; put[e + 1] = (s2 + F[f + 2]) * d; put[e + 2] = (s3 + F[f + 3]) * d;
+          s0 *= a; s1 *= a; s2 *= a; s3 *= a;
+        }
+      }
+    };
+    if (axis) run(E, w, along, nu, 1, nv, nu, lam, out); else run(E, w, along, 1, nu, nu, nv, lam, out);
+    const slow = new Float32Array(n);
+    if (axis) run(out, null, over, 1, nu, nu, nv, 0, slow); else run(out, null, over, nu, 1, nv, nu, 0, slow);
+    for (let i = 0; i < n; i++) out[i] -= slow[i];
+  }
+
+  // One reading being worked out: labels and light over nu x nv cells of colour rgb. known: shade of the cells that are
+  // known beforehand, such as those of the album frame (4: the lightest or the darkest; 255: unknown).
+  function toneModel(rgb, nu, nv, known) {
+    const o = TUNE.steps, n = nu * nv, n3 = 3 * n, lab = new Uint8Array(n), P = new Float32Array(4 * n), S = new Float32Array(4 * n), w = new Float32Array(n).fill(1), g = new Float32Array(n).fill(1);
+    const smooth = new Float32Array(n3), row = new Float32Array(n3), col = new Float32Array(n3), leak = new Float32Array(n3), T = new Float32Array(n3), m1 = new Float32Array(n3), m2 = new Float32Array(n), R = new Float32Array(n3), self = [1, 1, 1];
+    const base = splineOf(nu, nv, o.nodes), around = [-nu - 1, -nu, -nu + 1, -1, 1, nu - 1, nu, nu + 1];
+    let mu = [null, null, null, null], covs, Cp, pri, IC;
+    const start = (labels) => { for (let i = 0; i < n; i++) { const k = known && known[i] < 4 ? known[i] : known && known[i] === 4 && labels[i] < 4 ? (labels[i] < 2 ? 0 : 3) : labels[i]; lab[i] = k; for (let q = 0; q < 4; q++) P[4 * i + q] = k > 3 ? 0.25 : +(q === k); w[i] = k > 3 ? 0 : 1; } };
+    // colour of each shade, given the light
+    const shades = () => {
+      for (let k = 0; k < 4; k++) {
+        const s = [0, 0, 0], d = [1e-6, 1e-6, 1e-6];
+        for (let i = 0; i < n; i++) { const p = P[4 * i + k] * w[i]; if (p < 1e-4) continue; for (let c = 0; c < 3; c++) { const q = g[i] * self[c]; d[c] += p * q * q; s[c] += p * q * (rgb[3 * i + c] - T[3 * i + c]); } }
+        if (d[0] > 2 || !mu[k]) mu[k] = s.map((v, c) => v / d[c]);
+      }
+    };
+    // spread of the errors: a covariance per shade, half its own and half everyone's
+    const spread = () => {
+      const C = [0, 1, 2, 3].map(() => new Float64Array(9)), cnt = [0, 0, 0, 0];
+      Cp = new Float64Array(9);
+      for (let k = 0; k < 4; k++) {
+        const D = C[k], [a0, a1, a2] = mu[k].map((v, c) => v * self[c]);
+        for (let i = 0, j = 0; i < n; i++, j += 3) { const p = P[4 * i + k] * w[i]; if (p < 1e-3) continue; const e0 = rgb[j] - g[i] * a0 - T[j], e1 = rgb[j + 1] - g[i] * a1 - T[j + 1], e2 = rgb[j + 2] - g[i] * a2 - T[j + 2], p0 = p * e0, p1 = p * e1; cnt[k] += p; D[0] += p0 * e0; D[1] += p0 * e1; D[2] += p0 * e2; D[4] += p1 * e1; D[5] += p1 * e2; D[8] += p * e2 * e2; }
+        D[3] = D[1]; D[6] = D[2]; D[7] = D[5];
+      }
+      const tot = cnt[0] + cnt[1] + cnt[2] + cnt[3] + 1e-9;
+      for (let e = 0; e < 9; e++) Cp[e] = (C[0][e] + C[1][e] + C[2][e] + C[3][e]) / tot + (e % 4 ? 0 : o.floor);
+      covs = C.map((D, k) => Array.from(D, (v, e) => (cnt[k] < 8 ? Cp[e] : 0.5 * (v / cnt[k] + (e % 4 ? 0 : o.floor)) + 0.5 * Cp[e])));
+      pri = cnt.map((c) => Math.max(0.02, c / tot)); IC = covs.map(inv3);
+    };
+    // how likely each shade is in each cell, and from that the labels (soft in P, the best in lab)
+    const label = () => {
+      for (let k = 0; k < 4; k++) {
+        const M = IC[k].inv, [a0, a1, a2] = mu[k].map((v, c) => v * self[c]), l0 = Math.log(pri[k]) - 0.5 * Math.log(IC[k].det);
+        for (let i = 0, j = 0; i < n; i++, j += 3) { const e0 = rgb[j] - g[i] * a0 - T[j], e1 = rgb[j + 1] - g[i] * a1 - T[j + 1], e2 = rgb[j + 2] - g[i] * a2 - T[j + 2]; S[4 * i + k] = l0 - 0.5 * (e0 * (M[0] * e0 + 2 * M[1] * e1 + 2 * M[2] * e2) + e1 * (M[4] * e1 + 2 * M[5] * e2) + e2 * M[8] * e2); }
+      }
+      choose(S);
+    };
+    const choose = (A) => {
+      for (let i = 0; i < n; i++) {
+        const c = 4 * i;
+        if (known && known[i] < 4) continue;
+        if (known && known[i] === 4) A[c + 1] = A[c + 2] = -1e30;
+        let m = A[c], b = 0; for (let k = 1; k < 4; k++) if (A[c + k] > m) { m = A[c + k]; b = k; }
+        let s = 0; for (let k = 0; k < 4; k++) s += P[c + k] = Math.exp(A[c + k] - m);
+        for (let k = 0; k < 4; k++) P[c + k] /= s;
+        lab[i] = b;
+      }
+    };
+    // what lights the cells, given their shades: leaks from the neighbours, smooth light, rows, columns and gain
+    const light = (leaks) => {
+      const I = inv3(Array.from(Cp)).inv;
+      m1.fill(0); m2.fill(0);
+      for (let k = 0; k < 4; k++) { const [a0, a1, a2] = mu[k], q = a0 * a0 + a1 * a1 + a2 * a2; for (let i = 0, j = 0; i < n; i++, j += 3) { const p = P[4 * i + k]; if (p < 1e-4) continue; m1[j] += p * a0; m1[j + 1] += p * a1; m1[j + 2] += p * a2; m2[i] += p * q; } }
+      for (let i = 0, j = 0; i < n; i++, j += 3) { // cells that nothing explains (dust, glare) count less
+        const e0 = rgb[j] - g[i] * self[0] * m1[j] - T[j], e1 = rgb[j + 1] - g[i] * self[1] * m1[j + 1] - T[j + 1], e2 = rgb[j + 2] - g[i] * self[2] * m1[j + 2] - T[j + 2];
+        w[i] = 1 / (1 + Math.max(0, e0 * (I[0] * e0 + 2 * I[1] * e1 + 2 * I[2] * e2) + e1 * (I[4] * e1 + 2 * I[5] * e2) + e2 * I[8] * e2 - o.tail) / o.tail);
+      }
+      if (leaks) {
+        const A = [0, 1, 2].map(() => new Float64Array(64)), b = [0, 1, 2].map(() => new Float64Array(8)), d = new Float64Array(8);
+        for (let y = 1; y + 1 < nv; y++) for (let x = 1 + ((3 * y) & 3); x + 1 < nu; x += 4) for (let c = 0, i = y * nu + x, j = 3 * i; c < 3; c++, j++) { // one cell in four is plenty
+          const gi = g[i], own = m1[j], e = rgb[j] - gi * own - smooth[j] - row[j] - col[j], M = A[c], v = b[c];
+          for (let q = 0; q < 8; q++) d[q] = gi * (m1[j + 3 * around[q]] - own);
+          for (let q = 0; q < 8; q++) { const z = w[i] * d[q]; if (!z) continue; v[q] += z * e; for (let r = 0; r <= q; r++) M[8 * q + r] += z * d[r]; }
+        }
+        leak.fill(0);
+        for (let c = 0; c < 3; c++) {
+          const M = A[c]; let tr = 0;
+          for (let q = 0; q < 8; q++) { tr += M[9 * q] / 8; for (let r = 0; r < q; r++) M[8 * r + q] = M[8 * q + r]; }
+          for (let q = 0; q < 8; q++) M[9 * q] += o.leakLam * tr + 1e-6;
+          cholSolve(M, b[c], 8, 1);
+          const most = b[c].reduce((s, v) => s + Math.abs(v), 0), z0 = Math.min(1, o.leakMax / (most + 1e-9)); // never more than a part of the colour
+          for (let q = 0; q < 8; q++) b[c][q] *= z0;
+          self[c] = 1 - b[c].reduce((s, v) => s + v, 0);
+          const [b0, b1, b2, b3, b4, b5, b6, b7] = b[c];
+          for (let y = 0, i = 0, j = c; y < nv; y++) {
+            const u = y ? -3 * nu : 0, d1 = y + 1 < nv ? 3 * nu : 0;
+            for (let x = 0; x < nu; x++, i++, j += 3) { const l = x ? j - 3 : j, r = x + 1 < nu ? j + 3 : j; leak[j] = g[i] * (b0 * m1[l + u] + b1 * m1[j + u] + b2 * m1[r + u] + b3 * m1[l] + b4 * m1[r] + b5 * m1[l + d1] + b6 * m1[j + d1] + b7 * m1[r + d1]); }
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) R[3 * i + c] = rgb[3 * i + c] - g[i] * self[c] * m1[3 * i + c] - leak[3 * i + c] - row[3 * i + c] - col[3 * i + c];
+      base.fit(w, R, 3, o.lam, smooth);
+      for (let i = 0; i < n3; i++) R[i] += row[i] - smooth[i];
+      lineTerm(R, w, nu, nv, 0, o.along, o.lineLam, o.across, row);
+      for (let i = 0; i < n3; i++) R[i] += col[i] - row[i];
+      lineTerm(R, w, nu, nv, 1, o.along, o.lineLam, o.across, col);
+      for (let i = 0; i < n3; i++) T[i] = smooth[i] + row[i] + col[i] + leak[i];
+      const W = new Float32Array(n), Y = new Float32Array(n), mo = [0, 0, 0];
+      for (let i = 0, j = 0; i < n; i++, j += 3) { W[i] = w[i] * m2[i]; Y[i] = ((rgb[j] - T[j]) * self[0] * m1[j] + (rgb[j + 1] - T[j + 1]) * self[1] * m1[j + 1] + (rgb[j + 2] - T[j + 2]) * self[2] * m1[j + 2]) / Math.max(1, m2[i]); }
+      base.fit(W, Y, 1, o.lam, g);
+      let mg = 0; for (let i = 0; i < n; i++) { g[i] = Math.max(0.15, g[i]); mg += g[i] / n; for (let c = 0; c < 3; c++) mo[c] += smooth[3 * i + c] / n; }
+      for (let i = 0; i < n; i++) { g[i] /= mg; for (let c = 0; c < 3; c++) { smooth[3 * i + c] -= mo[c]; T[3 * i + c] -= mo[c]; } }
+    };
+    const turns = (count, hold) => { for (let t = 0; t < count; t++) { shades(); spread(); if (!hold) label(); light(true); } shades(); spread(); };
+    // mean log-likelihood of the labels as they are, with this light
+    const fitness = () => { let s = 0, m = 0; for (let i = 0; i < n; i++) { if (known && known[i] < 4) continue; s += S[4 * i + lab[i]]; m++; } return s / Math.max(1, m); };
+
+    // how strong the light has to be: a reading that needs more of it is less likely
+    const lightSize = () => { let s = 0; for (let i = 0; i < n3; i++) s += smooth[i] * smooth[i] + row[i] * row[i] + col[i] * col[i]; return Math.sqrt(s / n3); };
+
+    // ---- the steps between neighbours. The errors that are left are alike in neighbouring cells: bh and bv, measured, say how
+    // much of a cell's error its neighbours in the row and in the column tell, and C the spread of what they do not tell.
+    let bh = 0, bv = 0, C = null, energy = 0;
+    const E = new Float32Array(n3), Z = new Float32Array(12 * n), VH = new Float32Array(16 * n), VV = new Float32Array(16 * n), U = new Float32Array(4 * n), M4 = [0, 1, 2, 3].map(() => new Float32Array(4 * n)), bel = new Float32Array(4 * n);
+    const alike = () => {
+      for (let i = 0; i < n; i++) { const m = mu[lab[i]]; for (let c = 0; c < 3; c++) E[3 * i + c] = rgb[3 * i + c] - g[i] * self[c] * m[c] - T[3 * i + c]; }
+      if (!C) C = Array.from(Cp);
+      const e = [0, 0, 0], h = [0, 0, 0], v = [0, 0, 0], r = [0, 0, 0];
+      for (let t = 0; t < 3; t++) {
+        const I = inv3(C).inv, D = new Float64Array(9), f = (x, y) => x[0] * (I[0] * y[0] + I[1] * y[1] + I[2] * y[2]) + x[1] * (I[3] * y[0] + I[4] * y[1] + I[5] * y[2]) + x[2] * (I[6] * y[0] + I[7] * y[1] + I[8] * y[2]);
+        let hh = 1e-6, hv = 0, vv = 1e-6, eh = 0, ev = 0, sw = 0;
+        for (let y = 1; y + 1 < nv; y++) for (let x = 1 + (y & 1); x + 1 < nu; x += 2) {
+          const j = 3 * (y * nu + x);
+          for (let c = 0; c < 3; c++) { e[c] = E[j + c]; h[c] = E[j - 3 + c] + E[j + 3 + c]; v[c] = E[j - 3 * nu + c] + E[j + 3 * nu + c]; r[c] = e[c] - bh * h[c] - bv * v[c]; }
+          const q = f(r, r), z = q < 8 ? 1 : 8 / q;
+          sw += z; hh += z * f(h, h); hv += z * f(h, v); vv += z * f(v, v); eh += z * f(h, e); ev += z * f(v, e);
+          for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) D[3 * a + b] += z * r[a] * r[b];
+        }
+        const det = hh * vv - hv * hv;
+        bh = Math.max(0, (vv * eh - hv * ev) / det); bv = Math.max(0, (hh * ev - hv * eh) / det);
+        const k = Math.min(1, o.alikeMax / (bh + bv + 1e-9)); bh *= k; bv *= k;
+        C = Array.from(D, (x, a) => 1.1 * x / sw + (a % 4 ? 0 : o.stepFloor));
+      }
+    };
+    const steps = (fixed) => {
+      alike();
+      // errors of every cell with every shade, in units of C (whitened)
+      const a = Math.sqrt(C[0]), b = C[3] / a, c = C[6] / a, d = Math.sqrt(Math.max(1e-9, C[4] - b * b)), e = (C[7] - b * c) / d, f = Math.sqrt(Math.max(1e-9, C[8] - c * c - e * e));
+      const own = 0.5 * (1 - 2 * bh - 2 * bv), capH = 4 * o.cap * bh, capV = 4 * o.cap * bv;
+      for (let k = 0; k < 4; k++) {
+        const [a0, a1, a2] = mu[k].map((v, q) => v * self[q]);
+        for (let i = 0, j = 0, z = 3 * k; i < n; i++, j += 3, z += 12) { const x = (rgb[j] - g[i] * a0 - T[j]) / a, y = (rgb[j + 1] - g[i] * a1 - T[j + 1] - b * x) / d; Z[z] = x; Z[z + 1] = y; Z[z + 2] = (rgb[j + 2] - g[i] * a2 - T[j + 2] - c * x - e * y) / f; }
+      }
+      for (let i = 0; i < n; i++) {
+        if (known && known[i] < 4) { for (let k = 0; k < 4; k++) U[4 * i + k] = k === known[i] ? 0 : 50; continue; }
+        let m = -1e30; for (let k = 0; k < 4; k++) m = Math.max(m, S[4 * i + k]);
+        for (let k = 0; k < 4; k++) { const z = 12 * i + 3 * k; U[4 * i + k] = o.unary * Math.min(14, m - S[4 * i + k]) + Math.min(o.cap, own * (Z[z] * Z[z] + Z[z + 1] * Z[z + 1] + Z[z + 2] * Z[z + 2])); }
+        if (known && known[i] === 4) U[4 * i + 1] = U[4 * i + 2] = 50;
+      }
+      const pair = (i, j, beta, cap, V) => { for (let p = 0, v = 16 * i; p < 4; p++) { const x = 12 * i + 3 * p, z0 = Z[x], z1 = Z[x + 1], z2 = Z[x + 2]; for (let q = 0, y = 12 * j; q < 4; q++, y += 3, v++) { const d0 = z0 - Z[y], d1 = z1 - Z[y + 1], d2 = z2 - Z[y + 2], s = 0.5 * beta * (d0 * d0 + d1 * d1 + d2 * d2); V[v] = s < cap ? s : cap; } } };
+      for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const i = y * nu + x; if (x + 1 < nu) pair(i, i + 1, bh, capH, VH); if (y + 1 < nv) pair(i, i + nu, bv, capV, VV); }
+      for (const m of M4) m.fill(0);
+      const [ML, MR, MU, MD] = M4;
+      // message from cell i to cell j: the cost of each shade of j, with the best shade of i for it
+      const send = (i, j, V, forward, from, to) => {
+        const p = 4 * i, t = 4 * j, h0 = U[p] + ML[p] + MR[p] + MU[p] + MD[p] - from[p], h1 = U[p + 1] + ML[p + 1] + MR[p + 1] + MU[p + 1] + MD[p + 1] - from[p + 1], h2 = U[p + 2] + ML[p + 2] + MR[p + 2] + MU[p + 2] + MD[p + 2] - from[p + 2], h3 = U[p + 3] + ML[p + 3] + MR[p + 3] + MU[p + 3] + MD[p + 3] - from[p + 3];
+        const v = forward ? 16 * i : 16 * j, r = forward ? 4 : 1, s = forward ? 1 : 4;
+        let least = 1e30;
+        for (let q = 0; q < 4; q++) { const u = v + q * s, b = Math.min(h0 + V[u], h1 + V[u + r], h2 + V[u + 2 * r], h3 + V[u + 3 * r]); to[t + q] = b; if (b < least) least = b; }
+        to[t] -= least; to[t + 1] -= least; to[t + 2] -= least; to[t + 3] -= least;
+      };
+      for (let t = 0; t < (fixed ? 0 : o.sweeps); t++) {
+        for (let y = 0; y < nv; y++) { const l = y * nu; for (let x = 0; x + 1 < nu; x++) send(l + x, l + x + 1, VH, true, MR, ML); for (let x = nu - 1; x > 0; x--) send(l + x, l + x - 1, VH, false, ML, MR); }
+        for (let y = 0; y + 1 < nv; y++) for (let x = 0; x < nu; x++) send(y * nu + x, (y + 1) * nu + x, VV, true, MD, MU);
+        for (let y = nv - 1; y > 0; y--) for (let x = 0; x < nu; x++) send(y * nu + x, (y - 1) * nu + x, VV, false, MU, MD);
+      }
+      for (let i = 0; i < 4 * n; i++) bel[i] = -(U[i] + ML[i] + MR[i] + MU[i] + MD[i]);
+      if (!fixed) choose(bel);
+      let s = 0;
+      for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const i = y * nu + x, k = lab[i]; s += U[4 * i + k]; if (x + 1 < nu) s += VH[16 * i + 4 * k + lab[i + 1]]; if (y + 1 < nv) s += VV[16 * i + 4 * k + lab[i + nu]]; }
+      energy = -s / n - Math.log(a * d * f);
+    };
+    const settle = (rounds) => { for (let r = 0; r < rounds; r++) { label(); steps(); shades(); spread(); light(true); shades(); spread(); } };
+    // distance between the two shades that are most alike, in units of the noise
+    const apart = () => {
+      const I = inv3(Array.from(Cp)).inv; let least = 1e9;
+      for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { const d = mu[a].map((v, c) => (v - mu[b][c]) * self[c]); least = Math.min(least, d[0] * (I[0] * d[0] + I[1] * d[1] + I[2] * d[2]) + d[1] * (I[3] * d[0] + I[4] * d[1] + I[5] * d[2]) + d[2] * (I[6] * d[0] + I[7] * d[1] + I[8] * d[2])); }
+      return Math.sqrt(least);
+    };
+    // How good a reading this is, with the labels and the light as they are: how well it explains the colour of each cell and
+    // the steps between neighbours, how clear its shades are, less the light it needs and less what it takes to write the
+    // picture down (moire or noise taken for shades makes a picture that nobody would draw)
+    const mark = () => { const l = lab.slice(); label(); lab.set(l); steps(true); return fitness() + energy - o.lightCost * lightSize() - o.inkCost * pictureCost(lab, nu, nv) + o.apartGain * Math.log(Math.max(1, apart())); };
+    const result = () => {
+      // conf: how likely the shade is by the colour of the cell alone, without its neighbours
+      const conf = new Float32Array(n), Y = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], l = lab.slice();
+      label(); lab.set(l);
+      for (let i = 0; i < n; i++) conf[i] = known && known[i] < 4 ? 1 : P[4 * i + lab[i]];
+      const order = known ? [0, 1, 2, 3] : [0, 1, 2, 3].sort((p, q) => Y(mu[q]) - Y(mu[p])), rank = [];
+      order.forEach((k, r) => { rank[k] = r; });
+      return { labels: lab.map((k) => rank[k]), raw: lab.slice(), conf, centers: order.map((k) => mu[k]), fit: fitness(), energy, alike: [bh, bv], noise: Math.sqrt((Cp[0] + Cp[4] + Cp[8]) / 3) };
+    };
+    return { start, turns, label, fitness, lightSize, settle, mark, apart, result };
+  }
+
+  // Rough readings to start from: the cells' colours on one cell in nine, as they are and with the light envelope divided
+  // out, grouped from every four of a few typical colours; the ones that explain most, all different from each other
+  function toneStarts(rgb, nu, nv) {
+    const o = TUNE.steps, n = nu * nv, su = (nu / 3) | 0, sv = (nv / 3) | 0, K = o.colours, env = lightEnvelope(rgb, nu, nv), out = [], Y = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    for (const gain of env && env.range > o.envRange ? [null, env.gain] : [null]) {
+      const few = new Float32Array(su * sv * 3), full = gain ? new Float32Array(3 * n) : rgb;
+      if (gain) for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) full[3 * i + c] = rgb[3 * i + c] / gain[i];
+      for (let j = 0; j < sv; j++) for (let i = 0; i < su; i++) { const k = (j * 3 + (i * 2 + j) % 3) * nu + i * 3 + (j * 2 + i) % 3; for (let c = 0; c < 3; c++) few[(j * su + i) * 3 + c] = full[3 * k + c]; }
+      // typical colours: k-means from even steps of brightness
+      const by = Array.from({ length: su * sv }, (_, i) => i).sort((p, q) => few[3 * p + 1] * 2 + few[3 * p] + few[3 * p + 2] - few[3 * q + 1] * 2 - few[3 * q] - few[3 * q + 2]);
+      let cen = Array.from({ length: K }, (_, k) => { const i = by[Math.floor((k + 0.5) / K * su * sv)]; return [few[3 * i], few[3 * i + 1], few[3 * i + 2]]; });
+      for (let t = 0; t < 12; t++) {
+        const s = cen.map(() => [0, 0, 0, 0]);
+        for (let i = 0; i < su * sv; i++) { let b = 0, bd = 1e18; for (let k = 0; k < K; k++) { const d = (few[3 * i] - cen[k][0]) ** 2 + (few[3 * i + 1] - cen[k][1]) ** 2 + (few[3 * i + 2] - cen[k][2]) ** 2; if (d < bd) { bd = d; b = k; } } for (let c = 0; c < 3; c++) s[b][c] += few[3 * i + c]; s[b][3]++; }
+        cen = cen.map((c, k) => (s[k][3] ? [s[k][0] / s[k][3], s[k][1] / s[k][3], s[k][2] / s[k][3]] : c));
+      }
+      cen.sort((p, q) => Y(q) - Y(p));
+      for (let a = 0; a < K; a++) for (let b = a + 1; b < K; b++) for (let c = b + 1; c < K; c++) for (let d = c + 1; d < K; d++) {
+        const r = classifyGMM(few, su, sv, { grid: 4, smooth: 1, iters: o.startIters, init: [cen[a], cen[b], cen[c], cen[d]] });
+        // the same reading at full size, its light brought to it; marked on two rows of every six
+        const inv = r.covs.map((q) => inv3(q) || { inv: [0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01], det: 1e6 }), err = new Float32Array(6 * nu);
+        const read = (y, lab, e) => {
+          const fy = Math.max(0, Math.min(sv - 1.001, (y + 0.5) / 3 - 0.5)), yi = fy | 0, ty = fy - yi;
+          let ll = 0;
+          for (let x = 0; x < nu; x++) {
+            const fx = Math.max(0, Math.min(su - 1.001, (x + 0.5) / 3 - 0.5)), xi = fx | 0, tx = fx - xi, q = yi * su + xi, i = y * nu + x, a0 = (1 - tx) * (1 - ty), a1 = tx * (1 - ty), a2 = (1 - tx) * ty, a3 = tx * ty;
+            const gn = r.gain[q] * a0 + r.gain[q + 1] * a1 + r.gain[q + su] * a2 + r.gain[q + su + 1] * a3, of = r.off[q] * a0 + r.off[q + 1] * a1 + r.off[q + su] * a2 + r.off[q + su + 1] * a3, v0 = (full[3 * i] - of) / gn, v1 = (full[3 * i + 1] - of) / gn, v2 = (full[3 * i + 2] - of) / gn;
+            let m = -1e30, k = 0;
+            for (let z = 0; z < 4; z++) { const d0 = v0 - r.centers[z][0], d1 = v1 - r.centers[z][1], d2 = v2 - r.centers[z][2], M = inv[z].inv, s = -0.5 * (d0 * (M[0] * d0 + M[1] * d1 + M[2] * d2) + d1 * (M[3] * d0 + M[4] * d1 + M[5] * d2) + d2 * (M[6] * d0 + M[7] * d1 + M[8] * d2)) - 0.5 * Math.log(inv[z].det); if (s > m) { m = s; k = z; } }
+            ll += m;
+            if (lab) lab[i] = k;
+            if (e >= 0) { err[e + 3 * x] = v0 - r.centers[k][0]; err[e + 3 * x + 1] = v1 - r.centers[k][1]; err[e + 3 * x + 2] = v2 - r.centers[k][2]; }
+          }
+          return ll;
+        };
+        let ll = 0, s = 0, m = 0, rows = 0;
+        for (let y = 2; y + 1 < nv; y += 6) {
+          ll += read(y, null, 0) + read(y + 1, null, 3 * nu); rows += 2;
+          for (let x = 0; x < nu; x++) { const i = 3 * x, j = i + 3 * nu; s += Math.hypot(err[i] - err[j], err[i + 1] - err[j + 1], err[i + 2] - err[j + 2]); m++; if (x + 1 < nu) { s += Math.hypot(err[i] - err[i + 3], err[i + 1] - err[i + 4], err[i + 2] - err[i + 5]); m++; } }
+        }
+        out.push({ labels: () => { const lab = new Uint8Array(n); for (let y = 0; y < nv; y++) read(y, lab, -1); return lab; }, score: ll / (rows * nu) - o.startSteps * Math.log(s / m) });
+      }
+    }
+    return out.sort((p, q) => q.score - p.score);
+  }
+
+  // Nats per cell to write a picture down, guessing every cell from the ones before it (four sizes of context, mixed)
+  function pictureCost(lab, nu, nv) {
+    const T = [16, 256, 4096, 65536].map((c, k) => new Float64Array(4 * c).fill(0.4 / (1 << k))), w = [1, 1, 1, 1], q = [0, 0, 0, 0], at = (x, y) => (x < 0 || y < 0 || x >= nu ? 0 : lab[y * nu + x]);
+    let s = 0;
+    for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) {
+      const v = lab[y * nu + x], c0 = at(x - 1, y) | at(x, y - 1) << 2, c1 = c0 | at(x - 1, y - 1) << 4 | at(x + 1, y - 1) << 6, c2 = c1 | at(x - 2, y) << 8 | at(x, y - 2) << 10, C = [c0, c1, c2, c2 | at(x - 2, y - 1) << 12 | at(x + 2, y - 1) << 14];
+      let p = 0, W = 0;
+      for (let k = 0; k < 4; k++) { const t = T[k], b = 4 * C[k]; q[k] = t[b + v] / (t[b] + t[b + 1] + t[b + 2] + t[b + 3]); t[b + v]++; p += w[k] * q[k]; W += w[k]; }
+      s -= Math.log(p / W);
+      for (let k = 0; k < 4; k++) w[k] = Math.pow(w[k] / W, 0.98) * q[k] + 1e-6;
+    }
+    return s / (nu * nv);
+  }
+
+  // The margin of the LCD, or a glow along it, often takes a shade for itself: the lightest one (or the darkest) is then found
+  // on a few cells of the edge and nowhere else, and the real white is taken for light grey. That shade is given back.
+  function edgeShades(lab, nu, nv) {
+    const o = TUNE.steps;
+    for (const [v, next] of [[0, 1], [3, 2]]) {
+      let c = 0, edge = 0;
+      for (let y = 0, i = 0; y < nv; y++) for (let x = 0; x < nu; x++, i++) if (lab[i] === v) { c++; if (x < 2 || y < 2 || x >= nu - 2 || y >= nv - 2) edge++; }
+      if (c <= o.edgeCells * nu * nv && edge >= 0.9 * c) for (let i = 0; i < lab.length; i++) if (lab[i] === next) lab[i] = v;
+    }
+  }
+
+  // A row of the screen that comes out brighter than the ones around it (interference between the light guide of a Game Boy
+  // Advance SP and the phone, say) can be taken for a line of the picture, a shade lighter. This gives the long runs of one or
+  // two rows (or columns) that are a shade away (by: 1 darker, -1 lighter) from what is on one side of them, or on both, that
+  // shade; null when there are few
+  function withoutLines(lab, nu, nv, by) {
+    const o = TUNE.steps, out = Uint8Array.from(lab);
+    let changed = 0;
+    for (const [N, L, st, sl] of [[nu, nv, 1, nu], [nv, nu, nu, 1]]) for (const thick of [1, 2]) for (let l = 1; l + thick < L; l++) {
+      const line = (k) => { const i = l * sl + k * st, v = lab[i], a = lab[i - sl], b = lab[i + thick * sl]; return a !== v && b !== v && lab[i + (thick - 1) * sl] === v && (a === v - by || b === v - by); };
+      let from = -1, last = -1, good = 0;
+      for (let k = 0; k <= N; k++) {
+        if (k < N && line(k)) { if (from < 0) { from = k; good = 0; } good++; last = k; }
+        if (from < 0 || (k < N && k - last <= 3)) continue;
+        if (good >= o.lineRun) for (let q = from; q <= last; q++) if (line(q)) for (let t = 0; t < thick; t++) { out[(l + t) * sl + q * st] -= by; changed++; }
+        from = -1;
+      }
+    }
+    return changed >= o.lineCells ? out : null;
+  }
+
+  // Read the shades of nu x nv cells. now: the reading there is. A quick fit from it and from each different start, then
+  // the steps between neighbours for the best ones; better: how much more than the reading there is the best one's mark is.
+  // known: shades known beforehand (see toneModel); start: the only other reading to try
+  function readTones(rgb, nu, nv, now, opt) {
+    opt = opt || {};
+    const o = TUNE.steps, n = nu * nv, tried = [], far = (a, b) => { let d = 0; for (let i = 0; i < n; i++) if (a[i] !== b[i]) d++; return d > o.different * n; };
+    const quick = (from) => { const t = { from, model: toneModel(rgb, nu, nv, opt.known) }; t.model.start(from); t.model.turns(o.hold, true); t.model.turns(o.turns, false); t.model.label(); t.fit = t.model.fitness() - o.fitLight * t.model.lightSize(); tried.push(t); return t; };
+    // (all marked alike: the light worked out anew for the labels, held as they are)
+    const mark = (labels) => { const m = toneModel(rgb, nu, nv, opt.known); m.start(labels); m.turns(o.held, true); return m.mark(); };
+    const finish = (t) => { t.model.settle(o.rounds); t.apart = t.model.apart(); t.r = t.model.result(); };
+    const own = quick(now);
+    finish(own);
+    // (shades far apart from each other leave no room for another reading)
+    if (opt.start) finish(quick(opt.start));
+    else if (own.apart < o.clear) {
+      for (const s of toneStarts(rgb, nu, nv)) { if (tried.length >= o.tries) break; const l = s.labels(); if (tried.every((t) => far(t.from, l))) quick(l); }
+      const rest = tried.slice(1).sort((p, q) => q.fit - p.fit);
+      rest.forEach((t, i) => { if (i < o.keep && t.fit > Math.max(own.fit, rest[0].fit) - o.keepWithin) finish(t); });
+    }
+    const m0 = mark(now), done = tried.filter((t) => t.r);
+    for (const t of done) t.better = mark(t.r.raw) - m0;
+    let best = done.sort((p, q) => q.better - p.better)[0];
+    const found = best.r.raw;
+    for (const by of [-1, 1]) { const plain = withoutLines(found, nu, nv, by); if (!plain) continue; const t = quick(plain); finish(t); t.better = mark(t.r.raw) - m0; if (t.better > best.better + o.lineGain) best = t; }
+    if (!opt.known) edgeShades(best.r.labels, nu, nv);
+    return Object.assign(best.r, { better: best.better, apart: best.apart, own: best === own, tried: opt.debug ? tried : tried.length });
+  }
   function screenCorners(state) {
     const { M, S } = state;
     const q = (s, t) => mapScreen(M, S, s, t);
     return { screen: [q(0, 0), q(160, 0), q(160, 144), q(0, 144)], photo: [q(16, 16), q(144, 16), q(144, 128), q(16, 128)] };
   }
 
-  function process(rgba, w, h, opt) {
-    opt = opt || {};
-    const T = { start: now() };
-    const report = opt.progress || (() => {});
-    report('pyramid');
-    const pyr = buildPyramid(rgba, w, h);
-    T.pyramid = now();
-    report('lattice');
-    const det = detectLattice(pyr, opt.detectOpt || {});
-    T.lattice = now();
-    if (!det.ok) return fromScreenQuad(rgba, w, h, opt, pyr, null, T) || { ok: false, reason: det.reason, timings: T };
-    report('placement');
+  // The screen as the small patches of the photo see it (10-grid-detect.js), with the 160x144 window placed on its grid
+  function placePatches(pyr, w, h, opt, det) {
     // search region: every 160x144 window (any orientation) that overlaps the detected content must fit
     const e = det.ext;
     const ru0 = Math.round(Math.min(e.u0 - 24, e.u1 - 188)), ru1 = Math.round(Math.max(e.u1 + 24, e.u0 + 188));
@@ -4362,29 +4815,57 @@
       return false;
     };
     const pl = placeWindow(pyr, det.M, det.pitch, region, { coherent, debug: opt.debug, debugPlace: opt.debugPlace, album: opt.album });
-    T.placement = now();
     // lines finer than the pixels all over the screen (the front light of a GBA SP, see detectLattice): each cell is read
     // over most of one line period, so that every cell takes in about the same amount of line
     const sampleWin = opt.sampleWin || (det.square && det.square.lines ? TUNE.linesWin : undefined);
-    const state = { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin, album: !!pl.album };
+    return { pl, state: { pyr, M: det.M, S: pl.S, pitch: det.pitch, hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region, w, h, sampleWin, album: !!pl.album } };
+  }
+
+  // The screen is looked for as a whole (15-whole-screen.js). When its grid does not follow the cells' borders closely
+  // enough to be sure, it is also looked for from small patches of the photo that agree on a grid, and the better one stays.
+  function process(rgba, w, h, opt) {
+    opt = opt || {};
+    const T = { start: now() };
+    const report = opt.progress || (() => {});
+    report('pyramid');
+    const pyr = buildPyramid(rgba, w, h);
+    T.pyramid = now();
+    report('lattice');
+    const whole = TUNE.whole.on ? placeWhole(pyr, w, h, opt) : null, sure = whole && whole.agree[0] + whole.agree[1] >= TUNE.whole.sure;
+    T.lattice = now();
+    report('placement');
+    const det = sure ? null : detectLattice(pyr, opt.detectOpt || {}), patches = det && det.ok ? placePatches(pyr, w, h, opt, det) : null;
+    T.placement = now();
+    if (!patches && !whole) return fromScreenQuad(rgba, w, h, opt, pyr, null, T) || { ok: false, reason: det.reason, timings: T };
+    const choice = whole ? chooseWindow(pyr, patches && patches.state, whole) : null, useWhole = choice && choice.whole, state = useWhole ? whole.state : patches.state;
     report('classify');
     const cls = classifyScreen(state);
     T.classify = now();
     state.result = cls;
     // without the album frame nothing confirms the grid: check its pitch against the size of the lit screen
-    if (!state.album) {
+    if (!useWhole && !state.album) {
       const alt = fromScreenQuad(rgba, w, h, opt, pyr, { pitch: det.pitch, tiles: det.lock.nGood, rms: det.lock.rms }, T);
       if (alt) return alt;
     }
+    const pl = useWhole ? null : patches.pl;
     return {
       ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette,
-      hasPhoto: pl.hasPhoto, mode: pl.mode, rotation: pl.rotation, inverted: state.inverted,
-      corners: screenCorners(state), pitch: det.pitch,
+      hasPhoto: state.hasPhoto, mode: state.mode, rotation: state.rotation, inverted: state.inverted,
+      corners: screenCorners(state), pitch: state.pitch,
       // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
       // too small, blurred or reflective in the photo, and the window and the tones are guesses
-      quality: { tiles: det.lock.nGood, rms: det.lock.rms, lowConfidence: cls.lowConfidence, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges, frameLight: state.frameLight, framePhase: state.framePhase },
+      quality: Object.assign({ lowConfidence: cls.lowConfidence, choice, tones: cls.tones, frameLight: state.frameLight, framePhase: state.framePhase },
+        pl ? { tiles: det.lock.nGood, rms: det.lock.rms, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges } : { weakGrid: choice.agree[1] < TUNE.whole.weak }),
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
+  }
+
+  // Which of the two windows? gridAgreement says how well each grid follows the borders of the cells
+  function chooseWindow(pyr, patches, whole) {
+    const a1 = whole.agree[0] + whole.agree[1];
+    if (!patches) return { whole: true, agree: [null, a1] };
+    const g = gridAgreement(pyr, patches.M, patches.S, patches.pitch), a0 = g[0] + g[1];
+    return { whole: a1 > a0, agree: [a0, a1], apart: windowsApart(patches, whole.state) };
   }
 
   // Read again from the corners of the screen found by its outline (findScreenQuad), when there is no grid or when the
@@ -4417,7 +4898,12 @@
     const d = screenToLattice({ a: S.a, b: [0, 0] }, dx, dy);
     state.S = { a: S.a, b: [S.b[0] + d[0], S.b[1] + d[1]], r: S.r };
     state.album = false; // moved by hand: show the frame as read
+    // the reading there was, moved with the window, saves trying others
+    const last = state.result.labels, moved = new Uint8Array(160 * 144).fill(255);
+    for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) { const i = x + dx, j = y + dy; if (i >= 0 && j >= 0 && i < 160 && j < 144) moved[y * 160 + x] = state.inverted ? 3 - last[j * 160 + i] : last[j * 160 + i]; }
+    state.moved = moved;
     const cls = classifyScreen(state);
+    state.moved = null;
     state.result = cls;
     return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
   }
@@ -4474,7 +4960,7 @@
   const api = {
     buildPyramid, sGray, sRGB, boxBlur, hApply, hInv, hMul, hFit, hFromQuad, fitAffine,
     findSeeds, spectralPeaks, latticeCandidates, hFromBasis, lockLattice, blockTest, measureTile, sampleCells, fitFromConstraints, mapUV, warpUV, classify4, classifyGMM, detectLattice, cellUniformity, placeWindow, alignedEdges, sampleScreen, mapScreen, screenAffine, rotView, process, nudge, setOptions, rotateScreen, processWithCorners, classifyScreen, screenCorners,
-    grayLevelFor, rgbLevelFor, matchAlbumFrame, albumTemplate, gridLines, lightEnvelope, tileConsensus, findWhole, processWhole, windowScores, gridAgreement, fitCells, scanWhole, combFollow, combLock,
+    grayLevelFor, rgbLevelFor, matchAlbumFrame, albumTemplate, gridLines, lightEnvelope, tileConsensus, findWhole, readTones, toneStarts, placeWhole, windowScores, gridAgreement, fitCells, combFollow, combLock,
     tune: (o) => Object.assign(TUNE, o || {}),
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -5051,4 +5537,4 @@ self.onmessage = (e) => {
 </script>
 </body>
 </html>
-<!-- Built from src/ by build.js: edit src/, not this file. sha256 070a9e60fd9b2a423bda4ead809f29e6b94d93567903b60bc310e52696116f0f -->
+<!-- Built from src/ by build.js: edit src/, not this file. sha256 c5e10c143be9fd6ff0f9fad281dcc4cb3d76c52a75a52100f274d49e9281c1d3 -->

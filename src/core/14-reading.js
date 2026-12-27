@@ -114,18 +114,19 @@
     state.tiles = !hasPhoto && TUNE.tiles ? tileConsensus(labels) : null;
     const photoLabels = new Uint8Array(128 * 112);
     for (let j = 0; j < 112; j++) for (let i = 0; i < 128; i++) photoLabels[j * 128 + i] = labels[(j + 16) * 160 + i + 16];
+    // (the new reading is sure of more cells: its doubtful ones count more, so that the notices mean the same)
     let low = 0, tot = 0;
     for (let j = 0; j < 144; j++) for (let i = 0; i < 160; i++) {
       if (hasPhoto && (i < 16 || i >= 144 || j < 16 || j >= 128)) continue;
       tot++; if (conf[j * 160 + i] < 0.5) low++;
     }
-    return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: low / Math.max(1, tot), tones: again ? { fit: again.fit, energy: again.energy, noise: again.noise, tried: again.tried, same: again.same } : null };
+    return { labels, photoLabels, conf, palette: state.inverted ? palette.slice().reverse() : palette, rgb: scr.rgb, lowConfidence: (again ? TUNE.steps.doubts : 1) * low / Math.max(1, tot), tones: again ? { better: again.better, apart: again.apart, noise: again.noise, tried: again.tried } : null };
   }
 
-  // The reading of readTones, or null when it says practically the same as the one there is. With the album frame in its
-  // place, the shades of its sketch are known (all but the band of the strip where the marker moves)
+  // The reading of readTones when it is clearly better than the one there is, or null. With the album frame in its place,
+  // the shades of its sketch are known (all but the band of the strip where the marker moves)
   function readAgain(state, labels, rgb) {
-    const n = 160 * 144, last = state.moved;
+    const n = 160 * 144;
     let known = null;
     if (state.album) {
       const T = albumTemplate();
@@ -133,12 +134,11 @@
       known = new Uint8Array(n).fill(255);
       for (let i = 0; i < n; i++) if (T.level[i] >= 0 && !(i >= 134 * 160 && i < 140 * 160)) { known[i] = state.inverted ? 3 - T.level[i] : T.level[i]; m++; if ((labels[i] >= 2) === (known[i] >= 2)) same++; }
       if (same < 0.85 * m) known = null; // another design
+      // the number of the picture, in the band above it, is white on black
+      else for (let y = 3; y < 16; y++) for (let x = 16; x < 61; x++) if (known[y * 160 + x] === 255) known[y * 160 + x] = 4;
     }
-    const r = readTones(rgb, 160, 144, { starts: last ? [last, labels] : [labels], known, only: !!last });
-    let same = 0;
-    for (let i = 0; i < n; i++) if (r.labels[i] === labels[i]) same++;
-    r.same = same / n;
-    return r.same >= TUNE.steps.same ? null : r;
+    const r = readTones(rgb, 160, 144, labels, { known, start: state.moved });
+    return r.better > TUNE.steps.better ? r : null;
   }
 
   // Album picture under very uneven light (see frameLight): the frame's sketch also tells whether the cells are read a

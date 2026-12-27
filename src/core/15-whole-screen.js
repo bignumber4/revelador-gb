@@ -314,9 +314,10 @@
   }
 
   // Windows of 96 x 96 cells all over the photo, at every size a screen could have in it: where does the comb show?
-  function scanWhole(pyr) {
-    const o = TUNE.whole, W = pyr[0].w, H = pyr[0].h, short = Math.min(W, H), N = 96, turnAt = edgeTurns(pyr), whole = turnAt(W / 2, H / 2, Math.max(W, H)), out = [];
-    for (let p = short / 143; p > Math.max(2.6, short / 700); p /= 1.2) {
+  function scanWhole(pyr, turnAt, from, to) {
+    const o = TUNE.whole, W = pyr[0].w, H = pyr[0].h, short = Math.min(W, H), N = 96, whole = turnAt(W / 2, H / 2, Math.max(W, H)), out = [];
+    for (let p = short / 143; p > Math.max(2.6, short / to); p /= 1.2) {
+      if (p > short / from) continue;
       const L = grayLevelFor(pyr, p, 4.0), nx = Math.max(1, Math.round((W - 40 * p) / (72 * p))), ny = Math.max(1, Math.round((H - 40 * p) / (72 * p)));
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const x = nx === 1 ? W / 2 : 40 * p + (W - 80 * p) * i / (nx - 1), y = ny === 1 ? H / 2 : 40 * p + (H - 80 * p) * j / (ny - 1);
@@ -350,20 +351,25 @@
   // Find the grid of the screen anywhere in the photo. The comb also shows at a half or a third of the pixels (the stripes and
   // gaps of the LCD), never at more than one pixel: of all the sizes that lock, the largest is the screen's.
   function findWhole(pyr, debug) {
-    const o = TUNE.whole, starts = [];
-    for (const s of scanWhole(pyr)) { // the best windows of every size
-      const same = starts.filter((q) => Math.abs(Math.log(q.pitch / s.pitch)) < 0.08);
-      if (same.length >= 2 || same.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 60 * s.pitch)) continue;
-      starts.push(s);
-      if (starts.length >= o.starts) break;
-    }
-    starts.sort((a, b) => b.pitch - a.pitch);
+    const o = TUNE.whole, turnAt = edgeTurns(pyr);
     let best = null;
-    for (const s of starts) {
-      if (best && s.pitch < 0.92 * best.pitch) break;
-      const c = Math.cos(s.turn) * s.pitch, n = Math.sin(s.turn) * s.pitch, r = combFollow(pyr, [c, -n, s.x, n, c, s.y, 0, 0, 1], 4, 0.12);
-      if (debug) debug(s, r);
-      if (r && r.good && (!best || r.cu * r.cv > best.cu * best.cv)) best = r;
+    // (sizes: from a screen as large as the photo to one a third of it; smaller ones, which take as long, only if there is none)
+    for (const [from, to] of [[0.1, 450], [450, 700]]) {
+      const starts = [];
+      for (const s of scanWhole(pyr, turnAt, from, to)) { // the best windows of every size
+        const same = starts.filter((q) => Math.abs(Math.log(q.pitch / s.pitch)) < 0.08);
+        if (same.length >= 2 || same.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < 60 * s.pitch)) continue;
+        starts.push(s);
+        if (starts.length >= o.starts) break;
+      }
+      starts.sort((a, b) => b.pitch - a.pitch);
+      for (const s of starts) {
+        if (best && s.pitch < 0.92 * best.pitch) break;
+        const c = Math.cos(s.turn) * s.pitch, n = Math.sin(s.turn) * s.pitch, r = combFollow(pyr, [c, -n, s.x, n, c, s.y, 0, 0, 1], 4, 0.12);
+        if (debug) debug(s, r);
+        if (r && r.good && (!best || r.cu * r.cv > best.cu * best.cv)) best = r;
+      }
+      if (best) break;
     }
     if (!best) return null;
     // did the scan miss the pixels and see only their half, their third, or the diagonals of a dithered picture?
@@ -378,15 +384,52 @@
 
   // The screen that findWhole sees, with its grid finely fitted and the 160x144 window placed on it, ready to be read
   function placeWhole(pyr, w, h, opt) {
-    const R = TUNE.whole.reach, f = findWhole(pyr);
+    const f = findWhole(pyr), sum = (M, S) => { const a = gridAgreement(pyr, M, S, latticePitch(M.H)); return a[0] + a[1]; };
     if (!f) return null;
-    const fit = fitCells(pyr, f.H, WNU, WNV);
-    const pl = placeWindow(pyr, fit.M, f.pitch, { u0: -80 - R, v0: -72 - R, nu: 160 + 2 * R, nv: 144 + 2 * R }, { album: opt.album, whole: true });
-    // the grid again, fitted to that window alone, its origin now the centre of the screen
-    const c = screenToLattice(pl.S, 80, 72), S = { a: pl.S.a, b: [pl.S.b[0] - c[0], pl.S.b[1] - c[1]], r: pl.S.r }, turned = pl.S.r & 1;
-    const fine = fitCells(pyr, homographyAt(fit.M, c[0], c[1]), turned ? 144 : 160, turned ? 160 : 144), M = fine.M;
-    const state = { pyr, M, S, pitch: latticePitch(M.H), hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
-    return { state, lock: [f.cu, f.cv], agree: gridAgreement(pyr, M, S, state.pitch) };
+    // The first grid covers more than the screen and may slip a cell on one side. So the grid is fitted again to the window
+    // found on it, its origin now the centre of the screen, and the window looked for again on that grid, only close by,
+    // until it stays where it is.
+    let grid = fitCells(pyr, f.H, WNU, WNV).M, pl, S;
+    for (let turn = 0; turn < TUNE.whole.turns; turn++) {
+      const R = turn ? TUNE.whole.near : TUNE.whole.reach, p = placeWindow(pyr, grid, f.pitch, { u0: -80 - R, v0: -72 - R, nu: 160 + 2 * R, nv: 144 + 2 * R }, { album: opt.album, whole: true });
+      const c = screenToLattice(p.S, 80, 72), turned = p.S.r & 1;
+      // (it stays, or another window is not clearly better)
+      if (turn && p.S.r === S.r && (Math.hypot(c[0], c[1]) < 0.5 || (p.scores && p.scores.score[p.scores.at] < p.scores.score[R * p.scores.nx + R] + TUNE.whole.move))) break;
+      const M = fitCells(pyr, homographyAt(grid, c[0], c[1]), turned ? 144 : 160, turned ? 160 : 144).M, Sc = { a: p.S.a, b: [p.S.b[0] - c[0], p.S.b[1] - c[1]], r: p.S.r };
+      pl = p;
+      // (the grid there was may still be the better one, with the window moved on it)
+      if (turn && sum(grid, p.S) > sum(M, Sc)) { S = p.S; break; }
+      grid = M; S = Sc;
+    }
+    // (a grid that agrees this much with the picture has nothing to gain)
+    const fine = sum(grid, S) < TUNE.whole.finer.below ? finerGrid(pyr, grid, S, w, h) : null;
+    if (fine) { grid = fine.M; S = fine.S; }
+    const state = { pyr, M: grid, S, pitch: latticePitch(grid.H), hasPhoto: pl.hasPhoto, inverted: pl.hasPhoto && pl.inverted, mode: pl.mode, rotation: pl.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!pl.album };
+    return { state, lock: [f.cu, f.cv], agree: gridAgreement(pyr, grid, S, state.pitch) };
+  }
+
+  // The fit of 05-grid-fit.js, started from this grid. It follows the gaps between the pixels: where the photo shows them it
+  // is more exact than the borders of what is drawn, and where it does not it may slip. So it stays only if it is close to
+  // the grid there was and the cells come out with more contrast (a cell read off its place takes in its neighbours).
+  function finerGrid(pyr, M, S, w, h) {
+    const o = TUNE.whole.finer, pitch = latticePitch(M.H), src = [], dst = [], centred = { a: [1, 0, 0, 1], b: [-80, -72], r: 0 };
+    for (let t = 0; t <= 144; t += 18) for (let s = 0; s <= 160; s += 20) { src.push([s - 80, t - 72]); dst.push(mapScreen(M, S, s, t)); }
+    const lk = lockLattice(pyr, hFit(src, dst, null), { pitch, T: 8, S: 4, startRadius: 10, limitRadius: 11, maxIter: 30, snrMin: 3, poly: true, imgW: w, imgH: h });
+    if (!lk.ok) return null;
+    // (the lock may have settled a whole cell away: the window goes back to where it was)
+    const c = mapScreen(M, S, 80, 72), at = mapScreen(lk.M, centred, 80, 72), a = mapScreen(lk.M, centred, 81, 72), b = mapScreen(lk.M, centred, 80, 73);
+    const ax = a[0] - at[0], ay = a[1] - at[1], bx = b[0] - at[0], by = b[1] - at[1], ex = c[0] - at[0], ey = c[1] - at[1], det = ax * by - ay * bx;
+    const T = { a: [1, 0, 0, 1], b: [-80 + Math.round((ex * by - ey * bx) / det), -72 + Math.round((ey * ax - ex * ay) / det)], r: 0 };
+    if (windowsApart({ M: lk.M, S: T }, { M, S, pitch }) > o.apart || cellContrast(pyr, lk.M, T, pitch) < o.gain * cellContrast(pyr, M, S, pitch)) return null;
+    return { M: lk.M, S: T };
+  }
+
+  // Root mean square step of brightness between neighbouring cells, each read over all of its area
+  function cellContrast(pyr, M, S, pitch) {
+    const rgb = sampleScreen(pyr, M, S, 0, 0, 160, 144, { pitch, minPitch: 5, K: 6, lo: 0, hi: 1 }).rgb, Y = new Float32Array(160 * 144);
+    let s = 0;
+    for (let k = 0; k < Y.length; k++) { Y[k] = 0.299 * rgb[3 * k] + 0.587 * rgb[3 * k + 1] + 0.114 * rgb[3 * k + 2]; if (k % 160) s += (Y[k] - Y[k - 1]) ** 2; if (k >= 160) s += (Y[k] - Y[k - 160]) ** 2; }
+    return Math.sqrt(s / (159 * 144 + 160 * 143));
   }
 
   // How far apart two placed windows are: the largest distance between their corners, in cells of the second (the corners
