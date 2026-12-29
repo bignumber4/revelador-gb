@@ -45,8 +45,22 @@ const rel = (file) => path.relative(process.cwd(), file) || file;
 const lines = (text) => text.match(/[^\n]*\n|[^\n]+$/g) || [];
 function fail(msg) { console.error(msg); process.exit(1); }
 
+// The core files share one scope: a function declared in two of them would silently take the place of the first
+function checkNames() {
+  const seen = {};
+  for (const line of lines(read(PAGE))) {
+    const m = INCLUDE.exec(line);
+    if (!m || !m[1].startsWith('core/')) continue;
+    for (const [, name] of read(path.join(SRC, m[1])).matchAll(/^ {2}(?:function|const|let) ([\w$]+)/gm)) {
+      if (seen[name]) throw new Error(`build.js: ${name} is declared in src/${seen[name]} and again in src/${m[1]}; rename one of them`);
+      seen[name] = m[1];
+    }
+  }
+}
+
 // src/page.html with every include expanded; with `only`, just the included files whose path starts with it
 function expand(only) {
+  checkNames();
   let out = '';
   for (const line of lines(read(PAGE))) {
     const m = INCLUDE.exec(line);
