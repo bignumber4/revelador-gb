@@ -84,8 +84,9 @@
   }
 
   // One reading being worked out: labels and light over nu x nv cells of colour rgb. known: shade of the cells that are
-  // known beforehand, such as those of the album frame (4: the lightest or the darkest; 255: unknown).
-  function toneModel(rgb, nu, nv, known) {
+  // known beforehand, such as those of the album frame (4: the lightest or the darkest; 255: unknown). hint: what each
+  // shade costs in each cell according to something else (18-tone-net.js), 4 numbers per cell.
+  function toneModel(rgb, nu, nv, known, hint) {
     const o = TUNE.steps, n = nu * nv, n3 = 3 * n, lab = new Uint8Array(n), P = new Float32Array(4 * n), S = new Float32Array(4 * n), w = new Float32Array(n).fill(1), g = new Float32Array(n).fill(1);
     const smooth = new Float32Array(n3), row = new Float32Array(n3), col = new Float32Array(n3), leak = new Float32Array(n3), T = new Float32Array(n3), m1 = new Float32Array(n3), m2 = new Float32Array(n), R = new Float32Array(n3), self = [1, 1, 1];
     const base = splineOf(nu, nv, o.nodes), around = [-nu - 1, -nu, -nu + 1, -1, 1, nu - 1, nu, nu + 1];
@@ -119,7 +120,7 @@
         const M = IC[k].inv, [a0, a1, a2] = mu[k].map((v, c) => v * self[c]), l0 = Math.log(pri[k]) - 0.5 * Math.log(IC[k].det);
         for (let i = 0, j = 0; i < n; i++, j += 3) { const e0 = rgb[j] - g[i] * a0 - T[j], e1 = rgb[j + 1] - g[i] * a1 - T[j + 1], e2 = rgb[j + 2] - g[i] * a2 - T[j + 2]; S[4 * i + k] = l0 - 0.5 * (e0 * (M[0] * e0 + 2 * M[1] * e1 + 2 * M[2] * e2) + e1 * (M[4] * e1 + 2 * M[5] * e2) + e2 * M[8] * e2); }
       }
-      choose(S);
+      choose(hint ? S.map((s, i) => s - hint[i]) : S);
     };
     const choose = (A) => {
       for (let i = 0; i < n; i++) {
@@ -221,6 +222,7 @@
         if (known && known[i] < 4) { for (let k = 0; k < 4; k++) U[4 * i + k] = k === known[i] ? 0 : 50; continue; }
         let m = -1e30; for (let k = 0; k < 4; k++) m = Math.max(m, S[4 * i + k]);
         for (let k = 0; k < 4; k++) { const z = 12 * i + 3 * k; U[4 * i + k] = o.unary * Math.min(14, m - S[4 * i + k]) + Math.min(o.cap, own * (Z[z] * Z[z] + Z[z + 1] * Z[z + 1] + Z[z + 2] * Z[z + 2])); }
+        if (hint) for (let k = 0; k < 4; k++) U[4 * i + k] += hint[4 * i + k];
         if (known && known[i] === 4) U[4 * i + 1] = U[4 * i + 2] = 50;
       }
       const pair = (i, j, beta, cap, V) => { for (let p = 0, v = 16 * i; p < 4; p++) { const x = 12 * i + 3 * p, z0 = Z[x], z1 = Z[x + 1], z2 = Z[x + 2]; for (let q = 0, y = 12 * j; q < 4; q++, y += 3, v++) { const d0 = z0 - Z[y], d1 = z1 - Z[y + 1], d2 = z2 - Z[y + 2], s = 0.5 * beta * (d0 * d0 + d1 * d1 + d2 * d2); V[v] = s < cap ? s : cap; } } };
