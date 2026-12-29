@@ -295,12 +295,35 @@
   $('v-full').addEventListener('click', () => { S.view = 'full'; renderControls(); renderResult(false); });
   $('doubt').addEventListener('change', (e) => { S.doubt = e.target.checked; renderResult(false); });
   $('invert').addEventListener('change', (e) => { S.invert = e.target.checked; renderResult(false); });
+  // The arrows move the picture at once. Reading it again takes a few seconds, so that waits until no more presses come.
+  let move = null;
+  function moveBy(dx, dy) {
+    const { labels, conf, photoLabels } = S.res;
+    if (!move) move = { dx: 0, dy: 0, labels, conf, photoLabels };
+    move.dx += dx; move.dy += dy;
+    if (!move.dx && !move.dy) return Object.assign(S.res, { labels: move.labels, conf: move.conf, photoLabels: move.photoLabels });
+    // the cells that come in are not known yet: a copy of the nearest one, until the new reading
+    const within = (v, max) => Math.min(max, Math.max(0, v));
+    const moved = (a) => a.map((_, i) => a[within(Math.floor(i / 160) + move.dy, 143) * 160 + within((i % 160) + move.dx, 159)]);
+    const full = moved(move.labels);
+    return Object.assign(S.res, { labels: full, conf: moved(move.conf), photoLabels: photoLabels.map((_, i) => full[(Math.floor(i / 128) + 16) * 160 + (i % 128) + 16]) });
+  }
+  function readMoved() {
+    const { dx, dy } = move;
+    move = null;
+    if (!S.res || S.busy) return;
+    if (!dx && !dy) { setBusy(false); return; }
+    setBusy(true, 'moving', 60);
+    send({ cmd: 'nudge', dx, dy });
+  }
   for (const b of document.querySelectorAll('.dpad button[data-d]')) {
     b.addEventListener('click', () => {
       if (!S.res || S.busy) return;
-      const [dx, dy] = b.dataset.d.split(',').map(Number);
-      setBusy(true, 'moving', 60);
-      send({ cmd: 'nudge', dx, dy });
+      if (move) clearTimeout(move.timer);
+      moveBy(...b.dataset.d.split(',').map(Number));
+      move.timer = setTimeout(readMoved, 700);
+      for (const o of document.querySelectorAll('#rotate, #share, #download, #open-editor')) o.disabled = true;
+      renderResult(false);
     });
   }
   $('rotate').addEventListener('click', () => { if (!S.res || S.busy) return; setBusy(true, 'rotating', 60); send({ cmd: 'rotate' }); });
