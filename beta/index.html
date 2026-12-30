@@ -1792,8 +1792,8 @@
   }
 
   const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, squareLines: [0.7, 0.86], linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, frameRead: { on: true, nodes: 8, smooth: 1, picW: 0.5, frameIters: 12, startIters: 6, iters: 12 }, panelPhase: { on: true, size: 24, step: 12, clear: 0.03, minPatches: 12, nodes: 4, smooth: 1, tol: 0.75, minShift: 0.17, regions: 3, margin: 0.05 }, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, photoEdges: true, albumLobe: 4, screenQuad: { maxDim: 640, close: 0.006, pctLo: 0.15, pctHi: 0.95, pctStep: 0.05, minFrac: 0.02, maxFrac: 0.9, ring: 1.07, gbaRatio: 1.3, pitchLo: 0.7, pitchHi: 1.4, altTiles: 150, altRms: 0.15, altRmsVsGrid: 1.1, noGridTiles: 60 }, side: { halo: true, trust: 0.4, shiftMax: 12, far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 }, // a Game Boy without a light: the picture found by the hue of its pixels, inside a rim without any (20-bare-rim.js)
-    rim: { on: true, maxDim: 900, close: 3, hues: { from: -0.125, to: 0.085, step: 0.015 }, fresh: 0.01, minFrac: 0.03, solid: 0.9, ratio: 0.25, score: 0.7, three: 0.75, yellow: 0.12, widths: [0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15], least: 0.02, along: 0.6, red: 0.65, redMost: 3, slack: 1.4, grid: 18, gridLost: 16, nearby: 4, colour: 1.09, levels: [0.3, 0.15, 0.05], few: 0.003, alike: 0.2, dark: [0.3, 0.6], glareCost: 20, lone: 0.1, loneCost: 3, scarce: 0.1, scarceCost: 0.5, near: 0.6 },
-    whole: { on: true, sure: 24, turns: 4, near: 14, move: 3, finer: { below: 28, apart: 3, gain: 1.001 }, weak: 12, noise: 5.5, minAxis: 7.5, minBoth: 13, scanMin: 4.5, scanAmp: 3, starts: 14, reach: 36, minAmp: 1.2, blockAmp: 8, lit: { margin: 4, least: 12 } }, steps: { on: true, nodes: 5, lam: 0.05, floor: 3, tail: 12, along: 12, across: 3, lineLam: 4, leakLam: 0.02, leakMax: 0.4, stepFloor: 2, alikeMax: 0.49, unary: 0.3, cap: 9, sweeps: 3, rounds: 3, hold: 3, turns: 1, fitLight: 0.04, held: 6, lightCost: 0.011, inkCost: 2, apartGain: 0.5, better: 0.19, edgeCells: 0.01, lineRun: 12, lineCells: 60, lineGain: 0.02, doubts: 4, clear: 8, tries: 7, keep: 3, keepWithin: 0.4, different: 0.04, colours: 7, envRange: 1.3, startIters: 6, startSteps: 3 }, net: { on: true, rounds: 2, settle: 2, trust: 2.3, drop: 0.3, most: 9, least: -6 }, window: { in1: -1.54, in2: -0.973, out1: -1.84, out4: -1.31, out9: -1.16, even: 2.02, step: 1.89, uneven: -3.55, stepsOut: 3, edge: 2.42, photo: 0.864, photoAll: 6.86, rim: 4.56, tiles: 3.99, dither: 28.8, left: -2.7, lines: 3.27, share: 8.5, colSteps: [8.13, -0.746, 0.0872, 2.86, 4.02, -1.13, 4.53, -4.74], rowSteps: [2.59, -0.711, 0.729, 1.15, 1.17, -1.15, 0.981, 0.0706], rowTexture: [-18.4, 2.74, 4.64, 9.67, 18.4, 10.6, -3.15, -6.97], tileMax: 5 } };
+    rim: { on: true, maxDim: 900, close: 3, hues: { from: -0.125, to: 0.085, step: 0.015 }, fresh: 0.01, minFrac: 0.03, solid: 0.9, ratio: 0.25, score: 0.7, three: 0.75, yellow: 0.12, widths: [0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15], least: 0.02, along: 0.6, red: 0.65, redMost: 3, slack: 1.4, grid: 18, gridLost: 16, nearby: 4, colour: 1.09, levels: [0.3, 0.15, 0.05], few: 0.003, alike: 0.2, dark: [0.3, 0.6], glareCost: 20, lone: 0.15, loneCost: 3, scarce: 0.1, scarceCost: 0.5, near: 0.6, second: 0.25, secondNear: 0.8 },
+    whole: { on: true, sure: 24, turns: 4, near: 14, move: 3, finer: { below: 28, apart: 3, gain: 1.001 }, weak: 12, noise: 5.5, minAxis: 7.5, minBoth: 13, scanMin: 4.5, scanAmp: 3, starts: 14, reach: 36, minAmp: 1.2, blockAmp: 8, lit: { margin: 4, least: 12 } }, steps: { on: true, nodes: 5, lam: 0.05, floor: 3, tail: 12, along: 12, across: 3, lineLam: 4, leakLam: 0.02, leakMax: 0.4, blurReach: 2, blurMax: 0.9, stepFloor: 2, alikeMax: 0.49, unary: 0.3, cap: 9, sweeps: 3, rounds: 3, hold: 3, turns: 1, fitLight: 0.04, held: 6, lightCost: 0.011, inkCost: 2, apartGain: 0.5, better: 0.19, edgeCells: 0.01, lineRun: 12, lineCells: 60, lineGain: 0.02, doubts: 4, clear: 8, tries: 7, keep: 3, keepWithin: 0.4, different: 0.04, colours: 7, envRange: 1.3, startIters: 6, startSteps: 3 }, net: { on: true, rounds: 2, settle: 2, trust: 2.3, drop: 0.3, most: 9, least: -6, areas: { rounds: 3, least: 25, edge: 6, seen: 0.75, tries: 12, gain: 0.005, again: 0.1 } }, window: { in1: -1.54, in2: -0.973, out1: -1.84, out4: -1.31, out9: -1.16, even: 2.02, step: 1.89, uneven: -3.55, stepsOut: 3, edge: 2.42, photo: 0.864, photoAll: 6.86, rim: 4.56, tiles: 3.99, dither: 28.8, left: -2.7, lines: 3.27, share: 8.5, colSteps: [8.13, -0.746, 0.0872, 2.86, 4.02, -1.13, 4.53, -4.74], rowSteps: [2.59, -0.711, 0.729, 1.15, 1.17, -1.15, 0.981, 0.0706], rowTexture: [-18.4, 2.74, 4.64, 9.67, 18.4, 10.6, -3.15, -6.97], tileMax: 5 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
     opt = opt || {};
@@ -4517,22 +4517,84 @@
     for (let i = 0; i < n; i++) out[i] -= slow[i];
   }
 
+  // The colour of a photo is blurrier than its light: a phone's sensor sees a single colour in each of its pixels, and JPEG
+  // usually keeps the colour at half the size. In the photos of the test bench a cell of the screen has from 7 to 9 tenths of
+  // its own light, but only 2 or 3 of its own colour: the rest comes from up to two cells away. This is how to go from red,
+  // green and blue to light and colour, as JPEG does but scaled so that even noise stays as it was, and back
+  const LUMA = [0.4485, 0.8805, 0.171, -0.2708, -0.5316, 0.8024, 0.7634, -0.6393, -0.1241], LUMA_BACK = inv3(LUMA).inv;
+  const turned = (A, M) => { const B = new Float32Array(A.length); for (let j = 0; j < A.length; j += 3) for (let c = 0; c < 3; c++) B[j + c] = M[3 * c] * A[j] + M[3 * c + 1] * A[j + 1] + M[3 * c + 2] * A[j + 2]; return B; };
+
   // One reading being worked out: labels and light over nu x nv cells of colour rgb. known: shade of the cells that are
   // known beforehand, such as those of the album frame (4: the lightest or the darkest; 255: unknown). hint: what each
-  // shade costs in each cell according to something else (18-tone-net.js), 4 numbers per cell.
-  function toneModel(rgb, nu, nv, known, hint) {
+  // shade costs in each cell according to something else (18-tone-net.js), 4 numbers per cell. blurry: with the light and the
+  // colour apart (see LUMA), and the colour coming from further
+  function toneModel(rgb, nu, nv, known, hint, blurry) {
+    if (blurry) rgb = turned(rgb, LUMA);
     const o = TUNE.steps, n = nu * nv, n3 = 3 * n, lab = new Uint8Array(n), P = new Float32Array(4 * n), S = new Float32Array(4 * n), w = new Float32Array(n).fill(1), g = new Float32Array(n).fill(1);
     const smooth = new Float32Array(n3), row = new Float32Array(n3), col = new Float32Array(n3), leak = new Float32Array(n3), T = new Float32Array(n3), m1 = new Float32Array(n3), m2 = new Float32Array(n), R = new Float32Array(n3), self = [1, 1, 1];
-    const base = splineOf(nu, nv, o.nodes), around = [-nu - 1, -nu, -nu + 1, -1, 1, nu - 1, nu, nu + 1];
+    const base = splineOf(nu, nv, o.nodes);
     let mu = [null, null, null, null], covs, Cp, pri, IC;
     const start = (labels) => { for (let i = 0; i < n; i++) { const k = known && known[i] < 4 ? known[i] : known && known[i] === 4 && labels[i] < 4 ? (labels[i] < 2 ? 0 : 3) : labels[i]; lab[i] = k; for (let q = 0; q < 4; q++) P[4 * i + q] = k > 3 ? 0.25 : +(q === k); w[i] = k > 3 ? 0 : 1; } };
+    // what comes into a cell from the ones around it, for each colour: from which ones, and how much from each
+    const spots = (d) => { const l = []; for (let y = -d; y <= d; y++) for (let x = -d; x <= d; x++) if (x || y) l.push([x, y]); return l; };
+    const from = [1, o.blurReach, o.blurReach].map((d) => { const at = spots(blurry ? d : 1); return { at, far: at[at.length - 1][0], off: at.map(([x, y]) => y * nu + x), part: new Float64Array(at.length) }; });
+    let leaking = false;
+    const leakIn = (c) => {
+      const { at, far, off, part } = from[c], Q = off.length, to = off.map((v) => 3 * v), inside = (v, m) => Math.min(m - 1, Math.max(0, v));
+      for (let y = 0, i = 0, j = c; y < nv; y++) for (let x = 0; x < nu; x++, i++, j += 3) {
+        let s = 0;
+        if (x >= far && y >= far && x + far < nu && y + far < nv) for (let q = 0; q < Q; q++) s += part[q] * m1[j + to[q]];
+        else for (let q = 0; q < Q; q++) s += part[q] * m1[3 * (inside(y + at[q][1], nv) * nu + inside(x + at[q][0], nu)) + c];
+        leak[j] = g[i] * s;
+      }
+    };
+    const measureLeaks = () => {
+      for (let c = 0; c < 3; c++) {
+        const { far, off, part } = from[c], Q = off.length, to = off.map((v) => 3 * v), M = new Float64Array(Q * Q), d = new Float64Array(Q);
+        part.fill(0);
+        for (let y = far; y + far < nv; y++) for (let x = far + ((3 * y) & 3); x + far < nu; x += 4) { // one cell in four is plenty
+          const i = y * nu + x, j = 3 * i + c, gi = g[i], own = m1[j], e = rgb[j] - gi * own - smooth[j] - row[j] - col[j];
+          for (let q = 0; q < Q; q++) d[q] = gi * (m1[j + to[q]] - own);
+          for (let q = 0; q < Q; q++) { const z = w[i] * d[q]; if (!z) continue; part[q] += z * e; for (let r = 0; r <= q; r++) M[Q * q + r] += z * d[r]; }
+        }
+        let tr = 0;
+        for (let q = 0; q < Q; q++) { tr += M[(Q + 1) * q] / Q; for (let r = 0; r < q; r++) M[Q * r + q] = M[Q * q + r]; }
+        for (let q = 0; q < Q; q++) M[(Q + 1) * q] += o.leakLam * tr + 1e-6;
+        cholSolve(M, part, Q, 1);
+        const most = part.reduce((s, v) => s + Math.abs(v), 0), z0 = Math.min(1, (blurry && c ? o.blurMax : o.leakMax) / (most + 1e-9)); // never more than a part of the colour
+        for (let q = 0; q < Q; q++) part[q] *= z0;
+        self[c] = 1 - part.reduce((s, v) => s + v, 0);
+        leakIn(c);
+      }
+      leaking = true;
+    };
     // colour of each shade, given the light
     const shades = () => {
+      if (blurry && leaking) return farShades();
       for (let k = 0; k < 4; k++) {
         const s = [0, 0, 0], d = [1e-6, 1e-6, 1e-6];
         for (let i = 0; i < n; i++) { const p = P[4 * i + k] * w[i]; if (p < 1e-4) continue; for (let c = 0; c < 3; c++) { const q = g[i] * self[c]; d[c] += p * q * q; s[c] += p * q * (rgb[3 * i + c] - T[3 * i + c]); } }
         if (d[0] > 2 || !mu[k]) mu[k] = s.map((v, c) => v / d[c]);
       }
+    };
+    // the same when little of a cell's colour is its own: the four shades at once, each of them wherever it reaches
+    const farShades = () => {
+      for (let c = 0; c < 3; c++) {
+        const { far, off, part } = from[c], Q = off.length, A = new Float64Array(16), b = new Float64Array(4), much = [0, 0, 0, 0];
+        for (let y = far; y + far < nv; y++) for (let x = far; x + far < nu; x++) {
+          const i = y * nu + x, j = 3 * i + c, p = w[i] * g[i], e = rgb[j] - smooth[j] - row[j] - col[j];
+          much[0] = much[1] = much[2] = much[3] = 0; much[lab[i] & 3] = self[c];
+          for (let q = 0; q < Q; q++) much[lab[i + off[q]] & 3] += part[q];
+          for (let k = 0; k < 4; k++) { const z = p * much[k]; if (!z) continue; b[k] += z * e; for (let r = 0; r < 4; r++) A[4 * k + r] += z * g[i] * much[r]; }
+        }
+        const pull = 1e-4 * (A[0] + A[5] + A[10] + A[15]) / 4 + 1e-6; // (a shade that is hardly there stays where it was)
+        for (let k = 0; k < 4; k++) { A[5 * k] += pull; b[k] += pull * mu[k][c]; }
+        cholSolve(A, b, 4, 1);
+        for (let k = 0; k < 4; k++) mu[k][c] = b[k];
+        for (let i = 0, j = c; i < n; i++, j += 3) m1[j] = b[lab[i] & 3];
+        leakIn(c);
+      }
+      for (let i = 0; i < n3; i++) T[i] = smooth[i] + row[i] + col[i] + leak[i];
     };
     // spread of the errors: a covariance per shade, half its own and half everyone's
     const spread = () => {
@@ -4576,29 +4638,7 @@
         const e0 = rgb[j] - g[i] * self[0] * m1[j] - T[j], e1 = rgb[j + 1] - g[i] * self[1] * m1[j + 1] - T[j + 1], e2 = rgb[j + 2] - g[i] * self[2] * m1[j + 2] - T[j + 2];
         w[i] = 1 / (1 + Math.max(0, e0 * (I[0] * e0 + 2 * I[1] * e1 + 2 * I[2] * e2) + e1 * (I[4] * e1 + 2 * I[5] * e2) + e2 * I[8] * e2 - o.tail) / o.tail);
       }
-      if (leaks) {
-        const A = [0, 1, 2].map(() => new Float64Array(64)), b = [0, 1, 2].map(() => new Float64Array(8)), d = new Float64Array(8);
-        for (let y = 1; y + 1 < nv; y++) for (let x = 1 + ((3 * y) & 3); x + 1 < nu; x += 4) for (let c = 0, i = y * nu + x, j = 3 * i; c < 3; c++, j++) { // one cell in four is plenty
-          const gi = g[i], own = m1[j], e = rgb[j] - gi * own - smooth[j] - row[j] - col[j], M = A[c], v = b[c];
-          for (let q = 0; q < 8; q++) d[q] = gi * (m1[j + 3 * around[q]] - own);
-          for (let q = 0; q < 8; q++) { const z = w[i] * d[q]; if (!z) continue; v[q] += z * e; for (let r = 0; r <= q; r++) M[8 * q + r] += z * d[r]; }
-        }
-        leak.fill(0);
-        for (let c = 0; c < 3; c++) {
-          const M = A[c]; let tr = 0;
-          for (let q = 0; q < 8; q++) { tr += M[9 * q] / 8; for (let r = 0; r < q; r++) M[8 * r + q] = M[8 * q + r]; }
-          for (let q = 0; q < 8; q++) M[9 * q] += o.leakLam * tr + 1e-6;
-          cholSolve(M, b[c], 8, 1);
-          const most = b[c].reduce((s, v) => s + Math.abs(v), 0), z0 = Math.min(1, o.leakMax / (most + 1e-9)); // never more than a part of the colour
-          for (let q = 0; q < 8; q++) b[c][q] *= z0;
-          self[c] = 1 - b[c].reduce((s, v) => s + v, 0);
-          const [b0, b1, b2, b3, b4, b5, b6, b7] = b[c];
-          for (let y = 0, i = 0, j = c; y < nv; y++) {
-            const u = y ? -3 * nu : 0, d1 = y + 1 < nv ? 3 * nu : 0;
-            for (let x = 0; x < nu; x++, i++, j += 3) { const l = x ? j - 3 : j, r = x + 1 < nu ? j + 3 : j; leak[j] = g[i] * (b0 * m1[l + u] + b1 * m1[j + u] + b2 * m1[r + u] + b3 * m1[l] + b4 * m1[r] + b5 * m1[l + d1] + b6 * m1[j + d1] + b7 * m1[r + d1]); }
-          }
-        }
-      }
+      if (leaks) measureLeaks();
       for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) R[3 * i + c] = rgb[3 * i + c] - g[i] * self[c] * m1[3 * i + c] - leak[3 * i + c] - row[3 * i + c] - col[3 * i + c];
       base.fit(w, R, 3, o.lam, smooth);
       for (let i = 0; i < n3; i++) R[i] += row[i] - smooth[i];
@@ -4617,7 +4657,7 @@
     const fitness = () => { let s = 0, m = 0; for (let i = 0; i < n; i++) { if (known && known[i] < 4) continue; s += S[4 * i + lab[i]]; m++; } return s / Math.max(1, m); };
 
     // how strong the light has to be: a reading that needs more of it is less likely
-    const lightSize = () => { let s = 0; for (let i = 0; i < n3; i++) s += smooth[i] * smooth[i] + row[i] * row[i] + col[i] * col[i]; return Math.sqrt(s / n3); };
+    const lightSize = () => { const [a, b, c] = [smooth, row, col].map((v) => (blurry ? turned(v, LUMA_BACK) : v)); let s = 0; for (let i = 0; i < n3; i++) s += a[i] * a[i] + b[i] * b[i] + c[i] * c[i]; return Math.sqrt(s / n3); };
 
     // ---- the steps between neighbours. The errors that are left are alike in neighbouring cells: bh and bv, measured, say how
     // much of a cell's error its neighbours in the row and in the column tell, and C the spread of what they do not tell.
@@ -4703,7 +4743,26 @@
       order.forEach((k, r) => { rank[k] = r; });
       return { labels: lab.map((k) => rank[k]), raw: lab.slice(), conf, centers: order.map((k) => mu[k]), fit: fitness(), energy, alike: [bh, bv], noise: Math.sqrt((Cp[0] + Cp[4] + Cp[8]) / 3) };
     };
-    return { start, turns, label, fitness, lightSize, settle, mark, apart, result };
+    // Whole areas of a shade that may be of the one next to it: a soft shadow, or a glow, that was taken for picture. Along
+    // the border between two shades the photo steps from one to the other; around such an area it steps clearly less
+    const doubtful = (o) => {
+      const I = inv3(Array.from(Cp)).inv, area = new Int32Array(n).fill(-1), all = [], out = [];
+      const beside = (i) => { const x = i % nu, l = []; if (x) l.push(i - 1); if (x + 1 < nu) l.push(i + 1); if (i >= nu) l.push(i - nu); if (i + nu < n) l.push(i + nu); return l; };
+      for (let s = 0; s < n; s++) if (area[s] < 0) { const cells = [s]; area[s] = all.length; for (const i of cells) for (const j of beside(i)) if (area[j] < 0 && lab[j] === lab[s]) { area[j] = all.length; cells.push(j); } all.push(cells); }
+      const seen = (i, c) => rgb[3 * i + c] - row[3 * i + c] - col[3 * i + c], due = (i, c) => g[i] * self[c] * mu[lab[i]][c] + leak[3 * i + c];
+      all.forEach((cells, a) => {
+        if (cells.length < o.least) return;
+        const k = lab[cells[0]], sum = [0, 1, 2, 3].map(() => [0, 0, 0]); // for each shade beyond: the step seen, the step due, and how long the border is
+        for (const i of cells) for (const j of beside(i)) if (area[j] !== a) {
+          const d = [0, 1, 2].map((c) => due(i, c) - due(j, c)), t = sum[lab[j]];
+          for (let c = 0; c < 3; c++) { const z = I[3 * c] * d[0] + I[3 * c + 1] * d[1] + I[3 * c + 2] * d[2]; t[0] += z * (seen(i, c) - seen(j, c)); t[1] += z * d[c]; }
+          t[2]++;
+        }
+        for (const to of [k - 1, k + 1]) { const t = sum[to]; if (t && t[2] >= o.edge && t[0] < o.seen * t[1]) out.push({ cells, to, lack: t[2] * (1 - t[0] / t[1]) }); }
+      });
+      return out.sort((p, q) => q.lack - p.lack).slice(0, o.tries); // those that lack most of their border first
+    };
+    return { start, turns, label, fitness, lightSize, settle, mark, apart, result, doubtful };
   }
 
   // Rough readings to start from: the cells' colours on one cell in nine, as they are and with the light envelope divided
@@ -5226,7 +5285,8 @@
 
   // The network and the light model on the same cells. shades: how likely each shade is, given a reading; mark: the mark the
   // light model gives a reading, and that and how likely the network finds its shades together; turn: the reading the light
-  // model works out with the network's hint, and what both say of it. keep: see result in toneModel
+  // model works out with the network's hint, and what both say of it; asIs: the same for a reading left as it is. keep: see
+  // result in toneModel
   function toneTurns(rgb, known, keep) {
     const o = TUNE.net,
       n = CELLS,
@@ -5247,6 +5307,12 @@
       const light = m.mark();
       return { light, total: light + (o.trust * s) / Math.max(1, c) };
     };
+    const read = (m) => {
+      const r = m.result(keep),
+        apart = m.apart(),
+        P = shades(r.raw);
+      return Object.assign({ r, apart, P }, mark(r.raw, P));
+    };
     const turn = (P) => {
       const first = new Uint8Array(n),
         m = toneModel(
@@ -5260,16 +5326,50 @@
       m.start(first);
       m.turns(TUNE.steps.held, true);
       m.settle(o.settle);
-      const r = m.result(keep),
-        apart = m.apart(),
-        next = shades(r.raw);
-      return Object.assign({ r, apart, P: next }, mark(r.raw, next));
+      return read(m);
     };
-    return { shades, mark, turn };
+    const asIs = (labels) => {
+      const m = toneModel(rgb, NU, NV, known);
+      m.start(labels);
+      m.turns(TUNE.steps.held, true);
+      return read(m);
+    };
+    return { shades, mark, turn, asIs };
+  }
+
+  // The labels with the areas changed that are better off with the shade next to theirs (see doubtful in toneModel), or null
+  // if none is. Once the light has settled around such an area nothing moves it, neither its cells one by one nor their
+  // neighbours, so each area is tried whole: it has to be better for the light model, and for both of them together
+  function mendAreas(rgb, now, known, both, total) {
+    const o = TUNE.net.areas,
+      light = (labels) => {
+        const m = toneModel(rgb, NU, NV, known);
+        m.start(labels);
+        m.turns(TUNE.steps.hold, true);
+        return m;
+      },
+      m = light(now),
+      list = m.doubtful(o),
+      before = m.mark(),
+      out = Uint8Array.from(now),
+      best = new Map();
+    for (const { cells, to } of list) {
+      const labels = Uint8Array.from(now);
+      for (const i of cells) labels[i] = to;
+      if (light(labels).mark() <= before) continue;
+      const gain = both.mark(labels, both.shades(labels)).total - total;
+      if (gain > Math.max(o.gain, best.get(cells) || 0)) {
+        best.set(cells, gain);
+        for (const i of cells) out[i] = to;
+      }
+    }
+    return best.size ? out : null;
   }
 
   // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
-  // reading. A reading the light model likes much less than the one there was is never taken, however sure the network is
+  // reading; then the areas that are a shade off are mended. The rest of the picture is read again only if it is clearly
+  // better for it: the light has moved with the area. A reading the light model likes much less than the one there was is
+  // never taken, however sure the network is
   function correctTones(rgb, now, known) {
     const o = TUNE.net,
       both = toneTurns(rgb, known);
@@ -5277,13 +5377,23 @@
       best = null;
     const from = both.mark(now, P);
     let top = from.total;
+    const take = (s, gain) => {
+      if (!(s.total > top + gain && s.light > from.light - o.drop)) return false;
+      top = s.total;
+      best = Object.assign(s.r, { better: s.total - from.total, apart: s.apart });
+      return true;
+    };
     for (let t = 0; t < o.rounds; t++) {
       const s = both.turn(P);
       P = s.P;
-      if (s.total > top && s.light > from.light - o.drop) {
-        top = s.total;
-        best = Object.assign(s.r, { better: s.total - from.total, apart: s.apart });
-      }
+      take(s, 0);
+    }
+    for (let t = 0; t < o.areas.rounds; t++) {
+      const mended = mendAreas(rgb, best ? best.raw : now, known, both, top);
+      if (!mended) break;
+      const s = both.asIs(mended),
+        taken = take(s, 0);
+      if (!take(both.turn(s.P), taken ? o.areas.again : 0) && !taken) break;
     }
     return best;
   }
@@ -5539,15 +5649,17 @@
       if (both) { s.P = both.shades(s.r.raw); Object.assign(s, both.mark(s.r.raw, s.P)); } else s.light = s.total = light(s.r.raw, t.held).mark();
       return rate(s);
     };
-    const all = [now].concat(free.starts).map(work), bare = free.bare(all[0].r.raw);
+    let all = [now].concat(free.starts).map(work);
+    const bare = free.bare(all[0].r.raw), close = (list, by) => { const top = Math.max(...list.map((s) => s.total)); return list.filter((s) => s.total > top - by); };
     if (bare) all.push(work(bare));
     // the network and the light model take turns: once with every reading, even the poor ones, which often recover, and once
     // more with those that are then close to the best
-    if (both) {
-      const next = (from) => { const more = from.map((s) => rate(both.turn(s.P))); all.push(...more); return more; };
-      const once = next(all.slice()), top = Math.max(...all.map((s) => s.total));
-      next(once.filter((s) => s.total > top - TUNE.rim.near));
-    }
+    const next = (from) => (both ? from.map((s) => rate(both.turn(s.P))) : []), once = next(all);
+    // Here the shades are told apart by their colour more than by their light, and the light model takes every colour for as
+    // sharp as the light, which it is not: the best readings are marked again with that in mind, and it counts a part
+    const second = (s) => { const m = toneModel(rgb, 160, 144, known, null, true); m.start(s.r.raw); m.turns(t.hold, true); s.total += TUNE.rim.second * (m.mark() - s.light); return s; };
+    all = close(all.concat(once), TUNE.rim.secondNear).map(second);
+    all.push(...next(close(all, TUNE.rim.near).filter((s) => once.includes(s))).map(second));
     const best = all.reduce((a, b) => (b.total > a.total ? b : a));
     return Object.assign(best.r, { better: 0, apart: best.apart, tried: all.length });
   }
@@ -6325,4 +6437,4 @@ self.onmessage = (e) => {
 </script>
 </body>
 </html>
-<!-- Built from src/ by build.js: edit src/, not this file. sha256 01eecfd53729781ac8654b1981e1bb9d4d735a4b4ae815996a77e63fabdb7d9d -->
+<!-- Built from src/ by build.js: edit src/, not this file. sha256 316fec9ae2eec503e5135cdf326e61f79dd064384f01387cf9da127714f66b78 -->
