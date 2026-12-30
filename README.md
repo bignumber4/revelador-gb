@@ -47,12 +47,12 @@ So far Revelador GB has been tested by its author, on a handful of consoles and 
 | Original GBA with an IPS screen | ✅ Works: more than 99 % of the pixels right | 3 |
 | GBA SP with its original front light (AGS-001) | ✅ Works: all of them come out in place, with 94–99 % of the pixels right in ours and 97–100 % in those taken by another person (another phone, the picture shown with Frame 02) | 5 + 10 by another person |
 | Game Boy Pocket with an IPS screen | ✅ Works: all of them come out in place, with 94–99 % of the pixels right in ours | 4 + 1 from the internet |
-| Game Boy Color with an IPS screen | ✅ Works: 97 % of the pixels right | 1, from the internet |
-| Original Game Boy Color, no backlight | ⚠️ Works with plenty of even light (95–99.5 % of the pixels right). With reflections, shadows or little light, whole areas can come out a tone off | 17 + 4 from the internet |
-| Original Game Boy (DMG) | ⚠️ New, and only tested with games so far: in 7 of the 8 photos from the internet, and in 22 of the 24 of a test program, the screen comes out in place and the picture can be recognised. With uneven light, whole areas can come out a tone off | 8 from the internet (one with a backlight mod) + 24 by another person |
+| Game Boy Color with an IPS screen | ✅ Works: both come out in place, with 97 % of the pixels right in the one that can be compared with the original | 2, from the internet |
+| Original Game Boy Color, no backlight | ⚠️ Works with plenty of even light (95–99.5 % of the pixels right). With reflections, shadows or little light, whole areas can come out a tone off | 15 + 8 from the internet |
+| Original Game Boy (DMG) | ⚠️ New, and only tested with games so far: in 7 of the 8 photos from the internet, and in 22 of the 24 of a test program, the screen comes out in place and the picture can be recognised. With uneven light, whole areas can come out a tone off | 8 from the internet + 24 by another person |
 | Analogue Pocket | ❓ Hardly tested: all 5 photos come out in place, some with areas a tone off | 5, from the internet |
 | ModRetro Chromatic | ❓ Hardly tested: one photo comes out in place, and the other two columns off (the D-pad puts it right) | 2, from the internet |
-| Game Boy Pocket | ❓ Hardly tested: 4 of the 5 photos come out in place, one of them with many tones wrong | 5, from the internet |
+| Game Boy Pocket | ❓ Hardly tested: 2 of the 3 photos come out in place | 3, from the internet |
 | Game Boy Light | ❓ Hardly tested: the only photo comes out in place, with 84 % of the pixels right | 1 by another person |
 
 **Camera pictures in the album frame are the best case.** There are 17 real photos that can be compared with a reference we can trust (close-up photos of the screen taken with a camera, in which every pixel can be seen, or the original file). On IPS screens (8 photos), 98.5–100 % of the pixels came out right, and on the GBA SP with front light (2), 94–98 %. On the original Game Boy Color without backlight (7) it depends on the photo: 97–99.5 % in four, 79 and 94 % in two where the screen is small, and one with a strong reflection doesn't come out. When it goes well the picture looks the same, but some pixels can be one tone off. If every pixel must be exact, a cartridge dump is still the safest way. Screenshots of games and menus are newer and less tested.
@@ -164,12 +164,12 @@ Hasta ahora Revelador GB lo ha probado su autor, en unas pocas consolas y con do
 | GBA original con pantalla IPS | ✅ Funciona: más del 99 % de los píxeles bien | 3 |
 | GBA SP con su luz frontal de serie (AGS-001) | ✅ Funciona: todas salen en su sitio, con el 94-99 % de los píxeles bien en las nuestras y el 97-100 % en las de otra persona (otro móvil, la foto mostrada con el Frame 02) | 5 + 10 de otra persona |
 | Game Boy Pocket con pantalla IPS | ✅ Funciona: todas salen en su sitio, con el 94-99 % de los píxeles bien en las nuestras | 4 + 1 de internet |
-| Game Boy Color con pantalla IPS | ✅ Funciona: el 97 % de los píxeles bien | 1, de internet |
-| Game Boy Color original, sin luz propia | ⚠️ Funciona con bastante luz y uniforme (el 95-99,5 % de los píxeles bien). Con reflejos, sombras o poca luz, zonas enteras pueden salir un tono desviadas | 17 + 4 de internet |
-| Game Boy original (DMG) | ⚠️ Nuevo, y probado solo con juegos: en 7 de las 8 fotos de internet, y en 22 de las 24 de un programa de pruebas, la pantalla sale en su sitio y se reconoce el dibujo. Con luz desigual, zonas enteras pueden salir un tono desviadas | 8 de internet (una con un mod de luz trasera) + 24 de otra persona |
+| Game Boy Color con pantalla IPS | ✅ Funciona: las 2 salen en su sitio, con el 97 % de los píxeles bien en la que se puede comparar con el original | 2, de internet |
+| Game Boy Color original, sin luz propia | ⚠️ Funciona con bastante luz y uniforme (el 95-99,5 % de los píxeles bien). Con reflejos, sombras o poca luz, zonas enteras pueden salir un tono desviadas | 15 + 8 de internet |
+| Game Boy original (DMG) | ⚠️ Nuevo, y probado solo con juegos: en 7 de las 8 fotos de internet, y en 22 de las 24 de un programa de pruebas, la pantalla sale en su sitio y se reconoce el dibujo. Con luz desigual, zonas enteras pueden salir un tono desviadas | 8 de internet + 24 de otra persona |
 | Analogue Pocket | ❓ Casi sin probar: las 5 fotos salen en su sitio, algunas con zonas un tono desviadas | 5, de internet |
 | ModRetro Chromatic | ❓ Casi sin probar: una foto sale en su sitio y la otra, dos columnas corrida (se arregla con la cruceta) | 2, de internet |
-| Game Boy Pocket | ❓ Casi sin probar: 4 de las 5 fotos salen en su sitio, una de ellas con muchos tonos mal | 5, de internet |
+| Game Boy Pocket | ❓ Casi sin probar: 2 de las 3 fotos salen en su sitio | 3, de internet |
 | Game Boy Light | ❓ Casi sin probar: la única foto sale en su sitio, con el 84 % de los píxeles bien | 1 de otra persona |
 
 **Las fotos de la cámara con el marco del álbum son el mejor caso.** Hay 17 fotos reales que se pueden comparar con una referencia de fiar (fotos de la pantalla hechas de cerca con una cámara, en las que se ve cada píxel, o el archivo original). En pantallas IPS (8 fotos) salió bien del 98,5 al 100 % de los píxeles, y en la GBA SP con luz frontal (2), del 94 al 98 %. En la Game Boy Color original sin luz (7) depende de la foto: del 97 al 99,5 % en cuatro, el 79 y el 94 % en dos en las que la pantalla se ve pequeña, y una con un reflejo fuerte no sale. Cuando va bien, la imagen se ve igual, pero algunos píxeles pueden salir un tono desviados. Si necesitas que cada píxel sea exacto, el volcado del cartucho sigue siendo lo más seguro. Los pantallazos de juegos y menús son más recientes y están menos probados.
