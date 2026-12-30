@@ -108,6 +108,7 @@
     const last = state.result.labels, moved = new Uint8Array(160 * 144).fill(255);
     for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) { const i = x + dx, j = y + dy; if (i >= 0 && j >= 0 && i < 160 && j < 144) moved[y * 160 + x] = state.inverted ? 3 - last[j * 160 + i] : last[j * 160 + i]; }
     state.moved = moved;
+    state.rimLight = null; // (measured around the window)
     const cls = classifyScreen(state);
     state.moved = null;
     state.result = cls;

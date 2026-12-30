@@ -1792,7 +1792,7 @@
   }
 
   const TUNE = { pool: 0.5, turnMargin: 0.1, harm: true, square: 0.08, squareLines: [0.7, 0.86], linesWin: [0.15, 0.85, 6], harmRatio: 6, harmMax: 0.08, hWin: [0.05, 0.95, 6], hWinPitch: 5, hWinAgree: 0.85, sub: true, subMin: 0.95, subSel: 0.08, subSelPool: 0.15, ringMax: 0.3, weakTiles: 125, tiles: true, tileRep: 2, tileMaxDiff: 6, tilePasses: 3, envRange: 1.6, envGain: 0.05, envPre: true, envWin: 8, envGrid: 7, envFieldSmooth: 0.5, envSmooth: 0.15, envRobust: 0.5, frameLight: 2, frameLightGap: 0.1, frameRead: { on: true, nodes: 8, smooth: 1, picW: 0.5, frameIters: 12, startIters: 6, iters: 12 }, panelPhase: { on: true, size: 24, step: 12, clear: 0.03, minPatches: 12, nodes: 4, smooth: 1, tol: 0.75, minShift: 0.17, regions: 3, margin: 0.05 }, framePhase: true, framePhaseGain: 0.85, framePhaseMin: 0.008, photoEdges: true, albumLobe: 4, screenQuad: { maxDim: 640, close: 0.006, pctLo: 0.15, pctHi: 0.95, pctStep: 0.05, minFrac: 0.02, maxFrac: 0.9, ring: 1.07, gbaRatio: 1.3, pitchLo: 0.7, pitchHi: 1.4, altTiles: 150, altRms: 0.15, altRmsVsGrid: 1.1, noGridTiles: 60 }, side: { halo: true, trust: 0.4, shiftMax: 12, far: 3, tau: 4, ks: 3, rho: 0.2, beta: 1, smooth: 8, gamma: 6, tie: 0.1, outBand: 6, mu: 5, plainSd: 10, plainAbs: 2, plainRel: 0.1, actPct: 0.99, actLo: 0.2, actHi: 0.6, grid: 3, gridIn: 0.3 }, // a Game Boy without a light: the picture found by the hue of its pixels, inside a rim without any (20-bare-rim.js)
-    rim: { on: true, maxDim: 900, close: 3, hues: [-0.045, -0.035, -0.025, -0.015, -0.005, 0.005], minFrac: 0.03, solid: 0.9, ratio: 0.25, score: 0.78, least: 0.02, along: 0.6, red: 0.65, redMost: 3, slack: 1.2, grid: 18, nearby: 4, levels: [0.3, 0.15, 0.05], few: 0.003, glareCost: 20, glareMost: 0.25, tint: 0.3 },
+    rim: { on: true, maxDim: 900, close: 3, hues: { from: -0.125, to: 0.085, step: 0.015 }, fresh: 0.01, minFrac: 0.03, solid: 0.9, ratio: 0.25, score: 0.78, least: 0.02, along: 0.6, red: 0.65, redMost: 3, slack: 1.2, grid: 18, nearby: 4, colour: 1.09, levels: [0.3, 0.15, 0.05], few: 0.003, glareCost: 20, glareMost: 0.25, tint: 0.3, blank: 0.56, striped: 0.66, second: 1 },
     whole: { on: true, sure: 24, turns: 4, near: 14, move: 3, finer: { below: 28, apart: 3, gain: 1.001 }, weak: 12, noise: 5.5, minAxis: 7.5, minBoth: 13, scanMin: 4.5, scanAmp: 3, starts: 14, reach: 36, minAmp: 1.2, blockAmp: 8, lit: { margin: 4, least: 12 } }, steps: { on: true, nodes: 5, lam: 0.05, floor: 3, tail: 12, along: 12, across: 3, lineLam: 4, leakLam: 0.02, leakMax: 0.4, stepFloor: 2, alikeMax: 0.49, unary: 0.3, cap: 9, sweeps: 3, rounds: 3, hold: 3, turns: 1, fitLight: 0.04, held: 6, lightCost: 0.011, inkCost: 2, apartGain: 0.5, better: 0.19, edgeCells: 0.01, lineRun: 12, lineCells: 60, lineGain: 0.02, doubts: 4, clear: 8, tries: 7, keep: 3, keepWithin: 0.4, different: 0.04, colours: 7, envRange: 1.3, startIters: 6, startSteps: 3 }, net: { on: true, rounds: 2, settle: 2, trust: 2.3, drop: 0.3, most: 9, least: -6 }, window: { in1: -1.54, in2: -0.973, out1: -1.84, out4: -1.31, out9: -1.16, even: 2.02, step: 1.89, uneven: -3.55, stepsOut: 3, edge: 2.42, photo: 0.864, photoAll: 6.86, rim: 4.56, tiles: 3.99, dither: 28.8, left: -2.7, lines: 3.27, share: 8.5, colSteps: [8.13, -0.746, 0.0872, 2.86, 4.02, -1.13, 4.53, -4.74], rowSteps: [2.59, -0.711, 0.729, 1.15, 1.17, -1.15, 0.981, 0.0706], rowTexture: [-18.4, 2.74, 4.64, 9.67, 18.4, 10.6, -3.15, -6.97], tileMax: 5 } };
   // GMM-style classifier with smooth spatial gain/offset field (bilinear spline, G x G nodes)
   function classifyGMM(rgb, nu, nv, opt) {
@@ -3587,6 +3587,8 @@
     const sample = (hs) => {
       const opt = { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1], hs };
       const s0 = sampleScreen(pyr, M, S, 0, 0, 160, 144, opt);
+      // (original Game Boy: the red as the bare rim says it has to be, see 20-bare-rim.js)
+      if (state.rim) { const { gain } = rimLight(state); for (let i = 0; i < s0.rgb.length; i += 3) s0.rgb[i] *= gain; }
       if (!pf) return s0;
       const s1 = sampleScreen(pyr, M, S, 0, 0, 160, 144, Object.assign({}, opt, { field: pf }));
       const m = purerParts(s0.rgb, s1.rgb, TUNE.panelPhase.regions, TUNE.panelPhase.margin);
@@ -3698,19 +3700,21 @@
   // the shades of its sketch are known (all but the band of the strip where the marker moves)
   function readAgain(state, labels, rgb) {
     const n = 160 * 144;
+    // (original Game Boy: the glare must not be taken for a shade, see 20-bare-rim.js)
+    const free = state.rim ? glareFree(state, rgb) : null;
     let known = null;
     if (state.album) {
       const T = albumTemplate();
-      let same = 0, m = 0;
       known = new Uint8Array(n).fill(255);
-      for (let i = 0; i < n; i++) if (T.level[i] >= 0 && !(i >= 134 * 160 && i < 140 * 160)) { known[i] = state.inverted ? 3 - T.level[i] : T.level[i]; m++; if ((labels[i] >= 2) === (known[i] >= 2)) same++; }
-      if (same < 0.85 * m) known = null; // another design
+      for (let i = 0; i < n; i++) if (T.level[i] >= 0 && !(i >= 134 * 160 && i < 140 * 160)) known[i] = state.inverted ? 3 - T.level[i] : T.level[i];
+      const same = (l) => { let s = 0, m = 0; for (let i = 0; i < n; i++) if (known[i] < 4) { m++; if ((l[i] >= 2) === (known[i] >= 2)) s++; } return s / m; };
+      if (![labels].concat(free ? free.starts : []).some((l) => same(l) >= 0.85)) known = null; // another design
       // the number of the picture, in the band above it, is white on black
       else for (let y = 3; y < 16; y++) for (let x = 16; x < 61; x++) if (known[y * 160 + x] === 255) known[y * 160 + x] = 4;
     }
-    // (original Game Boy: glare must not be taken for a shade, see 20-bare-rim.js)
-    const free = state.rim ? glareFree(state, rgb) : null, r = readTones(rgb, 160, 144, labels, Object.assign({ known, start: state.moved }, free)), best = r.better > TUNE.steps.better ? r : null;
-    return (TUNE.net.on && correctTones(rgb, best ? best.raw : labels, known, free)) || best;
+    if (free) return readByRim(state, rgb, known, free);
+    const r = readTones(rgb, 160, 144, labels, { known, start: state.moved }), best = r.better > TUNE.steps.better ? r : null;
+    return (TUNE.net.on && correctTones(rgb, best ? best.raw : labels, known)) || best;
   }
 
   // Album picture under very uneven light (see frameLight): the frame's sketch also tells whether the cells are read a
@@ -4795,21 +4799,18 @@
 
   // Read the shades of nu x nv cells. now: the reading there is. A quick fit from it and from each different start, then
   // the steps between neighbours for the best ones; better: how much more than the reading there is the best one's mark is.
-  // known: shades known beforehand (see toneModel); start: the only other reading to try; starts: other readings to try, in
-  // place of the usual ones; cost: what to take off the mark of a reading for something else
-  // (20-bare-rim.js); keep: the shades are not put in order of brightness
+  // known: shades known beforehand (see toneModel); start: the only other reading to try
   function readTones(rgb, nu, nv, now, opt) {
     opt = opt || {};
     const o = TUNE.steps, n = nu * nv, tried = [], far = (a, b) => { let d = 0; for (let i = 0; i < n; i++) if (a[i] !== b[i]) d++; return d > o.different * n; };
     const quick = (from) => { const t = { from, model: toneModel(rgb, nu, nv, opt.known) }; t.model.start(from); t.model.turns(o.hold, true); t.model.turns(o.turns, false); t.model.label(); t.fit = t.model.fitness() - o.fitLight * t.model.lightSize(); tried.push(t); return t; };
     // (all marked alike: the light worked out anew for the labels, held as they are)
-    const mark = (labels) => { const m = toneModel(rgb, nu, nv, opt.known); m.start(labels); m.turns(o.held, true); return m.mark() - (opt.cost ? opt.cost(labels) : 0); };
-    const finish = (t) => { t.model.settle(o.rounds); t.apart = t.model.apart(); t.r = t.model.result(opt.keep); };
+    const mark = (labels) => { const m = toneModel(rgb, nu, nv, opt.known); m.start(labels); m.turns(o.held, true); return m.mark(); };
+    const finish = (t) => { t.model.settle(o.rounds); t.apart = t.model.apart(); t.r = t.model.result(); };
     const own = quick(now);
     finish(own);
     // (shades far apart from each other leave no room for another reading)
     if (opt.start) finish(quick(opt.start));
-    else if (opt.starts) for (const s of opt.starts) finish(quick(s));
     else if (own.apart < o.clear) {
       for (const s of toneStarts(rgb, nu, nv)) { if (tried.length >= o.tries) break; const l = s.labels(); if (tried.every((t) => far(t.from, l))) quick(l); }
       const rest = tried.slice(1).sort((p, q) => q.fit - p.fit);
@@ -4820,7 +4821,7 @@
     let best = done.sort((p, q) => q.better - p.better)[0];
     const found = best.r.raw;
     for (const by of [-1, 1]) { const plain = withoutLines(found, nu, nv, by); if (!plain) continue; const t = quick(plain); finish(t); t.better = mark(t.r.raw) - m0; if (t.better > best.better + o.lineGain) best = t; }
-    if (!opt.known && !opt.keep) edgeShades(best.r.labels, nu, nv);
+    if (!opt.known) edgeShades(best.r.labels, nu, nv);
     return Object.assign(best.r, { better: best.better, apart: best.apart, own: best === own, tried: opt.debug ? tried : tried.length });
   }
   // ---------------------------------------------------------------- a small neural network that corrects the shades
@@ -5223,14 +5224,15 @@
     return (net = loadNet(TONE_NET.layers, new Int8Array(bytes(TONE_NET.weights)), new Float32Array(bytes(TONE_NET.scales))));
   }
 
-  // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
-  // reading: the mark of the light model, and how likely the network finds its shades. A reading the light model likes much
-  // less than the one there was is never taken, however sure the network is. free: see glareFree in 20-bare-rim.js
-  function correctTones(rgb, now, known, free) {
+  // The network and the light model on the same cells. shades: how likely each shade is, given a reading; mark: the mark the
+  // light model gives a reading, and that and how likely the network finds its shades together; turn: the reading the light
+  // model works out with the network's hint, and what both say of it. keep: see result in toneModel
+  function toneTurns(rgb, known, keep) {
     const o = TUNE.net,
       n = CELLS,
       N = toneNet(),
-      F = netClues(rgb);
+      F = netClues(rgb),
+      shades = (labels) => netShades(N, F, labels);
     const mark = (labels, P) => {
       const m = toneModel(rgb, NU, NV, known);
       m.start(labels);
@@ -5242,14 +5244,10 @@
           s += Math.max(o.least, Math.log(P[4 * i + labels[i]] + 1e-30));
           c++;
         }
-      const light = m.mark() - (free ? free.cost(labels) : 0);
+      const light = m.mark();
       return { light, total: light + (o.trust * s) / Math.max(1, c) };
     };
-    let P = netShades(N, F, now),
-      best = null;
-    const from = mark(now, P);
-    let top = from.total;
-    for (let t = 0; t < o.rounds; t++) {
+    const turn = (P) => {
       const first = new Uint8Array(n),
         m = toneModel(
           rgb,
@@ -5262,13 +5260,29 @@
       m.start(first);
       m.turns(TUNE.steps.held, true);
       m.settle(o.settle);
-      const r = m.result(!!free),
-        apart = m.apart();
-      P = netShades(N, F, r.raw);
-      const s = mark(r.raw, P);
+      const r = m.result(keep),
+        apart = m.apart(),
+        next = shades(r.raw);
+      return Object.assign({ r, apart, P: next }, mark(r.raw, next));
+    };
+    return { shades, mark, turn };
+  }
+
+  // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
+  // reading. A reading the light model likes much less than the one there was is never taken, however sure the network is
+  function correctTones(rgb, now, known) {
+    const o = TUNE.net,
+      both = toneTurns(rgb, known);
+    let P = both.shades(now),
+      best = null;
+    const from = both.mark(now, P);
+    let top = from.total;
+    for (let t = 0; t < o.rounds; t++) {
+      const s = both.turn(P);
+      P = s.P;
       if (s.total > top && s.light > from.light - o.drop) {
         top = s.total;
-        best = Object.assign(r, { better: s.total - from.total, apart });
+        best = Object.assign(s.r, { better: s.total - from.total, apart: s.apart });
       }
     }
     return best;
@@ -5333,10 +5347,14 @@
     const o = TUNE.rim, full = pyr[0], L = pyr.find((l) => l.rgba && Math.max(l.w, l.h) <= o.maxDim) || full, W = L.w, H = L.h, f = 1 << L.k, C = new Float32Array(W * H), r = o.close, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     for (let i = 0; i < W * H; i++) C[i] = redness(L.rgba[4 * i], L.rgba[4 * i + 1], L.rgba[4 * i + 2]);
     const hueAt = (p) => { const x = Math.round(p[0]), y = Math.round(p[1]); return x < 0 || y < 0 || x >= W || y >= H ? NaN : C[y * W + x]; };
-    let best = null;
-    for (const t of o.hues) {
-      let B = new Uint8Array(W * H);
-      for (let i = 0; i < W * H; i++) B[i] = C[i] < t ? 1 : 0;
+    // (phones do not agree on how red the rim is, but it is always redder than the pixels: several hues are tried between
+    // the two, except those that would mark the same places as the one before, or nearly nothing, or nearly everything)
+    let best = null, last = 0;
+    for (let t = o.hues.from; t < o.hues.to + 1e-6; t += o.hues.step) {
+      let B = new Uint8Array(W * H), under = 0;
+      for (let i = 0; i < W * H; i++) if (C[i] < t) { B[i] = 1; under++; }
+      if (under < (last || o.minFrac * W * H) + o.fresh * W * H || under > (1 - o.fresh) * W * H) continue;
+      last = under;
       B = quadFillHoles(quadMorph(quadMorph(B, W, H, r, 1), W, H, r, 0), W, H);
       B = quadMorph(quadMorph(B, W, H, r, 0), W, H, r, 1);
       for (const pts of quadComponents(B, W, H)) {
@@ -5400,6 +5418,10 @@
   function rimLight(state) {
     if (state.rimLight) return state.rimLight;
     const nu = 160, nv = 144, W = nu + 4, c = sampleScreen(state.pyr, state.M, state.S, -2, -2, W, nv + 4, { pitch: state.pitch, minPitch: 5, K: 4, lo: 0.28, hi: 0.72 }).rgb;
+    // phones do not agree on how red things are, but the rim is of the same colour on every Game Boy: the red that makes it so
+    const redOf = []; for (let y = -2; y < nv + 2; y++) for (let x = -2; x < nu + 2; x++) if (x < 0 || y < 0 || x >= nu || y >= nv) { const i = 3 * ((y + 2) * W + x + 2); redOf.push(c[i] / Math.max(1, c[i + 1])); }
+    const gain = TUNE.rim.colour / Math.max(0.2, middleOf(redOf));
+    for (let i = 0; i < c.length; i += 3) c[i] *= gain;
     const at = (x, y, q) => c[3 * ((y + 2) * W + x + 2) + q], even = (a) => {
       const m = a.map((_, i) => middleOf(a.slice(Math.max(0, i - 6), i + 7)));
       return m.map((_, i) => { let s = 0, z = 0; for (let j = Math.max(0, i - 12); j <= Math.min(m.length - 1, i + 12); j++) { const g = Math.exp(-0.5 * ((i - j) / 6) ** 2); s += g * m[j]; z += g; } return s / z; });
@@ -5410,14 +5432,13 @@
       for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const d = [1 / (x + 0.5), 1 / (nu - 0.5 - x), 1 / (y + 0.5), 1 / (nv - 0.5 - y)]; out[y * nu + x] = Math.max(1, (d[0] * l[y] + d[1] * r[y] + d[2] * t[x] + d[3] * b[x]) / (d[0] + d[1] + d[2] + d[3])); }
       return out;
     };
-    return (state.rimLight = { red: carry(0), blue: carry(2) });
+    return (state.rimLight = { gain, red: carry(0), blue: carry(2) });
   }
 
-  // Reading the shades of such a screen. The glare on it (scratches, the sky) has no colour of its own, and ink takes the
-  // yellow out of the light: what is left of the red over the blue tells the shades whatever the glare, though with
-  // more noise. starts: rough readings from that alone, for readTones; cost: how much of a reading is glare taken for a shade,
-  // that is, two shades one after the other of the same colour, one just lighter than the other; keep: the lightest cells are
-  // often glare, not white
+  // Rough readings of such a screen, whatever its glare. The glare (scratches, the sky) has no colour of its own, and ink
+  // takes the yellow out of the light: what is left of the red over the blue tells the shades, though with more noise. starts:
+  // rough readings from that alone; cost: how much of a reading is glare taken for a shade, that is, two shades one after the
+  // other of the same colour, one just lighter than the other
   function glareFree(state, rgb) {
     const o = TUNE.rim, n = 160 * 144, light = rimLight(state), X = new Float32Array(n);
     for (let i = 0; i < n; i++) X[i] = (rgb[3 * i] - rgb[3 * i + 2]) / Math.max(0.1 * light.red[i], light.red[i] - light.blue[i]);
@@ -5428,7 +5449,7 @@
       for (let t = 0; t < 20; t++) { const s = c.map(() => [0, 0]); for (const v of X) { const g = s[near(v)]; g[0] += v; g[1]++; } c = c.map((v, k) => (s[k][1] ? s[k][0] / s[k][1] : v)); }
       return Uint8Array.from(X, (v) => to[near(v)]);
     };
-    const starts = [Uint8Array.from(X, (v) => (v > o.levels[0] ? 0 : v > o.levels[1] ? 1 : v > o.levels[2] ? 2 : 3)), groups([0, 1, 3]), groups([0, 3])];
+    const starts = [Uint8Array.from(X, (v) => (v > o.levels[0] ? 0 : v > o.levels[1] ? 1 : v > o.levels[2] ? 2 : 3)), groups([0, 1, 3]), groups([0, 3]), groups([0, 1, 2, 3])];
     const cost = (labels) => {
       const red = [[], [], [], []], blue = [[], [], [], []];
       for (let i = 0; i < n; i++) { const k = labels[i]; if (k < 4) { red[k].push(rgb[3 * i] / light.red[i]); blue[k].push(rgb[3 * i + 2] / light.red[i]); } }
@@ -5437,7 +5458,37 @@
       for (let q = 1; q < has.length; q++) { const j = has[q - 1], k = has[q], step = r[j] - r[k], tint = step - (b[j] - b[k]); if (step < o.glareMost && tint < o.tint * Math.max(0.05, Math.abs(step))) s += Math.min(red[j].length, red[k].length) / n; }
       return o.glareCost * s;
     };
-    return { starts, cost, keep: true };
+    return { starts, cost };
+  }
+
+  // Is this something the network has not learnt from? A screen that is blank but for a few letters (by two of the rough
+  // readings at least), or stripes and nothing else
+  function plainScreen(readings) {
+    const o = TUNE.rim, nu = 160, nv = 144;
+    const flat = (l) => { // cells with only their own shade two cells around
+      let s = 0;
+      for (let y = 2; y < nv - 2; y++) for (let x = 2; x < nu - 2; x++) { const k = l[y * nu + x]; let same = 1; for (let v = -2; same && v < 3; v++) for (let u = -2; u < 3; u++) if (l[(y + v) * nu + x + u] !== k) { same = 0; break; } s += same; }
+      return s / ((nu - 4) * (nv - 4));
+    };
+    const edges = (l) => { let s = 0; for (let y = 0, i = 0; y < nv; y++) for (let x = 0; x < nu; x++, i++) if ((x && l[i - 1] !== l[i]) || (x + 1 < nu && l[i + 1] !== l[i]) || (y && l[i - nu] !== l[i]) || (y + 1 < nv && l[i + nu] !== l[i])) s++; return s / (nu * nv); };
+    return readings.map(flat).sort((a, b) => b - a)[1] > o.blank || Math.min(...readings.map(edges)) > o.striped;
+  }
+
+  // Reading the shades of such a screen: under so much glare the reading of the colours (06, 08) is of no use, and one rough
+  // reading leads to the right shades where another goes astray. So the light model, and then the network with it, work every
+  // one of them out, and the one that ends up best is taken. The lightest cells are often glare: the shades keep their place
+  function readByRim(state, rgb, known, free) {
+    const o = TUNE.rim, t = TUNE.steps, model = () => toneModel(rgb, 160, 144, known), less = (s) => { const c = free.cost(s.r.raw); s.light -= c; s.total -= c; return s; };
+    const rough = (state.moved ? [state.moved] : free.starts).map((from) => { const m = model(); m.start(from); m.turns(t.hold, true); m.turns(t.turns, false); m.settle(t.rounds); return { r: m.result(true), apart: m.apart() }; });
+    if (!state.moved) state.plain = plainScreen(rough.map((s) => s.r.raw));
+    let all;
+    if (state.plain || !TUNE.net.on) all = rough.map((s) => { const m = model(); m.start(s.r.raw); m.turns(t.held, true); const light = m.mark(); return less(Object.assign(s, { light, total: light })); });
+    else {
+      const both = toneTurns(rgb, known, true), first = rough.map((s) => less(both.turn(both.shades(s.r.raw)))), top = Math.max(...first.map((s) => s.total));
+      all = first.concat(first.filter((s) => s.total > top - o.second).map((s) => less(both.turn(s.P))));
+    }
+    const best = all.reduce((a, b) => (b.total > a.total ? b : a));
+    return Object.assign(best.r, { better: 0, apart: best.apart, tried: all.length });
   }
   function screenCorners(state) {
     const { M, S } = state;
@@ -5549,6 +5600,7 @@
     const last = state.result.labels, moved = new Uint8Array(160 * 144).fill(255);
     for (let y = 0; y < 144; y++) for (let x = 0; x < 160; x++) { const i = x + dx, j = y + dy; if (i >= 0 && j >= 0 && i < 160 && j < 144) moved[y * 160 + x] = state.inverted ? 3 - last[j * 160 + i] : last[j * 160 + i]; }
     state.moved = moved;
+    state.rimLight = null; // (measured around the window)
     const cls = classifyScreen(state);
     state.moved = null;
     state.result = cls;
@@ -6211,4 +6263,4 @@ self.onmessage = (e) => {
 </script>
 </body>
 </html>
-<!-- Built from src/ by build.js: edit src/, not this file. sha256 254e97fd1771b3c081f3daa27ac863fa09425f78f522380e2b67b6d98fbaba35 -->
+<!-- Built from src/ by build.js: edit src/, not this file. sha256 a740bd6f1fc459080cd3ccf76357cbf20695dd5057b63e17c81af1fcfc500b87 -->
