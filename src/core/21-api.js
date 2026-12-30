@@ -159,9 +159,10 @@
       if (Math.abs(d[0]) <= 6 && Math.abs(d[1]) <= 6) { S = pl.S; hasPhoto = true; inverted = pl.inverted; album = !!pl.album; }
     }
     const state = { pyr, M, S, pitch, hasPhoto, inverted, mode: hasPhoto ? 'photo' : 'screen', rotation: 0, region, w, h, album };
-    // (original Game Boy: the light of the bare rim around these corners helps with the shades, see 20-bare-rim.js)
-    const patch = TUNE.rim.on ? pixelPatch(pyr) : null, at = screenCorners(state).screen;
-    if (patch && patch.corners.every((p, i) => Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) < TUNE.rim.nearby * pitch)) state.rim = patch.sides;
+    // (original Game Boy: the light of the bare rim around these corners helps with the shades, see 20-bare-rim.js. A side that
+    // does not show the rim says nothing of its two corners)
+    const o = TUNE.rim, patch = o.on ? pixelPatch(pyr) : null, at = screenCorners(state).screen, blind = patch && patch.lost >= 0 ? RIM_ENDS[patch.lost] : [];
+    if (patch && patch.corners.every((p, i) => blind.includes(i) || Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) < o.nearby * pitch)) state.rim = patch.sides.map((s, i) => i !== patch.lost && s.yellow >= o.yellow);
     const cls = classifyScreen(state);
     state.result = cls;
     return { ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, hasPhoto, mode: state.mode, inverted, corners: screenCorners(state), pitch, quality: { tiles: lk.nGood || 0, rms: lk.rms || 0, lowConfidence: cls.lowConfidence } };

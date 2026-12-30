@@ -141,7 +141,7 @@
       // the number of the picture, in the band above it, is white on black
       else for (let y = 3; y < 16; y++) for (let x = 16; x < 61; x++) if (known[y * 160 + x] === 255) known[y * 160 + x] = 4;
     }
-    if (free) return readByRim(state, rgb, known, free);
+    if (free) return readByRim(state, rgb, known, free, labels);
     const r = readTones(rgb, 160, 144, labels, { known, start: state.moved }), best = r.better > TUNE.steps.better ? r : null;
     return (TUNE.net.on && correctTones(rgb, best ? best.raw : labels, known)) || best;
   }
