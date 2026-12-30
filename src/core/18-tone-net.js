@@ -398,14 +398,15 @@
     return (net = loadNet(TONE_NET.layers, new Int8Array(bytes(TONE_NET.weights)), new Float32Array(bytes(TONE_NET.scales))));
   }
 
-  // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
-  // reading: the mark of the light model, and how likely the network finds its shades. A reading the light model likes much
-  // less than the one there was is never taken, however sure the network is. free: see glareFree in 20-bare-rim.js
-  function correctTones(rgb, now, known, free) {
+  // The network and the light model on the same cells. shades: how likely each shade is, given a reading; mark: the mark the
+  // light model gives a reading, and that and how likely the network finds its shades together; turn: the reading the light
+  // model works out with the network's hint, and what both say of it. keep: see result in toneModel
+  function toneTurns(rgb, known, keep) {
     const o = TUNE.net,
       n = CELLS,
       N = toneNet(),
-      F = netClues(rgb);
+      F = netClues(rgb),
+      shades = (labels) => netShades(N, F, labels);
     const mark = (labels, P) => {
       const m = toneModel(rgb, NU, NV, known);
       m.start(labels);
@@ -417,14 +418,10 @@
           s += Math.max(o.least, Math.log(P[4 * i + labels[i]] + 1e-30));
           c++;
         }
-      const light = m.mark() - (free ? free.cost(labels) : 0);
+      const light = m.mark();
       return { light, total: light + (o.trust * s) / Math.max(1, c) };
     };
-    let P = netShades(N, F, now),
-      best = null;
-    const from = mark(now, P);
-    let top = from.total;
-    for (let t = 0; t < o.rounds; t++) {
+    const turn = (P) => {
       const first = new Uint8Array(n),
         m = toneModel(
           rgb,
@@ -437,13 +434,29 @@
       m.start(first);
       m.turns(TUNE.steps.held, true);
       m.settle(o.settle);
-      const r = m.result(!!free),
-        apart = m.apart();
-      P = netShades(N, F, r.raw);
-      const s = mark(r.raw, P);
+      const r = m.result(keep),
+        apart = m.apart(),
+        next = shades(r.raw);
+      return Object.assign({ r, apart, P: next }, mark(r.raw, next));
+    };
+    return { shades, mark, turn };
+  }
+
+  // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
+  // reading. A reading the light model likes much less than the one there was is never taken, however sure the network is
+  function correctTones(rgb, now, known) {
+    const o = TUNE.net,
+      both = toneTurns(rgb, known);
+    let P = both.shades(now),
+      best = null;
+    const from = both.mark(now, P);
+    let top = from.total;
+    for (let t = 0; t < o.rounds; t++) {
+      const s = both.turn(P);
+      P = s.P;
       if (s.total > top && s.light > from.light - o.drop) {
         top = s.total;
-        best = Object.assign(r, { better: s.total - from.total, apart });
+        best = Object.assign(s.r, { better: s.total - from.total, apart: s.apart });
       }
     }
     return best;

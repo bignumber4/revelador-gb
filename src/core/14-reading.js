@@ -16,6 +16,8 @@
     const sample = (hs) => {
       const opt = { pitch, minPitch: 5, K: win[2] || 4, lo: win[0], hi: win[1], hs };
       const s0 = sampleScreen(pyr, M, S, 0, 0, 160, 144, opt);
+      // (original Game Boy: the red as the bare rim says it has to be, see 20-bare-rim.js)
+      if (state.rim) { const { gain } = rimLight(state); for (let i = 0; i < s0.rgb.length; i += 3) s0.rgb[i] *= gain; }
       if (!pf) return s0;
       const s1 = sampleScreen(pyr, M, S, 0, 0, 160, 144, Object.assign({}, opt, { field: pf }));
       const m = purerParts(s0.rgb, s1.rgb, TUNE.panelPhase.regions, TUNE.panelPhase.margin);
@@ -127,19 +129,21 @@
   // the shades of its sketch are known (all but the band of the strip where the marker moves)
   function readAgain(state, labels, rgb) {
     const n = 160 * 144;
+    // (original Game Boy: the glare must not be taken for a shade, see 20-bare-rim.js)
+    const free = state.rim ? glareFree(state, rgb) : null;
     let known = null;
     if (state.album) {
       const T = albumTemplate();
-      let same = 0, m = 0;
       known = new Uint8Array(n).fill(255);
-      for (let i = 0; i < n; i++) if (T.level[i] >= 0 && !(i >= 134 * 160 && i < 140 * 160)) { known[i] = state.inverted ? 3 - T.level[i] : T.level[i]; m++; if ((labels[i] >= 2) === (known[i] >= 2)) same++; }
-      if (same < 0.85 * m) known = null; // another design
+      for (let i = 0; i < n; i++) if (T.level[i] >= 0 && !(i >= 134 * 160 && i < 140 * 160)) known[i] = state.inverted ? 3 - T.level[i] : T.level[i];
+      const same = (l) => { let s = 0, m = 0; for (let i = 0; i < n; i++) if (known[i] < 4) { m++; if ((l[i] >= 2) === (known[i] >= 2)) s++; } return s / m; };
+      if (![labels].concat(free ? free.starts : []).some((l) => same(l) >= 0.85)) known = null; // another design
       // the number of the picture, in the band above it, is white on black
       else for (let y = 3; y < 16; y++) for (let x = 16; x < 61; x++) if (known[y * 160 + x] === 255) known[y * 160 + x] = 4;
     }
-    // (original Game Boy: glare must not be taken for a shade, see 20-bare-rim.js)
-    const free = state.rim ? glareFree(state, rgb) : null, r = readTones(rgb, 160, 144, labels, Object.assign({ known, start: state.moved }, free)), best = r.better > TUNE.steps.better ? r : null;
-    return (TUNE.net.on && correctTones(rgb, best ? best.raw : labels, known, free)) || best;
+    if (free) return readByRim(state, rgb, known, free);
+    const r = readTones(rgb, 160, 144, labels, { known, start: state.moved }), best = r.better > TUNE.steps.better ? r : null;
+    return (TUNE.net.on && correctTones(rgb, best ? best.raw : labels, known)) || best;
   }
 
   // Album picture under very uneven light (see frameLight): the frame's sketch also tells whether the cells are read a

@@ -56,10 +56,14 @@
     const o = TUNE.rim, full = pyr[0], L = pyr.find((l) => l.rgba && Math.max(l.w, l.h) <= o.maxDim) || full, W = L.w, H = L.h, f = 1 << L.k, C = new Float32Array(W * H), r = o.close, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     for (let i = 0; i < W * H; i++) C[i] = redness(L.rgba[4 * i], L.rgba[4 * i + 1], L.rgba[4 * i + 2]);
     const hueAt = (p) => { const x = Math.round(p[0]), y = Math.round(p[1]); return x < 0 || y < 0 || x >= W || y >= H ? NaN : C[y * W + x]; };
-    let best = null;
-    for (const t of o.hues) {
-      let B = new Uint8Array(W * H);
-      for (let i = 0; i < W * H; i++) B[i] = C[i] < t ? 1 : 0;
+    // (phones do not agree on how red the rim is, but it is always redder than the pixels: several hues are tried between
+    // the two, except those that would mark the same places as the one before, or nearly nothing, or nearly everything)
+    let best = null, last = 0;
+    for (let t = o.hues.from; t < o.hues.to + 1e-6; t += o.hues.step) {
+      let B = new Uint8Array(W * H), under = 0;
+      for (let i = 0; i < W * H; i++) if (C[i] < t) { B[i] = 1; under++; }
+      if (under < (last || o.minFrac * W * H) + o.fresh * W * H || under > (1 - o.fresh) * W * H) continue;
+      last = under;
       B = quadFillHoles(quadMorph(quadMorph(B, W, H, r, 1), W, H, r, 0), W, H);
       B = quadMorph(quadMorph(B, W, H, r, 0), W, H, r, 1);
       for (const pts of quadComponents(B, W, H)) {
@@ -123,6 +127,10 @@
   function rimLight(state) {
     if (state.rimLight) return state.rimLight;
     const nu = 160, nv = 144, W = nu + 4, c = sampleScreen(state.pyr, state.M, state.S, -2, -2, W, nv + 4, { pitch: state.pitch, minPitch: 5, K: 4, lo: 0.28, hi: 0.72 }).rgb;
+    // phones do not agree on how red things are, but the rim is of the same colour on every Game Boy: the red that makes it so
+    const redOf = []; for (let y = -2; y < nv + 2; y++) for (let x = -2; x < nu + 2; x++) if (x < 0 || y < 0 || x >= nu || y >= nv) { const i = 3 * ((y + 2) * W + x + 2); redOf.push(c[i] / Math.max(1, c[i + 1])); }
+    const gain = TUNE.rim.colour / Math.max(0.2, middleOf(redOf));
+    for (let i = 0; i < c.length; i += 3) c[i] *= gain;
     const at = (x, y, q) => c[3 * ((y + 2) * W + x + 2) + q], even = (a) => {
       const m = a.map((_, i) => middleOf(a.slice(Math.max(0, i - 6), i + 7)));
       return m.map((_, i) => { let s = 0, z = 0; for (let j = Math.max(0, i - 12); j <= Math.min(m.length - 1, i + 12); j++) { const g = Math.exp(-0.5 * ((i - j) / 6) ** 2); s += g * m[j]; z += g; } return s / z; });
@@ -133,14 +141,13 @@
       for (let y = 0; y < nv; y++) for (let x = 0; x < nu; x++) { const d = [1 / (x + 0.5), 1 / (nu - 0.5 - x), 1 / (y + 0.5), 1 / (nv - 0.5 - y)]; out[y * nu + x] = Math.max(1, (d[0] * l[y] + d[1] * r[y] + d[2] * t[x] + d[3] * b[x]) / (d[0] + d[1] + d[2] + d[3])); }
       return out;
     };
-    return (state.rimLight = { red: carry(0), blue: carry(2) });
+    return (state.rimLight = { gain, red: carry(0), blue: carry(2) });
   }
 
-  // Reading the shades of such a screen. The glare on it (scratches, the sky) has no colour of its own, and ink takes the
-  // yellow out of the light: what is left of the red over the blue tells the shades whatever the glare, though with
-  // more noise. starts: rough readings from that alone, for readTones; cost: how much of a reading is glare taken for a shade,
-  // that is, two shades one after the other of the same colour, one just lighter than the other; keep: the lightest cells are
-  // often glare, not white
+  // Rough readings of such a screen, whatever its glare. The glare (scratches, the sky) has no colour of its own, and ink
+  // takes the yellow out of the light: what is left of the red over the blue tells the shades, though with more noise. starts:
+  // rough readings from that alone; cost: how much of a reading is glare taken for a shade, that is, two shades one after the
+  // other of the same colour, one just lighter than the other
   function glareFree(state, rgb) {
     const o = TUNE.rim, n = 160 * 144, light = rimLight(state), X = new Float32Array(n);
     for (let i = 0; i < n; i++) X[i] = (rgb[3 * i] - rgb[3 * i + 2]) / Math.max(0.1 * light.red[i], light.red[i] - light.blue[i]);
@@ -151,7 +158,7 @@
       for (let t = 0; t < 20; t++) { const s = c.map(() => [0, 0]); for (const v of X) { const g = s[near(v)]; g[0] += v; g[1]++; } c = c.map((v, k) => (s[k][1] ? s[k][0] / s[k][1] : v)); }
       return Uint8Array.from(X, (v) => to[near(v)]);
     };
-    const starts = [Uint8Array.from(X, (v) => (v > o.levels[0] ? 0 : v > o.levels[1] ? 1 : v > o.levels[2] ? 2 : 3)), groups([0, 1, 3]), groups([0, 3])];
+    const starts = [Uint8Array.from(X, (v) => (v > o.levels[0] ? 0 : v > o.levels[1] ? 1 : v > o.levels[2] ? 2 : 3)), groups([0, 1, 3]), groups([0, 3]), groups([0, 1, 2, 3])];
     const cost = (labels) => {
       const red = [[], [], [], []], blue = [[], [], [], []];
       for (let i = 0; i < n; i++) { const k = labels[i]; if (k < 4) { red[k].push(rgb[3 * i] / light.red[i]); blue[k].push(rgb[3 * i + 2] / light.red[i]); } }
@@ -160,5 +167,35 @@
       for (let q = 1; q < has.length; q++) { const j = has[q - 1], k = has[q], step = r[j] - r[k], tint = step - (b[j] - b[k]); if (step < o.glareMost && tint < o.tint * Math.max(0.05, Math.abs(step))) s += Math.min(red[j].length, red[k].length) / n; }
       return o.glareCost * s;
     };
-    return { starts, cost, keep: true };
+    return { starts, cost };
+  }
+
+  // Is this something the network has not learnt from? A screen that is blank but for a few letters (by two of the rough
+  // readings at least), or stripes and nothing else
+  function plainScreen(readings) {
+    const o = TUNE.rim, nu = 160, nv = 144;
+    const flat = (l) => { // cells with only their own shade two cells around
+      let s = 0;
+      for (let y = 2; y < nv - 2; y++) for (let x = 2; x < nu - 2; x++) { const k = l[y * nu + x]; let same = 1; for (let v = -2; same && v < 3; v++) for (let u = -2; u < 3; u++) if (l[(y + v) * nu + x + u] !== k) { same = 0; break; } s += same; }
+      return s / ((nu - 4) * (nv - 4));
+    };
+    const edges = (l) => { let s = 0; for (let y = 0, i = 0; y < nv; y++) for (let x = 0; x < nu; x++, i++) if ((x && l[i - 1] !== l[i]) || (x + 1 < nu && l[i + 1] !== l[i]) || (y && l[i - nu] !== l[i]) || (y + 1 < nv && l[i + nu] !== l[i])) s++; return s / (nu * nv); };
+    return readings.map(flat).sort((a, b) => b - a)[1] > o.blank || Math.min(...readings.map(edges)) > o.striped;
+  }
+
+  // Reading the shades of such a screen: under so much glare the reading of the colours (06, 08) is of no use, and one rough
+  // reading leads to the right shades where another goes astray. So the light model, and then the network with it, work every
+  // one of them out, and the one that ends up best is taken. The lightest cells are often glare: the shades keep their place
+  function readByRim(state, rgb, known, free) {
+    const o = TUNE.rim, t = TUNE.steps, model = () => toneModel(rgb, 160, 144, known), less = (s) => { const c = free.cost(s.r.raw); s.light -= c; s.total -= c; return s; };
+    const rough = (state.moved ? [state.moved] : free.starts).map((from) => { const m = model(); m.start(from); m.turns(t.hold, true); m.turns(t.turns, false); m.settle(t.rounds); return { r: m.result(true), apart: m.apart() }; });
+    if (!state.moved) state.plain = plainScreen(rough.map((s) => s.r.raw));
+    let all;
+    if (state.plain || !TUNE.net.on) all = rough.map((s) => { const m = model(); m.start(s.r.raw); m.turns(t.held, true); const light = m.mark(); return less(Object.assign(s, { light, total: light })); });
+    else {
+      const both = toneTurns(rgb, known, true), first = rough.map((s) => less(both.turn(both.shades(s.r.raw)))), top = Math.max(...first.map((s) => s.total));
+      all = first.concat(first.filter((s) => s.total > top - o.second).map((s) => less(both.turn(s.P))));
+    }
+    const best = all.reduce((a, b) => (b.total > a.total ? b : a));
+    return Object.assign(best.r, { better: 0, apart: best.apart, tried: all.length });
   }
