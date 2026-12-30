@@ -442,8 +442,38 @@
     return { shades, mark, turn };
   }
 
+  // The labels with the areas changed that are better off with the shade next to theirs (see doubtful in toneModel), or null
+  // if none is. Once the light has settled around such an area nothing moves it, neither its cells one by one nor their
+  // neighbours, so each area is tried whole: it has to be better for the light model, and for both of them together
+  function mendAreas(rgb, now, known, both, total) {
+    const o = TUNE.net.areas,
+      light = (labels) => {
+        const m = toneModel(rgb, NU, NV, known);
+        m.start(labels);
+        m.turns(TUNE.steps.hold, true);
+        return m;
+      },
+      m = light(now),
+      list = m.doubtful(o),
+      before = m.mark(),
+      out = Uint8Array.from(now),
+      best = new Map();
+    for (const { cells, to } of list) {
+      const labels = Uint8Array.from(now);
+      for (const i of cells) labels[i] = to;
+      if (light(labels).mark() <= before) continue;
+      const gain = both.mark(labels, both.shades(labels)).total - total;
+      if (gain > Math.max(o.gain, best.get(cells) || 0)) {
+        best.set(cells, gain);
+        for (const i of cells) out[i] = to;
+      }
+    }
+    return best.size ? out : null;
+  }
+
   // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
-  // reading. A reading the light model likes much less than the one there was is never taken, however sure the network is
+  // reading; then the areas that are a shade off are mended, and they take one more turn. A reading the light model likes
+  // much less than the one there was is never taken, however sure the network is
   function correctTones(rgb, now, known) {
     const o = TUNE.net,
       both = toneTurns(rgb, known);
@@ -451,13 +481,22 @@
       best = null;
     const from = both.mark(now, P);
     let top = from.total;
-    for (let t = 0; t < o.rounds; t++) {
-      const s = both.turn(P);
+    const next = () => {
+      const s = both.turn(P),
+        better = s.total > top && s.light > from.light - o.drop;
       P = s.P;
-      if (s.total > top && s.light > from.light - o.drop) {
+      if (better) {
         top = s.total;
         best = Object.assign(s.r, { better: s.total - from.total, apart: s.apart });
       }
+      return better;
+    };
+    for (let t = 0; t < o.rounds; t++) next();
+    for (let t = 0; t < o.areas.rounds; t++) {
+      const mended = mendAreas(rgb, best ? best.raw : now, known, both, top);
+      if (!mended) break;
+      P = both.shades(mended);
+      if (!next()) break;
     }
     return best;
   }

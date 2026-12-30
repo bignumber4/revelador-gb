@@ -309,7 +309,26 @@
       order.forEach((k, r) => { rank[k] = r; });
       return { labels: lab.map((k) => rank[k]), raw: lab.slice(), conf, centers: order.map((k) => mu[k]), fit: fitness(), energy, alike: [bh, bv], noise: Math.sqrt((Cp[0] + Cp[4] + Cp[8]) / 3) };
     };
-    return { start, turns, label, fitness, lightSize, settle, mark, apart, result };
+    // Whole areas of a shade that may be of the one next to it: a soft shadow, or a glow, that was taken for picture. Along
+    // the border between two shades the photo steps from one to the other; around such an area it steps clearly less
+    const doubtful = (o) => {
+      const I = inv3(Array.from(Cp)).inv, area = new Int32Array(n).fill(-1), all = [], out = [];
+      const beside = (i) => { const x = i % nu, l = []; if (x) l.push(i - 1); if (x + 1 < nu) l.push(i + 1); if (i >= nu) l.push(i - nu); if (i + nu < n) l.push(i + nu); return l; };
+      for (let s = 0; s < n; s++) if (area[s] < 0) { const cells = [s]; area[s] = all.length; for (const i of cells) for (const j of beside(i)) if (area[j] < 0 && lab[j] === lab[s]) { area[j] = all.length; cells.push(j); } all.push(cells); }
+      const seen = (i, c) => rgb[3 * i + c] - row[3 * i + c] - col[3 * i + c], due = (i, c) => g[i] * self[c] * mu[lab[i]][c] + leak[3 * i + c];
+      all.forEach((cells, a) => {
+        if (cells.length < o.least) return;
+        const k = lab[cells[0]], sum = [0, 1, 2, 3].map(() => [0, 0, 0]); // for each shade beyond: the step seen, the step due, and how long the border is
+        for (const i of cells) for (const j of beside(i)) if (area[j] !== a) {
+          const d = [0, 1, 2].map((c) => due(i, c) - due(j, c)), t = sum[lab[j]];
+          for (let c = 0; c < 3; c++) { const z = I[3 * c] * d[0] + I[3 * c + 1] * d[1] + I[3 * c + 2] * d[2]; t[0] += z * (seen(i, c) - seen(j, c)); t[1] += z * d[c]; }
+          t[2]++;
+        }
+        for (const to of [k - 1, k + 1]) { const t = sum[to]; if (t && t[2] >= o.edge && t[0] < o.seen * t[1]) out.push({ cells, to, lack: t[2] * (1 - t[0] / t[1]) }); }
+      });
+      return out.sort((p, q) => q.lack - p.lack).slice(0, o.tries); // those that lack most of their border first
+    };
+    return { start, turns, label, fitness, lightSize, settle, mark, apart, result, doubtful };
   }
 
   // Rough readings to start from: the cells' colours on one cell in nine, as they are and with the light envelope divided
