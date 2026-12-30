@@ -400,7 +400,8 @@
 
   // The network and the light model on the same cells. shades: how likely each shade is, given a reading; mark: the mark the
   // light model gives a reading, and that and how likely the network finds its shades together; turn: the reading the light
-  // model works out with the network's hint, and what both say of it. keep: see result in toneModel
+  // model works out with the network's hint, and what both say of it; asIs: the same for a reading left as it is. keep: see
+  // result in toneModel
   function toneTurns(rgb, known, keep) {
     const o = TUNE.net,
       n = CELLS,
@@ -421,6 +422,12 @@
       const light = m.mark();
       return { light, total: light + (o.trust * s) / Math.max(1, c) };
     };
+    const read = (m) => {
+      const r = m.result(keep),
+        apart = m.apart(),
+        P = shades(r.raw);
+      return Object.assign({ r, apart, P }, mark(r.raw, P));
+    };
     const turn = (P) => {
       const first = new Uint8Array(n),
         m = toneModel(
@@ -434,12 +441,15 @@
       m.start(first);
       m.turns(TUNE.steps.held, true);
       m.settle(o.settle);
-      const r = m.result(keep),
-        apart = m.apart(),
-        next = shades(r.raw);
-      return Object.assign({ r, apart, P: next }, mark(r.raw, next));
+      return read(m);
     };
-    return { shades, mark, turn };
+    const asIs = (labels) => {
+      const m = toneModel(rgb, NU, NV, known);
+      m.start(labels);
+      m.turns(TUNE.steps.held, true);
+      return read(m);
+    };
+    return { shades, mark, turn, asIs };
   }
 
   // The labels with the areas changed that are better off with the shade next to theirs (see doubtful in toneModel), or null
@@ -472,8 +482,9 @@
   }
 
   // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
-  // reading; then the areas that are a shade off are mended, and they take one more turn. A reading the light model likes
-  // much less than the one there was is never taken, however sure the network is
+  // reading; then the areas that are a shade off are mended. The rest of the picture is read again only if it is clearly
+  // better for it: the light has moved with the area. A reading the light model likes much less than the one there was is
+  // never taken, however sure the network is
   function correctTones(rgb, now, known) {
     const o = TUNE.net,
       both = toneTurns(rgb, known);
@@ -481,22 +492,23 @@
       best = null;
     const from = both.mark(now, P);
     let top = from.total;
-    const next = () => {
-      const s = both.turn(P),
-        better = s.total > top && s.light > from.light - o.drop;
-      P = s.P;
-      if (better) {
-        top = s.total;
-        best = Object.assign(s.r, { better: s.total - from.total, apart: s.apart });
-      }
-      return better;
+    const take = (s, gain) => {
+      if (!(s.total > top + gain && s.light > from.light - o.drop)) return false;
+      top = s.total;
+      best = Object.assign(s.r, { better: s.total - from.total, apart: s.apart });
+      return true;
     };
-    for (let t = 0; t < o.rounds; t++) next();
+    for (let t = 0; t < o.rounds; t++) {
+      const s = both.turn(P);
+      P = s.P;
+      take(s, 0);
+    }
     for (let t = 0; t < o.areas.rounds; t++) {
       const mended = mendAreas(rgb, best ? best.raw : now, known, both, top);
       if (!mended) break;
-      P = both.shades(mended);
-      if (!next()) break;
+      const s = both.asIs(mended),
+        taken = take(s, 0);
+      if (!take(both.turn(s.P), taken ? o.areas.again : 0) && !taken) break;
     }
     return best;
   }
