@@ -408,6 +408,26 @@
     return { state, lock: [f.cu, f.cv], agree: gridAgreement(pyr, grid, S, state.pitch) };
   }
 
+  // When the pixels show too little for that search: the lit part of the photo (findScreenQuad), as the screen with some
+  // margin around it. The light of a Game Boy Light, for one, goes about three cells beyond the pixels on every side. Every
+  // margin of a few cells is fitted, and the one that follows the borders of the cells best stays, if it does well enough
+  function placeLit(pyr, rgba, w, h, opt) {
+    const o = TUNE.whole.lit, q = findScreenQuad(rgba, w, h), S = { a: [1, 0, 0, 1], b: [-80, -72], r: 0 };
+    if (!q) return null;
+    const H = hFromQuad(q.corners);
+    let best = null;
+    for (let x = 0; x <= o.margin; x++) for (let y = 0; y <= o.margin; y++) {
+      const f = fitCells(pyr, hMul(H, [160 / (160 + 2 * x), 0, 80, 0, 144 / (144 + 2 * y), 72, 0, 0, 1]), 160, 144);
+      if (!f) continue;
+      const agree = gridAgreement(pyr, f.M, S, latticePitch(f.M.H));
+      if (!best || agree[0] + agree[1] > best.agree[0] + best.agree[1]) best = { M: f.M, agree };
+    }
+    if (!best || best.agree[0] + best.agree[1] < o.least) return null;
+    const at = placeWindow(pyr, best.M, latticePitch(best.M.H), { u0: -81, v0: -73, nu: 162, nv: 146 }, { album: opt.album, rotations: false });
+    const state = { pyr, M: best.M, S: at.album ? at.S : S, pitch: latticePitch(best.M.H), hasPhoto: at.hasPhoto, inverted: at.hasPhoto && !!at.inverted, mode: at.mode, rotation: 0, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!at.album };
+    return { state, lock: null, agree: best.agree, lit: true };
+  }
+
   // The fit of 05-grid-fit.js, started from this grid. It follows the gaps between the pixels: where the photo shows them it
   // is more exact than the borders of what is drawn, and where it does not it may slip. So it stays only if it is close to
   // the grid there was and the cells come out with more contrast (a cell read off its place takes in its neighbours).

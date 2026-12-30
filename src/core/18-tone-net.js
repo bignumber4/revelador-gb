@@ -400,8 +400,8 @@
 
   // A better reading than now, or null if there is none. The network and the light model take turns, and both mark every
   // reading: the mark of the light model, and how likely the network finds its shades. A reading the light model likes much
-  // less than the one there was is never taken, however sure the network is
-  function correctTones(rgb, now, known) {
+  // less than the one there was is never taken, however sure the network is. free: see glareFree in 20-bare-rim.js
+  function correctTones(rgb, now, known, free) {
     const o = TUNE.net,
       n = CELLS,
       N = toneNet(),
@@ -417,7 +417,7 @@
           s += Math.max(o.least, Math.log(P[4 * i + labels[i]] + 1e-30));
           c++;
         }
-      const light = m.mark();
+      const light = m.mark() - (free ? free.cost(labels) : 0);
       return { light, total: light + (o.trust * s) / Math.max(1, c) };
     };
     let P = netShades(N, F, now),
@@ -437,7 +437,7 @@
       m.start(first);
       m.turns(TUNE.steps.held, true);
       m.settle(o.settle);
-      const r = m.result(),
+      const r = m.result(!!free),
         apart = m.apart();
       P = netShades(N, F, r.raw);
       const s = mark(r.raw, P);

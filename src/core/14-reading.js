@@ -137,8 +137,9 @@
       // the number of the picture, in the band above it, is white on black
       else for (let y = 3; y < 16; y++) for (let x = 16; x < 61; x++) if (known[y * 160 + x] === 255) known[y * 160 + x] = 4;
     }
-    const r = readTones(rgb, 160, 144, labels, { known, start: state.moved }), best = r.better > TUNE.steps.better ? r : null;
-    return (TUNE.net.on && correctTones(rgb, best ? best.raw : labels, known)) || best;
+    // (original Game Boy: glare must not be taken for a shade, see 20-bare-rim.js)
+    const free = state.rim ? glareFree(state, rgb) : null, r = readTones(rgb, 160, 144, labels, Object.assign({ known, start: state.moved }, free)), best = r.better > TUNE.steps.better ? r : null;
+    return (TUNE.net.on && correctTones(rgb, best ? best.raw : labels, known, free)) || best;
   }
 
   // Album picture under very uneven light (see frameLight): the frame's sketch also tells whether the cells are read a
