@@ -4246,9 +4246,11 @@
       if (!best || agree[0] + agree[1] > best.agree[0] + best.agree[1]) best = { M: f.M, agree };
     }
     if (!best || best.agree[0] + best.agree[1] < o.least) return null;
-    const at = placeWindow(pyr, best.M, latticePitch(best.M.H), { u0: -81, v0: -73, nu: 162, nv: 146 }, { album: opt.album, rotations: false });
-    const state = { pyr, M: best.M, S: at.album ? at.S : S, pitch: latticePitch(best.M.H), hasPhoto: at.hasPhoto, inverted: at.hasPhoto && !!at.inverted, mode: at.mode, rotation: 0, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!at.album };
-    return { state, lock: null, agree: best.agree, lit: true };
+    // (the margin may be a cell wider on one side: the marks of the window say so, if another place close by is clearly better)
+    const pitch = latticePitch(best.M.H), R = TUNE.whole.near, at = placeWindow(pyr, best.M, pitch, { u0: -80 - R, v0: -72 - R, nu: 160 + 2 * R, nv: 144 + 2 * R }, { album: opt.album, whole: true, rotations: false });
+    const moved = at.album || (at.scores && at.scores.score[at.scores.at] >= at.scores.score[R * at.scores.nx + R] + TUNE.whole.move), W = moved ? at.S : S;
+    const state = { pyr, M: best.M, S: W, pitch, hasPhoto: at.hasPhoto, inverted: at.hasPhoto && !!at.inverted, mode: at.mode, rotation: at.rotation, region: { u0: -92, v0: -84, nu: 184, nv: 168 }, w, h, sampleWin: opt.sampleWin, album: !!at.album };
+    return { state, lock: null, agree: gridAgreement(pyr, best.M, W, pitch), lit: true };
   }
 
   // The fit of 05-grid-fit.js, started from this grid. It follows the gaps between the pixels: where the photo shows them it
@@ -6209,4 +6211,4 @@ self.onmessage = (e) => {
 </script>
 </body>
 </html>
-<!-- Built from src/ by build.js: edit src/, not this file. sha256 247c334c83ec550f007ecabd6b4d0cea552133afdb7ea647e3fef2569c287d9c -->
+<!-- Built from src/ by build.js: edit src/, not this file. sha256 254e97fd1771b3c081f3daa27ac863fa09425f78f522380e2b67b6d98fbaba35 -->
