@@ -259,12 +259,13 @@
     // the steps between neighbours, how clear its shades are, less the light it needs and less what it takes to write the
     // picture down (moire or noise taken for shades makes a picture that nobody would draw)
     const mark = () => { const l = lab.slice(); label(); lab.set(l); steps(true); return fitness() + energy - o.lightCost * lightSize() - o.inkCost * pictureCost(lab, nu, nv) + o.apartGain * Math.log(Math.max(1, apart())); };
-    const result = () => {
+    // (the shades go by how light they are, unless they are to be kept as they came)
+    const result = (keep) => {
       // conf: how likely the shade is by the colour of the cell alone, without its neighbours
       const conf = new Float32Array(n), Y = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], l = lab.slice();
       label(); lab.set(l);
       for (let i = 0; i < n; i++) conf[i] = known && known[i] < 4 ? 1 : P[4 * i + lab[i]];
-      const order = known ? [0, 1, 2, 3] : [0, 1, 2, 3].sort((p, q) => Y(mu[q]) - Y(mu[p])), rank = [];
+      const order = known || keep ? [0, 1, 2, 3] : [0, 1, 2, 3].sort((p, q) => Y(mu[q]) - Y(mu[p])), rank = [];
       order.forEach((k, r) => { rank[k] = r; });
       return { labels: lab.map((k) => rank[k]), raw: lab.slice(), conf, centers: order.map((k) => mu[k]), fit: fitness(), energy, alike: [bh, bv], noise: Math.sqrt((Cp[0] + Cp[4] + Cp[8]) / 3) };
     };
@@ -364,18 +365,21 @@
 
   // Read the shades of nu x nv cells. now: the reading there is. A quick fit from it and from each different start, then
   // the steps between neighbours for the best ones; better: how much more than the reading there is the best one's mark is.
-  // known: shades known beforehand (see toneModel); start: the only other reading to try
+  // known: shades known beforehand (see toneModel); start: the only other reading to try; starts: other readings to try, in
+  // place of the usual ones; cost: what to take off the mark of a reading for something else
+  // (20-bare-rim.js); keep: the shades are not put in order of brightness
   function readTones(rgb, nu, nv, now, opt) {
     opt = opt || {};
     const o = TUNE.steps, n = nu * nv, tried = [], far = (a, b) => { let d = 0; for (let i = 0; i < n; i++) if (a[i] !== b[i]) d++; return d > o.different * n; };
     const quick = (from) => { const t = { from, model: toneModel(rgb, nu, nv, opt.known) }; t.model.start(from); t.model.turns(o.hold, true); t.model.turns(o.turns, false); t.model.label(); t.fit = t.model.fitness() - o.fitLight * t.model.lightSize(); tried.push(t); return t; };
     // (all marked alike: the light worked out anew for the labels, held as they are)
-    const mark = (labels) => { const m = toneModel(rgb, nu, nv, opt.known); m.start(labels); m.turns(o.held, true); return m.mark(); };
-    const finish = (t) => { t.model.settle(o.rounds); t.apart = t.model.apart(); t.r = t.model.result(); };
+    const mark = (labels) => { const m = toneModel(rgb, nu, nv, opt.known); m.start(labels); m.turns(o.held, true); return m.mark() - (opt.cost ? opt.cost(labels) : 0); };
+    const finish = (t) => { t.model.settle(o.rounds); t.apart = t.model.apart(); t.r = t.model.result(opt.keep); };
     const own = quick(now);
     finish(own);
     // (shades far apart from each other leave no room for another reading)
     if (opt.start) finish(quick(opt.start));
+    else if (opt.starts) for (const s of opt.starts) finish(quick(s));
     else if (own.apart < o.clear) {
       for (const s of toneStarts(rgb, nu, nv)) { if (tried.length >= o.tries) break; const l = s.labels(); if (tried.every((t) => far(t.from, l))) quick(l); }
       const rest = tried.slice(1).sort((p, q) => q.fit - p.fit);
@@ -386,6 +390,6 @@
     let best = done.sort((p, q) => q.better - p.better)[0];
     const found = best.r.raw;
     for (const by of [-1, 1]) { const plain = withoutLines(found, nu, nv, by); if (!plain) continue; const t = quick(plain); finish(t); t.better = mark(t.r.raw) - m0; if (t.better > best.better + o.lineGain) best = t; }
-    if (!opt.known) edgeShades(best.r.labels, nu, nv);
+    if (!opt.known && !opt.keep) edgeShades(best.r.labels, nu, nv);
     return Object.assign(best.r, { better: best.better, apart: best.apart, own: best === own, tried: opt.debug ? tried : tried.length });
   }

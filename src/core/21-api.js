@@ -37,7 +37,7 @@
     const pyr = buildPyramid(rgba, w, h);
     T.pyramid = now();
     report('lattice');
-    const whole = TUNE.whole.on ? placeWhole(pyr, w, h, opt) : null, sure = whole && whole.agree[0] + whole.agree[1] >= TUNE.whole.sure;
+    const whole = (TUNE.rim.on && placeByRim(pyr, w, h, opt)) || (TUNE.whole.on ? placeWhole(pyr, w, h, opt) || placeLit(pyr, rgba, w, h, opt) : null), sure = whole && (whole.rim || whole.agree[0] + whole.agree[1] >= TUNE.whole.sure);
     T.lattice = now();
     report('placement');
     const det = sure ? null : detectLattice(pyr, opt.detectOpt || {}), patches = det && det.ok ? placePatches(pyr, w, h, opt, det) : null;
@@ -61,7 +61,7 @@
       // weakGrid: the pixel grid was found over only a small part of the screen (it has 360 tiles of 8 x 8 pixels): the screen is
       // too small, blurred or reflective in the photo, and the window and the tones are guesses
       quality: Object.assign({ lowConfidence: cls.lowConfidence, choice, tones: cls.tones, frameLight: state.frameLight, framePhase: state.framePhase },
-        pl ? { tiles: det.lock.nGood, rms: det.lock.rms, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges } : { weakGrid: choice.agree[1] < TUNE.whole.weak }),
+        pl ? { tiles: det.lock.nGood, rms: det.lock.rms, weakGrid: det.lock.nGood < TUNE.weakTiles, photoDensity: pl.density, rotMargin: pl.rotMargin, harm: det.harm, square: det.square, sub: det.sub, ringDensity: pl.ringDensity, edges: pl.edges } : { weakGrid: !whole.rim && choice.agree[1] < TUNE.whole.weak, rim: !!whole.rim }),
       timings: { pyramid: T.pyramid - T.start, lattice: T.lattice - T.pyramid, placement: T.placement - T.lattice, classify: T.classify - T.placement, total: T.classify - T.start },
     };
   }
@@ -129,6 +129,7 @@
     const b = [c[0] - (a[0] * 80 + a[1] * 72), c[1] - (a[2] * 80 + a[3] * 72)];
     state.S = { a, b: [Math.round(b[0]), Math.round(b[1])], r: ((S.r || 0) + 1) % 4 };
     state.album = false;
+    state.rim = state.rimLight = null; // the bare rim is around the window as it was
     const cls = classifyScreen(state);
     state.result = cls;
     return { labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, corners: screenCorners(state) };
@@ -157,6 +158,9 @@
       if (Math.abs(d[0]) <= 6 && Math.abs(d[1]) <= 6) { S = pl.S; hasPhoto = true; inverted = pl.inverted; album = !!pl.album; }
     }
     const state = { pyr, M, S, pitch, hasPhoto, inverted, mode: hasPhoto ? 'photo' : 'screen', rotation: 0, region, w, h, album };
+    // (original Game Boy: the light of the bare rim around these corners helps with the shades, see 20-bare-rim.js)
+    const patch = TUNE.rim.on ? pixelPatch(pyr) : null, at = screenCorners(state).screen;
+    if (patch && patch.corners.every((p, i) => Math.hypot(p[0] - at[i][0], p[1] - at[i][1]) < TUNE.rim.nearby * pitch)) state.rim = patch.sides;
     const cls = classifyScreen(state);
     state.result = cls;
     return { ok: true, state, labels: cls.labels, photoLabels: cls.photoLabels, conf: cls.conf, palette: cls.palette, hasPhoto, mode: state.mode, inverted, corners: screenCorners(state), pitch, quality: { tiles: lk.nGood || 0, rms: lk.rms || 0, lowConfidence: cls.lowConfidence } };
