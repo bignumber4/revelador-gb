@@ -83,22 +83,84 @@
     for (let i = 0; i < n; i++) out[i] -= slow[i];
   }
 
+  // The colour of a photo is blurrier than its light: a phone's sensor sees a single colour in each of its pixels, and JPEG
+  // usually keeps the colour at half the size. In the photos of the test bench a cell of the screen has from 7 to 9 tenths of
+  // its own light, but only 2 or 3 of its own colour: the rest comes from up to two cells away. This is how to go from red,
+  // green and blue to light and colour, as JPEG does but scaled so that even noise stays as it was, and back
+  const LUMA = [0.4485, 0.8805, 0.171, -0.2708, -0.5316, 0.8024, 0.7634, -0.6393, -0.1241], LUMA_BACK = inv3(LUMA).inv;
+  const turned = (A, M) => { const B = new Float32Array(A.length); for (let j = 0; j < A.length; j += 3) for (let c = 0; c < 3; c++) B[j + c] = M[3 * c] * A[j] + M[3 * c + 1] * A[j + 1] + M[3 * c + 2] * A[j + 2]; return B; };
+
   // One reading being worked out: labels and light over nu x nv cells of colour rgb. known: shade of the cells that are
   // known beforehand, such as those of the album frame (4: the lightest or the darkest; 255: unknown). hint: what each
-  // shade costs in each cell according to something else (18-tone-net.js), 4 numbers per cell.
-  function toneModel(rgb, nu, nv, known, hint) {
+  // shade costs in each cell according to something else (18-tone-net.js), 4 numbers per cell. blurry: with the light and the
+  // colour apart (see LUMA), and the colour coming from further
+  function toneModel(rgb, nu, nv, known, hint, blurry) {
+    if (blurry) rgb = turned(rgb, LUMA);
     const o = TUNE.steps, n = nu * nv, n3 = 3 * n, lab = new Uint8Array(n), P = new Float32Array(4 * n), S = new Float32Array(4 * n), w = new Float32Array(n).fill(1), g = new Float32Array(n).fill(1);
     const smooth = new Float32Array(n3), row = new Float32Array(n3), col = new Float32Array(n3), leak = new Float32Array(n3), T = new Float32Array(n3), m1 = new Float32Array(n3), m2 = new Float32Array(n), R = new Float32Array(n3), self = [1, 1, 1];
-    const base = splineOf(nu, nv, o.nodes), around = [-nu - 1, -nu, -nu + 1, -1, 1, nu - 1, nu, nu + 1];
+    const base = splineOf(nu, nv, o.nodes);
     let mu = [null, null, null, null], covs, Cp, pri, IC;
     const start = (labels) => { for (let i = 0; i < n; i++) { const k = known && known[i] < 4 ? known[i] : known && known[i] === 4 && labels[i] < 4 ? (labels[i] < 2 ? 0 : 3) : labels[i]; lab[i] = k; for (let q = 0; q < 4; q++) P[4 * i + q] = k > 3 ? 0.25 : +(q === k); w[i] = k > 3 ? 0 : 1; } };
+    // what comes into a cell from the ones around it, for each colour: from which ones, and how much from each
+    const spots = (d) => { const l = []; for (let y = -d; y <= d; y++) for (let x = -d; x <= d; x++) if (x || y) l.push([x, y]); return l; };
+    const from = [1, o.blurReach, o.blurReach].map((d) => { const at = spots(blurry ? d : 1); return { at, far: at[at.length - 1][0], off: at.map(([x, y]) => y * nu + x), part: new Float64Array(at.length) }; });
+    let leaking = false;
+    const leakIn = (c) => {
+      const { at, far, off, part } = from[c], Q = off.length, to = off.map((v) => 3 * v), inside = (v, m) => Math.min(m - 1, Math.max(0, v));
+      for (let y = 0, i = 0, j = c; y < nv; y++) for (let x = 0; x < nu; x++, i++, j += 3) {
+        let s = 0;
+        if (x >= far && y >= far && x + far < nu && y + far < nv) for (let q = 0; q < Q; q++) s += part[q] * m1[j + to[q]];
+        else for (let q = 0; q < Q; q++) s += part[q] * m1[3 * (inside(y + at[q][1], nv) * nu + inside(x + at[q][0], nu)) + c];
+        leak[j] = g[i] * s;
+      }
+    };
+    const measureLeaks = () => {
+      for (let c = 0; c < 3; c++) {
+        const { far, off, part } = from[c], Q = off.length, to = off.map((v) => 3 * v), M = new Float64Array(Q * Q), d = new Float64Array(Q);
+        part.fill(0);
+        for (let y = far; y + far < nv; y++) for (let x = far + ((3 * y) & 3); x + far < nu; x += 4) { // one cell in four is plenty
+          const i = y * nu + x, j = 3 * i + c, gi = g[i], own = m1[j], e = rgb[j] - gi * own - smooth[j] - row[j] - col[j];
+          for (let q = 0; q < Q; q++) d[q] = gi * (m1[j + to[q]] - own);
+          for (let q = 0; q < Q; q++) { const z = w[i] * d[q]; if (!z) continue; part[q] += z * e; for (let r = 0; r <= q; r++) M[Q * q + r] += z * d[r]; }
+        }
+        let tr = 0;
+        for (let q = 0; q < Q; q++) { tr += M[(Q + 1) * q] / Q; for (let r = 0; r < q; r++) M[Q * r + q] = M[Q * q + r]; }
+        for (let q = 0; q < Q; q++) M[(Q + 1) * q] += o.leakLam * tr + 1e-6;
+        cholSolve(M, part, Q, 1);
+        const most = part.reduce((s, v) => s + Math.abs(v), 0), z0 = Math.min(1, (blurry && c ? o.blurMax : o.leakMax) / (most + 1e-9)); // never more than a part of the colour
+        for (let q = 0; q < Q; q++) part[q] *= z0;
+        self[c] = 1 - part.reduce((s, v) => s + v, 0);
+        leakIn(c);
+      }
+      leaking = true;
+    };
     // colour of each shade, given the light
     const shades = () => {
+      if (blurry && leaking) return farShades();
       for (let k = 0; k < 4; k++) {
         const s = [0, 0, 0], d = [1e-6, 1e-6, 1e-6];
         for (let i = 0; i < n; i++) { const p = P[4 * i + k] * w[i]; if (p < 1e-4) continue; for (let c = 0; c < 3; c++) { const q = g[i] * self[c]; d[c] += p * q * q; s[c] += p * q * (rgb[3 * i + c] - T[3 * i + c]); } }
         if (d[0] > 2 || !mu[k]) mu[k] = s.map((v, c) => v / d[c]);
       }
+    };
+    // the same when little of a cell's colour is its own: the four shades at once, each of them wherever it reaches
+    const farShades = () => {
+      for (let c = 0; c < 3; c++) {
+        const { far, off, part } = from[c], Q = off.length, A = new Float64Array(16), b = new Float64Array(4), much = [0, 0, 0, 0];
+        for (let y = far; y + far < nv; y++) for (let x = far; x + far < nu; x++) {
+          const i = y * nu + x, j = 3 * i + c, p = w[i] * g[i], e = rgb[j] - smooth[j] - row[j] - col[j];
+          much[0] = much[1] = much[2] = much[3] = 0; much[lab[i] & 3] = self[c];
+          for (let q = 0; q < Q; q++) much[lab[i + off[q]] & 3] += part[q];
+          for (let k = 0; k < 4; k++) { const z = p * much[k]; if (!z) continue; b[k] += z * e; for (let r = 0; r < 4; r++) A[4 * k + r] += z * g[i] * much[r]; }
+        }
+        const pull = 1e-4 * (A[0] + A[5] + A[10] + A[15]) / 4 + 1e-6; // (a shade that is hardly there stays where it was)
+        for (let k = 0; k < 4; k++) { A[5 * k] += pull; b[k] += pull * mu[k][c]; }
+        cholSolve(A, b, 4, 1);
+        for (let k = 0; k < 4; k++) mu[k][c] = b[k];
+        for (let i = 0, j = c; i < n; i++, j += 3) m1[j] = b[lab[i] & 3];
+        leakIn(c);
+      }
+      for (let i = 0; i < n3; i++) T[i] = smooth[i] + row[i] + col[i] + leak[i];
     };
     // spread of the errors: a covariance per shade, half its own and half everyone's
     const spread = () => {
@@ -142,29 +204,7 @@
         const e0 = rgb[j] - g[i] * self[0] * m1[j] - T[j], e1 = rgb[j + 1] - g[i] * self[1] * m1[j + 1] - T[j + 1], e2 = rgb[j + 2] - g[i] * self[2] * m1[j + 2] - T[j + 2];
         w[i] = 1 / (1 + Math.max(0, e0 * (I[0] * e0 + 2 * I[1] * e1 + 2 * I[2] * e2) + e1 * (I[4] * e1 + 2 * I[5] * e2) + e2 * I[8] * e2 - o.tail) / o.tail);
       }
-      if (leaks) {
-        const A = [0, 1, 2].map(() => new Float64Array(64)), b = [0, 1, 2].map(() => new Float64Array(8)), d = new Float64Array(8);
-        for (let y = 1; y + 1 < nv; y++) for (let x = 1 + ((3 * y) & 3); x + 1 < nu; x += 4) for (let c = 0, i = y * nu + x, j = 3 * i; c < 3; c++, j++) { // one cell in four is plenty
-          const gi = g[i], own = m1[j], e = rgb[j] - gi * own - smooth[j] - row[j] - col[j], M = A[c], v = b[c];
-          for (let q = 0; q < 8; q++) d[q] = gi * (m1[j + 3 * around[q]] - own);
-          for (let q = 0; q < 8; q++) { const z = w[i] * d[q]; if (!z) continue; v[q] += z * e; for (let r = 0; r <= q; r++) M[8 * q + r] += z * d[r]; }
-        }
-        leak.fill(0);
-        for (let c = 0; c < 3; c++) {
-          const M = A[c]; let tr = 0;
-          for (let q = 0; q < 8; q++) { tr += M[9 * q] / 8; for (let r = 0; r < q; r++) M[8 * r + q] = M[8 * q + r]; }
-          for (let q = 0; q < 8; q++) M[9 * q] += o.leakLam * tr + 1e-6;
-          cholSolve(M, b[c], 8, 1);
-          const most = b[c].reduce((s, v) => s + Math.abs(v), 0), z0 = Math.min(1, o.leakMax / (most + 1e-9)); // never more than a part of the colour
-          for (let q = 0; q < 8; q++) b[c][q] *= z0;
-          self[c] = 1 - b[c].reduce((s, v) => s + v, 0);
-          const [b0, b1, b2, b3, b4, b5, b6, b7] = b[c];
-          for (let y = 0, i = 0, j = c; y < nv; y++) {
-            const u = y ? -3 * nu : 0, d1 = y + 1 < nv ? 3 * nu : 0;
-            for (let x = 0; x < nu; x++, i++, j += 3) { const l = x ? j - 3 : j, r = x + 1 < nu ? j + 3 : j; leak[j] = g[i] * (b0 * m1[l + u] + b1 * m1[j + u] + b2 * m1[r + u] + b3 * m1[l] + b4 * m1[r] + b5 * m1[l + d1] + b6 * m1[j + d1] + b7 * m1[r + d1]); }
-          }
-        }
-      }
+      if (leaks) measureLeaks();
       for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) R[3 * i + c] = rgb[3 * i + c] - g[i] * self[c] * m1[3 * i + c] - leak[3 * i + c] - row[3 * i + c] - col[3 * i + c];
       base.fit(w, R, 3, o.lam, smooth);
       for (let i = 0; i < n3; i++) R[i] += row[i] - smooth[i];
@@ -183,7 +223,7 @@
     const fitness = () => { let s = 0, m = 0; for (let i = 0; i < n; i++) { if (known && known[i] < 4) continue; s += S[4 * i + lab[i]]; m++; } return s / Math.max(1, m); };
 
     // how strong the light has to be: a reading that needs more of it is less likely
-    const lightSize = () => { let s = 0; for (let i = 0; i < n3; i++) s += smooth[i] * smooth[i] + row[i] * row[i] + col[i] * col[i]; return Math.sqrt(s / n3); };
+    const lightSize = () => { const [a, b, c] = [smooth, row, col].map((v) => (blurry ? turned(v, LUMA_BACK) : v)); let s = 0; for (let i = 0; i < n3; i++) s += a[i] * a[i] + b[i] * b[i] + c[i] * c[i]; return Math.sqrt(s / n3); };
 
     // ---- the steps between neighbours. The errors that are left are alike in neighbouring cells: bh and bv, measured, say how
     // much of a cell's error its neighbours in the row and in the column tell, and C the spread of what they do not tell.

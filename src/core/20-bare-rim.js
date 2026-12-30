@@ -248,15 +248,17 @@
       if (both) { s.P = both.shades(s.r.raw); Object.assign(s, both.mark(s.r.raw, s.P)); } else s.light = s.total = light(s.r.raw, t.held).mark();
       return rate(s);
     };
-    const all = [now].concat(free.starts).map(work), bare = free.bare(all[0].r.raw);
+    let all = [now].concat(free.starts).map(work);
+    const bare = free.bare(all[0].r.raw), close = (list, by) => { const top = Math.max(...list.map((s) => s.total)); return list.filter((s) => s.total > top - by); };
     if (bare) all.push(work(bare));
     // the network and the light model take turns: once with every reading, even the poor ones, which often recover, and once
     // more with those that are then close to the best
-    if (both) {
-      const next = (from) => { const more = from.map((s) => rate(both.turn(s.P))); all.push(...more); return more; };
-      const once = next(all.slice()), top = Math.max(...all.map((s) => s.total));
-      next(once.filter((s) => s.total > top - TUNE.rim.near));
-    }
+    const next = (from) => (both ? from.map((s) => rate(both.turn(s.P))) : []), once = next(all);
+    // Here the shades are told apart by their colour more than by their light, and the light model takes every colour for as
+    // sharp as the light, which it is not: the best readings are marked again with that in mind, and it counts a part
+    const second = (s) => { const m = toneModel(rgb, 160, 144, known, null, true); m.start(s.r.raw); m.turns(t.hold, true); s.total += TUNE.rim.second * (m.mark() - s.light); return s; };
+    all = close(all.concat(once), TUNE.rim.secondNear).map(second);
+    all.push(...next(close(all, TUNE.rim.near).filter((s) => once.includes(s))).map(second));
     const best = all.reduce((a, b) => (b.total > a.total ? b : a));
     return Object.assign(best.r, { better: 0, apart: best.apart, tried: all.length });
   }
